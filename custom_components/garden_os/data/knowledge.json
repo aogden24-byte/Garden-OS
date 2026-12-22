@@ -1,0 +1,3963 @@
+{
+  "almanac" : {
+    "first_fall_frost" : {
+      "day" : 1,
+      "month" : 1
+    },
+    "forecast" : [
+      {
+        "cold" : true,
+        "end" : "2026-12-23T05:00:00Z",
+        "source" : "Farmers' Almanac (Southeast)",
+        "start" : "2026-12-20T05:00:00Z",
+        "summary" : "Cold; frosts possible down into Florida.",
+        "wet" : false
+      },
+      {
+        "cold" : false,
+        "end" : "2026-12-24T05:00:00Z",
+        "source" : "Old Farmer's Almanac (FL region 5)",
+        "start" : "2026-12-18T05:00:00Z",
+        "summary" : "Rainy north, sunny south; warm.",
+        "wet" : true
+      },
+      {
+        "cold" : false,
+        "end" : "2026-12-27T05:00:00Z",
+        "source" : "Farmers' Almanac (Southeast)",
+        "start" : "2026-12-24T05:00:00Z",
+        "summary" : "Cool and wet Christmas in most areas.",
+        "wet" : true
+      },
+      {
+        "cold" : false,
+        "end" : "2026-12-31T05:00:00Z",
+        "source" : "Old Farmer's Almanac (FL region 5)",
+        "start" : "2026-12-25T05:00:00Z",
+        "summary" : "Sunny, warm.",
+        "wet" : false
+      },
+      {
+        "cold" : false,
+        "end" : "2026-12-31T05:00:00Z",
+        "source" : "Farmers' Almanac (Southeast)",
+        "start" : "2026-12-28T05:00:00Z",
+        "summary" : "Fair but cool.",
+        "wet" : false
+      },
+      {
+        "cold" : true,
+        "end" : "2027-01-08T05:00:00Z",
+        "source" : "Old Farmer's Almanac (FL region 5)",
+        "start" : "2027-01-01T05:00:00Z",
+        "summary" : "Sunny, then rainy; very cold.",
+        "wet" : true
+      },
+      {
+        "cold" : true,
+        "end" : "2027-01-16T05:00:00Z",
+        "source" : "Old Farmer's Almanac (FL region 5)",
+        "start" : "2027-01-09T05:00:00Z",
+        "summary" : "Sunny; cold, then turning warm.",
+        "wet" : false
+      },
+      {
+        "cold" : false,
+        "end" : "2027-01-19T05:00:00Z",
+        "source" : "Old Farmer's Almanac (FL region 5)",
+        "start" : "2027-01-17T05:00:00Z",
+        "summary" : "Showers, cooler.",
+        "wet" : true
+      },
+      {
+        "cold" : false,
+        "end" : "2027-01-25T05:00:00Z",
+        "source" : "Old Farmer's Almanac (FL region 5)",
+        "start" : "2027-01-20T05:00:00Z",
+        "summary" : "Sunny, turning warm.",
+        "wet" : false
+      },
+      {
+        "cold" : false,
+        "end" : "2027-01-31T05:00:00Z",
+        "source" : "Old Farmer's Almanac (FL region 5)",
+        "start" : "2027-01-26T05:00:00Z",
+        "summary" : "Showers, warm.",
+        "wet" : true
+      }
+    ],
+    "growing_season_days" : 332,
+    "implications" : [
+      "Wet El Niño winter: favor raised beds and mounded rows, because Florida sand drains but low spots puddle. Expect more downy mildew and blight, so start preventive copper or Bacillus sprays before stormy spells and skip irrigation after storms.",
+      "Cold snaps (Jan 1–16): keep frost cloth ready for tender crops. Hold tomato, pepper, and eggplant transplants until the Feb 4 average last frost, and use the Almanac's Mar 15–22 window for the main crop.",
+      "Warmer-than-normal overall: cool-season crops may bolt early in March, so harvest brassicas, lettuce, and cilantro promptly and get warm-season transplants in on time."
+    ],
+    "last_spring_frost" : {
+      "day" : 4,
+      "month" : 2
+    },
+    "monthly" : [
+      {
+        "month" : "December 2026",
+        "text" : "OFA: avg 66°F (1° above normal). 2.5\" rain (1\" above normal north FL, 1\" below south)."
+      },
+      {
+        "month" : "January 2027",
+        "text" : "OFA: avg 62°F (1° above normal). 0.5\" rain (about normal). Coldest stretch Jan 1–16."
+      }
+    ],
+    "retrieved" : "Dec 22, 2026",
+    "seasonal" : [
+      "Farmers' Almanac (updated Dec 11, 2026): El Niño should stay an important influence through mid-winter. Expect an active southern storm track along the Gulf Coast and Southeast, wetter than normal, with occasional cold-air surges.",
+      "Old Farmer's Almanac: Florida runs slightly warmer than normal for Dec–Jan, but expect very cold snaps Dec 10–17 and Jan 1–16.",
+      "The Almanacs' full Feb–Nov 2027 forecasts are in the print editions or behind a paywall. Add your own notes in Almanac → My Almanac Notes."
+    ],
+    "spring_windows" : {
+      "basil" : {
+        "direct_sow" : {
+          "end" : {
+            "day" : 29,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 15,
+            "month" : 3
+          }
+        },
+        "start_indoors" : {
+          "end" : {
+            "day" : 1,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 18,
+            "month" : 1
+          }
+        },
+        "transplant" : {
+          "end" : {
+            "day" : 29,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 15,
+            "month" : 3
+          }
+        }
+      },
+      "beet" : {
+        "direct_sow" : {
+          "end" : {
+            "day" : 15,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 1,
+            "month" : 2
+          }
+        },
+        "start_indoors" : null,
+        "transplant" : {
+          "end" : {
+            "day" : 1,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 1,
+            "month" : 3
+          }
+        }
+      },
+      "broccoli" : {
+        "direct_sow" : null,
+        "start_indoors" : {
+          "end" : {
+            "day" : 1,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 18,
+            "month" : 1
+          }
+        },
+        "transplant" : {
+          "end" : {
+            "day" : 1,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 15,
+            "month" : 2
+          }
+        }
+      },
+      "cabbage" : {
+        "direct_sow" : null,
+        "start_indoors" : {
+          "end" : {
+            "day" : 18,
+            "month" : 1
+          },
+          "start" : {
+            "day" : 4,
+            "month" : 1
+          }
+        },
+        "transplant" : {
+          "end" : {
+            "day" : 15,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 8,
+            "month" : 2
+          }
+        }
+      },
+      "cantaloupe" : {
+        "direct_sow" : {
+          "end" : {
+            "day" : 22,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 15,
+            "month" : 3
+          }
+        },
+        "start_indoors" : {
+          "end" : {
+            "day" : 1,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 18,
+            "month" : 1
+          }
+        },
+        "transplant" : {
+          "end" : {
+            "day" : 22,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 15,
+            "month" : 3
+          }
+        }
+      },
+      "carrot" : {
+        "direct_sow" : {
+          "end" : {
+            "day" : 15,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 1,
+            "month" : 2
+          }
+        },
+        "start_indoors" : null,
+        "transplant" : null
+      },
+      "cauliflower" : {
+        "direct_sow" : null,
+        "start_indoors" : {
+          "end" : {
+            "day" : 1,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 18,
+            "month" : 1
+          }
+        },
+        "transplant" : {
+          "end" : {
+            "day" : 8,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 22,
+            "month" : 2
+          }
+        }
+      },
+      "chard" : {
+        "direct_sow" : {
+          "end" : {
+            "day" : 1,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 8,
+            "month" : 2
+          }
+        },
+        "start_indoors" : {
+          "end" : {
+            "day" : 1,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 18,
+            "month" : 1
+          }
+        },
+        "transplant" : {
+          "end" : {
+            "day" : 1,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 15,
+            "month" : 2
+          }
+        }
+      },
+      "cilantro" : {
+        "direct_sow" : {
+          "end" : {
+            "day" : 15,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 1,
+            "month" : 3
+          }
+        },
+        "start_indoors" : null,
+        "transplant" : null
+      },
+      "collards" : {
+        "direct_sow" : null,
+        "start_indoors" : {
+          "end" : {
+            "day" : 18,
+            "month" : 1
+          },
+          "start" : {
+            "day" : 4,
+            "month" : 1
+          }
+        },
+        "transplant" : {
+          "end" : {
+            "day" : 8,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 1,
+            "month" : 2
+          }
+        }
+      },
+      "corn" : {
+        "direct_sow" : {
+          "end" : {
+            "day" : 29,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 15,
+            "month" : 3
+          }
+        },
+        "start_indoors" : null,
+        "transplant" : null
+      },
+      "cucumber" : {
+        "direct_sow" : {
+          "end" : {
+            "day" : 22,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 15,
+            "month" : 3
+          }
+        },
+        "start_indoors" : {
+          "end" : {
+            "day" : 15,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 8,
+            "month" : 2
+          }
+        },
+        "transplant" : {
+          "end" : {
+            "day" : 22,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 8,
+            "month" : 3
+          }
+        }
+      },
+      "dill" : {
+        "direct_sow" : {
+          "end" : {
+            "day" : 15,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 22,
+            "month" : 2
+          }
+        },
+        "start_indoors" : null,
+        "transplant" : null
+      },
+      "eggplant" : {
+        "direct_sow" : null,
+        "start_indoors" : {
+          "end" : {
+            "day" : 18,
+            "month" : 1
+          },
+          "start" : {
+            "day" : 4,
+            "month" : 1
+          }
+        },
+        "transplant" : {
+          "end" : {
+            "day" : 22,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 15,
+            "month" : 3
+          }
+        }
+      },
+      "kale" : {
+        "direct_sow" : {
+          "end" : {
+            "day" : 8,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 1,
+            "month" : 2
+          }
+        },
+        "start_indoors" : {
+          "end" : {
+            "day" : 18,
+            "month" : 1
+          },
+          "start" : {
+            "day" : 4,
+            "month" : 1
+          }
+        },
+        "transplant" : {
+          "end" : {
+            "day" : 1,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 15,
+            "month" : 2
+          }
+        }
+      },
+      "lettuce" : {
+        "direct_sow" : {
+          "end" : {
+            "day" : 15,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 1,
+            "month" : 2
+          }
+        },
+        "start_indoors" : {
+          "end" : {
+            "day" : 18,
+            "month" : 1
+          },
+          "start" : {
+            "day" : 4,
+            "month" : 1
+          }
+        },
+        "transplant" : {
+          "end" : {
+            "day" : 8,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 1,
+            "month" : 2
+          }
+        }
+      },
+      "mustard" : {
+        "direct_sow" : {
+          "end" : {
+            "day" : 15,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 8,
+            "month" : 2
+          }
+        },
+        "start_indoors" : {
+          "end" : {
+            "day" : 1,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 18,
+            "month" : 1
+          }
+        },
+        "transplant" : {
+          "end" : {
+            "day" : 15,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 8,
+            "month" : 2
+          }
+        }
+      },
+      "okra" : {
+        "direct_sow" : {
+          "end" : {
+            "day" : 29,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 15,
+            "month" : 3
+          }
+        },
+        "start_indoors" : {
+          "end" : {
+            "day" : 15,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 1,
+            "month" : 2
+          }
+        },
+        "transplant" : {
+          "end" : {
+            "day" : 22,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 15,
+            "month" : 3
+          }
+        }
+      },
+      "onion" : {
+        "direct_sow" : {
+          "end" : {
+            "day" : 15,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 1,
+            "month" : 2
+          }
+        },
+        "start_indoors" : {
+          "end" : {
+            "day" : 4,
+            "month" : 1
+          },
+          "start" : {
+            "day" : 21,
+            "month" : 12
+          }
+        },
+        "transplant" : {
+          "end" : {
+            "day" : 15,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 1,
+            "month" : 2
+          }
+        }
+      },
+      "parsley" : {
+        "direct_sow" : {
+          "end" : {
+            "day" : 8,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 1,
+            "month" : 2
+          }
+        },
+        "start_indoors" : {
+          "end" : {
+            "day" : 4,
+            "month" : 1
+          },
+          "start" : {
+            "day" : 21,
+            "month" : 12
+          }
+        },
+        "transplant" : {
+          "end" : {
+            "day" : 22,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 8,
+            "month" : 3
+          }
+        }
+      },
+      "peas" : {
+        "direct_sow" : {
+          "end" : {
+            "day" : 8,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 1,
+            "month" : 2
+          }
+        },
+        "start_indoors" : null,
+        "transplant" : null
+      },
+      "pepper" : {
+        "direct_sow" : null,
+        "start_indoors" : {
+          "end" : {
+            "day" : 4,
+            "month" : 1
+          },
+          "start" : {
+            "day" : 21,
+            "month" : 12
+          }
+        },
+        "transplant" : {
+          "end" : {
+            "day" : 22,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 15,
+            "month" : 3
+          }
+        }
+      },
+      "potato" : {
+        "direct_sow" : {
+          "end" : {
+            "day" : 15,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 1,
+            "month" : 2
+          }
+        },
+        "start_indoors" : null,
+        "transplant" : null
+      },
+      "pumpkin" : {
+        "direct_sow" : {
+          "end" : {
+            "day" : 22,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 15,
+            "month" : 3
+          }
+        },
+        "start_indoors" : {
+          "end" : {
+            "day" : 22,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 8,
+            "month" : 2
+          }
+        },
+        "transplant" : {
+          "end" : {
+            "day" : 22,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 15,
+            "month" : 3
+          }
+        }
+      },
+      "radish" : {
+        "direct_sow" : {
+          "end" : {
+            "day" : 8,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 1,
+            "month" : 2
+          }
+        },
+        "start_indoors" : null,
+        "transplant" : null
+      },
+      "snapbean" : {
+        "direct_sow" : {
+          "end" : {
+            "day" : 29,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 8,
+            "month" : 3
+          }
+        },
+        "start_indoors" : null,
+        "transplant" : null
+      },
+      "spinach" : {
+        "direct_sow" : {
+          "end" : {
+            "day" : 8,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 1,
+            "month" : 2
+          }
+        },
+        "start_indoors" : {
+          "end" : {
+            "day" : 1,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 18,
+            "month" : 1
+          }
+        },
+        "transplant" : {
+          "end" : {
+            "day" : 15,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 8,
+            "month" : 2
+          }
+        }
+      },
+      "squash" : {
+        "direct_sow" : {
+          "end" : {
+            "day" : 22,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 15,
+            "month" : 3
+          }
+        },
+        "start_indoors" : {
+          "end" : {
+            "day" : 15,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 8,
+            "month" : 2
+          }
+        },
+        "transplant" : {
+          "end" : {
+            "day" : 22,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 8,
+            "month" : 3
+          }
+        }
+      },
+      "sweetpotato" : {
+        "direct_sow" : null,
+        "start_indoors" : null,
+        "transplant" : {
+          "end" : {
+            "day" : 29,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 22,
+            "month" : 3
+          }
+        }
+      },
+      "tomato" : {
+        "direct_sow" : null,
+        "start_indoors" : {
+          "end" : {
+            "day" : 18,
+            "month" : 1
+          },
+          "start" : {
+            "day" : 4,
+            "month" : 1
+          }
+        },
+        "transplant" : {
+          "end" : {
+            "day" : 22,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 15,
+            "month" : 3
+          }
+        }
+      },
+      "turnip" : {
+        "direct_sow" : {
+          "end" : {
+            "day" : 8,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 1,
+            "month" : 2
+          }
+        },
+        "start_indoors" : null,
+        "transplant" : null
+      },
+      "watermelon" : {
+        "direct_sow" : {
+          "end" : {
+            "day" : 15,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 8,
+            "month" : 3
+          }
+        },
+        "start_indoors" : {
+          "end" : {
+            "day" : 22,
+            "month" : 2
+          },
+          "start" : {
+            "day" : 8,
+            "month" : 2
+          }
+        },
+        "transplant" : {
+          "end" : {
+            "day" : 22,
+            "month" : 3
+          },
+          "start" : {
+            "day" : 15,
+            "month" : 3
+          }
+        }
+      }
+    },
+    "station" : "ORLANDO INTL AP (elev. 88 ft), NOAA 1991–2020 normals"
+  },
+  "critters" : [
+    {
+      "avoid" : [
+        "Second-generation anticoagulant rodenticides (brodifacoum, bromadiolone) outdoors. They secondarily poison owls, hawks, bobcats, and pets."
+      ],
+      "control" : [
+        "Snap traps in tamper-resistant boxes, baited with peanut butter, set on fences and runways",
+        "Electronic rat traps",
+        "Owl box: one barn owl family eats about 1,000 rodents a year"
+      ],
+      "exclusion" : [
+        "Trim palm fronds and tree limbs at least 3 ft back from the roof and fence lines",
+        "Rodent-proof compost: enclosed bins with ¼-inch hardware-cloth bottoms, no meat or dairy",
+        "¼-inch hardware cloth on raised-bed bottoms and cage tops for fruiting crops"
+      ],
+      "habitat" : [
+        "Pick up fallen fruit daily",
+        "Clear dense ivy, bromeliads, and woodpiles near beds",
+        "Remove bird feeders or use catch trays (seed spill is a top rat food in Florida)"
+      ],
+      "id" : "roofrat",
+      "name" : "Roof rat (black rat)",
+      "signs" : "Gnawed fruit still hanging on the plant, droppings about ½ inch long with pointed ends, runways along fences and palm fronds.",
+      "targets" : "Ripe tomatoes, citrus, avocado, seeds, sweet corn, compost bins, bird feeders."
+    },
+    {
+      "avoid" : [
+        "Loose poison baits"
+      ],
+      "control" : [
+        "Snap traps in covered runways"
+      ],
+      "exclusion" : [
+        "Keep a 3-ft mowed buffer around beds",
+        "Hardware-cloth collars around seedlings"
+      ],
+      "habitat" : [
+        "Mow tall grass and weeds nearby; they need cover"
+      ],
+      "id" : "cottonrat",
+      "name" : "Hispid cotton rat",
+      "signs" : "Grass runways at ground level, clipped stems, shallow burrows at bed edges.",
+      "targets" : "Seedlings, sweet potatoes, peanuts, vegetables at ground level."
+    },
+    {
+      "avoid" : [
+        "Relocating live-trapped squirrels: check FWC rules first"
+      ],
+      "control" : [
+        "Motion-activated sprinkler",
+        "Capsaicin repellent on non-edible parts (reapply after rain)"
+      ],
+      "exclusion" : [
+        "Hoop-frame cages of ½-inch hardware cloth or poly netting over fruiting crops",
+        "Plastic mesh or chicken wire laid on fresh seedbeds until germination"
+      ],
+      "habitat" : [
+        "Pick tomatoes at the breaker (first-blush) stage and ripen them indoors",
+        "Offer a water dish, since they often bite tomatoes for moisture in dry spells"
+      ],
+      "id" : "squirrel",
+      "name" : "Eastern gray squirrel",
+      "signs" : "Half-eaten fruit dropped on the ground, dug-up seed rows.",
+      "targets" : "Tomatoes (one bite and dropped), strawberries, corn, newly sown seeds, bulbs."
+    },
+    {
+      "avoid" : [
+        "Handling with bare hands (they can carry leprosy bacteria)"
+      ],
+      "control" : [
+        "Live traps with fence 'wings' guiding them in (they rarely take bait)",
+        "Armadillos are non-native in Florida. Check FWC nuisance wildlife rules before trapping. Relocation is restricted."
+      ],
+      "exclusion" : [
+        "Raised beds with hardware cloth bottoms",
+        "An L-footer fence: 2 ft tall with 12–18 inches buried or bent outward"
+      ],
+      "habitat" : [
+        "Reduce grubs in the surrounding lawn",
+        "Remove brush piles near beds"
+      ],
+      "id" : "armadillo",
+      "name" : "Nine-banded armadillo",
+      "signs" : "Conical holes 1–3 inches wide, overturned mulch, dug transplants, usually overnight.",
+      "targets" : "Digs beds for grubs and worms and uproots transplants. Doesn't eat the crops."
+    },
+    {
+      "avoid" : [
+        "Relocating raccoons (rabies vector species; FWC restrictions apply)"
+      ],
+      "control" : [
+        "Motion-activated lights or sprinklers"
+      ],
+      "exclusion" : [
+        "Two-strand electric fence at 6 and 12 inches for the corn block",
+        "Latching compost bins"
+      ],
+      "habitat" : [
+        "No pet food outdoors",
+        "Secure trash"
+      ],
+      "id" : "raccoon",
+      "name" : "Raccoon",
+      "signs" : "Corn stalks pulled down and ears stripped, dug compost, prints like small hands.",
+      "targets" : "Sweet corn at the milk stage, melons, compost, fish emulsion-fed beds."
+    },
+    {
+      "avoid" : [
+
+      ],
+      "control" : [
+        "Repellents (putrescent egg) on non-edible borders"
+      ],
+      "exclusion" : [
+        "2-ft chicken wire or poultry fence, bottom buried 4–6 inches"
+      ],
+      "habitat" : [
+        "Clear brush and tall grass edges"
+      ],
+      "id" : "rabbit",
+      "name" : "Eastern cottontail",
+      "signs" : "Clean 45° clipped stems, pea-sized round droppings.",
+      "targets" : "Bean, pea, lettuce, and brassica seedlings."
+    },
+    {
+      "avoid" : [
+        "Fumigant cartridges near structures"
+      ],
+      "control" : [
+        "Pincher-style gopher traps set in the main tunnel"
+      ],
+      "exclusion" : [
+        "Hardware cloth under raised beds is the only reliable protection"
+      ],
+      "habitat" : [
+
+      ],
+      "id" : "pocketgopher",
+      "name" : "Southeastern pocket gopher (\"salamander\")",
+      "signs" : "Rows of fan-shaped sandy mounds with no open hole. Common in Central Florida sandy ridge soils.",
+      "targets" : "Roots and tubers from below: sweet potatoes, carrots, peanuts."
+    },
+    {
+      "avoid" : [
+
+      ],
+      "control" : [
+        "Reflective tape or scare-eye balloons (rotate them weekly)"
+      ],
+      "exclusion" : [
+        "Bird netting on hoops over strawberries",
+        "Row cover over fresh corn and pea sowings"
+      ],
+      "habitat" : [
+        "Red 'decoy' ornaments placed before fruit ripens train birds to ignore red"
+      ],
+      "id" : "birds",
+      "name" : "Birds (mockingbirds, crows, catbirds)",
+      "signs" : "Pecked holes in fruit, sprouts pulled up.",
+      "targets" : "Strawberries, ripening tomatoes, newly sprouted corn and peas."
+    }
+  ],
+  "crops" : [
+    {
+      "days_to_maturity" : [
+        70,
+        90
+      ],
+      "family" : "Nightshade (Solanaceae)",
+      "frost_tender" : true,
+      "harvest_signs" : "Pick at first blush (breaker stage) and ripen indoors to beat birds, squirrels, and splitting.",
+      "id" : "tomato",
+      "ideal_sun_hours" : 10,
+      "kc" : [
+        0.59999999999999998,
+        1.1499999999999999,
+        0.80000000000000004
+      ],
+      "mature_height_ft" : 6,
+      "method" : "Transplant",
+      "min_sun_hours" : 8,
+      "moon_group" : "above",
+      "name" : "Tomato",
+      "pests" : [
+        "whitefly",
+        "hornworm",
+        "stinkbug",
+        "nematode",
+        "spidermite",
+        "blight"
+      ],
+      "ph" : [
+        6,
+        6.7999999999999998
+      ],
+      "plant_months" : [
+        1,
+        2,
+        3,
+        8,
+        9
+      ],
+      "price_per_lb" : 3,
+      "root_depth_in" : 24,
+      "season" : "Warm season",
+      "seed_longevity" : 5,
+      "spacing_in" : 24,
+      "tip" : "Use heat-set varieties (Heatmaster, Solar Fire, Everglades cherry). Fruit stops setting once nights stay above 75°F, so spring plants need to be in by mid-March.",
+      "yield_per_plant_lbs" : 8
+    },
+    {
+      "days_to_maturity" : [
+        70,
+        90
+      ],
+      "family" : "Nightshade (Solanaceae)",
+      "frost_tender" : true,
+      "harvest_signs" : "Pick green any time it's full size, or leave it to color for sweetness. Cut, don't pull.",
+      "id" : "pepper",
+      "ideal_sun_hours" : 9,
+      "kc" : [
+        0.59999999999999998,
+        1.05,
+        0.90000000000000002
+      ],
+      "mature_height_ft" : 3,
+      "method" : "Transplant",
+      "min_sun_hours" : 7,
+      "moon_group" : "above",
+      "name" : "Pepper (sweet & hot)",
+      "pests" : [
+        "aphid",
+        "pepperweevil",
+        "spidermite",
+        "nematode",
+        "thrips"
+      ],
+      "ph" : [
+        6,
+        6.7999999999999998
+      ],
+      "plant_months" : [
+        1,
+        2,
+        3,
+        7,
+        8
+      ],
+      "price_per_lb" : 3.5,
+      "root_depth_in" : 18,
+      "season" : "Warm season",
+      "seed_longevity" : 2,
+      "spacing_in" : 18,
+      "tip" : "Peppers often survive a Central Florida summer and bear again in fall. Light afternoon shade in June–August cuts sunscald.",
+      "yield_per_plant_lbs" : 3
+    },
+    {
+      "days_to_maturity" : [
+        80,
+        100
+      ],
+      "family" : "Nightshade (Solanaceae)",
+      "frost_tender" : true,
+      "harvest_signs" : "Glossy skin that springs back when pressed. Dull skin means overripe and seedy.",
+      "id" : "eggplant",
+      "ideal_sun_hours" : 10,
+      "kc" : [
+        0.59999999999999998,
+        1.05,
+        0.90000000000000002
+      ],
+      "mature_height_ft" : 3.5,
+      "method" : "Transplant",
+      "min_sun_hours" : 8,
+      "moon_group" : "above",
+      "name" : "Eggplant",
+      "pests" : [
+        "fleabeetle",
+        "spidermite",
+        "whitefly",
+        "nematode"
+      ],
+      "ph" : [
+        5.5,
+        6.7999999999999998
+      ],
+      "plant_months" : [
+        2,
+        3,
+        7,
+        8
+      ],
+      "price_per_lb" : 2.5,
+      "root_depth_in" : 24,
+      "season" : "Warm season",
+      "seed_longevity" : 4,
+      "spacing_in" : 30,
+      "tip" : "One of the few crops that keeps producing through Florida's summer heat. Asian long types tolerate humidity best.",
+      "yield_per_plant_lbs" : 5
+    },
+    {
+      "days_to_maturity" : [
+        50,
+        65
+      ],
+      "family" : "Mallow (Malvaceae)",
+      "frost_tender" : true,
+      "harvest_signs" : "Pods at 2–4\", every 1–2 days. Large pods turn woody.",
+      "id" : "okra",
+      "ideal_sun_hours" : 10,
+      "kc" : [
+        0.5,
+        1,
+        0.80000000000000004
+      ],
+      "mature_height_ft" : 6,
+      "method" : "Direct sow",
+      "min_sun_hours" : 8,
+      "moon_group" : "above",
+      "name" : "Okra",
+      "pests" : [
+        "aphid",
+        "stinkbug",
+        "nematode",
+        "fireant"
+      ],
+      "ph" : [
+        6,
+        7.5
+      ],
+      "plant_months" : [
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "price_per_lb" : 4,
+      "root_depth_in" : 24,
+      "season" : "Summer \/ tropical",
+      "seed_longevity" : 2,
+      "spacing_in" : 18,
+      "tip" : "Soak seed overnight before sowing. Pick pods at about 3 inches every 1–2 days, or the plant slows down.",
+      "yield_per_plant_lbs" : 2
+    },
+    {
+      "days_to_maturity" : [
+        50,
+        65
+      ],
+      "family" : "Cucurbit (Cucurbitaceae)",
+      "frost_tender" : true,
+      "harvest_signs" : "Firm and dark green, before it yellows. Slicers at 6–8\", picklers at 3–5\".",
+      "id" : "cucumber",
+      "ideal_sun_hours" : 9,
+      "kc" : [
+        0.5,
+        1,
+        0.75
+      ],
+      "mature_height_ft" : 6,
+      "method" : "Direct sow",
+      "min_sun_hours" : 7,
+      "moon_group" : "above",
+      "name" : "Cucumber",
+      "pests" : [
+        "pickleworm",
+        "cucumberbeetle",
+        "aphid",
+        "downymildew",
+        "nematode"
+      ],
+      "ph" : [
+        5.5,
+        7
+      ],
+      "plant_months" : [
+        2,
+        3,
+        8,
+        9
+      ],
+      "price_per_lb" : 1.8,
+      "root_depth_in" : 18,
+      "season" : "Warm season",
+      "seed_longevity" : 5,
+      "spacing_in" : 12,
+      "tip" : "Trellis them for airflow, since downy mildew is the main Florida killer. Poinsett 76 and Dasher II were bred for Southern humidity.",
+      "yield_per_plant_lbs" : 5
+    },
+    {
+      "days_to_maturity" : [
+        45,
+        60
+      ],
+      "family" : "Cucurbit (Cucurbitaceae)",
+      "frost_tender" : true,
+      "harvest_signs" : "Zucchini at 6–8\", yellow squash at 4–6\". Check daily.",
+      "id" : "squash",
+      "ideal_sun_hours" : 9,
+      "kc" : [
+        0.5,
+        0.94999999999999996,
+        0.75
+      ],
+      "mature_height_ft" : 2.5,
+      "method" : "Direct sow",
+      "min_sun_hours" : 7,
+      "moon_group" : "above",
+      "name" : "Summer squash \/ zucchini",
+      "pests" : [
+        "vineborer",
+        "pickleworm",
+        "aphid",
+        "whitefly",
+        "powderymildew"
+      ],
+      "ph" : [
+        6,
+        7.5
+      ],
+      "plant_months" : [
+        2,
+        3,
+        8,
+        9
+      ],
+      "price_per_lb" : 2.2000000000000002,
+      "root_depth_in" : 18,
+      "season" : "Warm season",
+      "seed_longevity" : 4,
+      "spacing_in" : 24,
+      "tip" : "Plant early spring (Feb) to beat pickleworm and vine borer. Hand-pollinate if bees are scarce.",
+      "yield_per_plant_lbs" : 5
+    },
+    {
+      "days_to_maturity" : [
+        85,
+        120
+      ],
+      "family" : "Cucurbit (Cucurbitaceae)",
+      "frost_tender" : true,
+      "harvest_signs" : "Rind too hard to dent with a fingernail and the stem drying. Cure 2 weeks.",
+      "id" : "pumpkin",
+      "ideal_sun_hours" : 10,
+      "kc" : [
+        0.5,
+        1,
+        0.80000000000000004
+      ],
+      "mature_height_ft" : 2,
+      "method" : "Direct sow",
+      "min_sun_hours" : 8,
+      "moon_group" : "above",
+      "name" : "Pumpkin \/ winter squash",
+      "pests" : [
+        "vineborer",
+        "pickleworm",
+        "powderymildew"
+      ],
+      "ph" : [
+        6,
+        7
+      ],
+      "plant_months" : [
+        3,
+        8
+      ],
+      "price_per_lb" : 1.2,
+      "root_depth_in" : 24,
+      "season" : "Warm season",
+      "seed_longevity" : 4,
+      "spacing_in" : 48,
+      "tip" : "Seminole pumpkin (C. moschata) is native to Florida, shrugs off vine borers, and stores for months.",
+      "yield_per_plant_lbs" : 8
+    },
+    {
+      "days_to_maturity" : [
+        80,
+        95
+      ],
+      "family" : "Cucurbit (Cucurbitaceae)",
+      "frost_tender" : true,
+      "harvest_signs" : "The ground spot turns creamy yellow, the nearest tendril browns, and it thumps dull.",
+      "id" : "watermelon",
+      "ideal_sun_hours" : 10,
+      "kc" : [
+        0.40000000000000002,
+        1,
+        0.75
+      ],
+      "mature_height_ft" : 1.5,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 8,
+      "moon_group" : "above",
+      "name" : "Watermelon",
+      "pests" : [
+        "aphid",
+        "downymildew",
+        "nematode",
+        "cucumberbeetle"
+      ],
+      "ph" : [
+        5.7999999999999998,
+        7
+      ],
+      "plant_months" : [
+        1,
+        2,
+        3,
+        8
+      ],
+      "price_per_lb" : 0.69999999999999996,
+      "root_depth_in" : 36,
+      "season" : "Warm season",
+      "seed_longevity" : 5,
+      "spacing_in" : 60,
+      "tip" : "Loves Florida sand. Icebox types (Sugar Baby) fit small yards. Cut back on water as fruit ripens for sweetness.",
+      "yield_per_plant_lbs" : 15
+    },
+    {
+      "days_to_maturity" : [
+        80,
+        90
+      ],
+      "family" : "Cucurbit (Cucurbitaceae)",
+      "frost_tender" : true,
+      "harvest_signs" : "Slips off the vine with light pressure, with a sweet smell at the stem end.",
+      "id" : "cantaloupe",
+      "ideal_sun_hours" : 10,
+      "kc" : [
+        0.5,
+        1,
+        0.75
+      ],
+      "mature_height_ft" : 1.5,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 8,
+      "moon_group" : "above",
+      "name" : "Cantaloupe \/ melon",
+      "pests" : [
+        "pickleworm",
+        "aphid",
+        "powderymildew",
+        "downymildew"
+      ],
+      "ph" : [
+        6,
+        7
+      ],
+      "plant_months" : [
+        2,
+        3
+      ],
+      "price_per_lb" : 1.3,
+      "root_depth_in" : 24,
+      "season" : "Warm season",
+      "seed_longevity" : 5,
+      "spacing_in" : 36,
+      "tip" : "Spring only. Fruit that ripens in the summer rains splits and loses flavor.",
+      "yield_per_plant_lbs" : 5
+    },
+    {
+      "days_to_maturity" : [
+        70,
+        90
+      ],
+      "family" : "Grass (Poaceae)",
+      "frost_tender" : true,
+      "harvest_signs" : "About 20 days after silking: silks brown, and a kernel squirts milky juice.",
+      "id" : "corn",
+      "ideal_sun_hours" : 10,
+      "kc" : [
+        0.29999999999999999,
+        1.2,
+        0.59999999999999998
+      ],
+      "mature_height_ft" : 7,
+      "method" : "Direct sow",
+      "min_sun_hours" : 8,
+      "moon_group" : "above",
+      "name" : "Sweet corn",
+      "pests" : [
+        "armyworm",
+        "earworm",
+        "stinkbug"
+      ],
+      "ph" : [
+        5.7999999999999998,
+        6.7999999999999998
+      ],
+      "plant_months" : [
+        2,
+        3,
+        8
+      ],
+      "price_per_lb" : 2,
+      "root_depth_in" : 30,
+      "season" : "Warm season",
+      "seed_longevity" : 2,
+      "spacing_in" : 12,
+      "tip" : "Plant in blocks at least 4 rows deep so the wind pollinates it. Heavy feeder: side-dress nitrogen at knee height.",
+      "yield_per_plant_lbs" : 0.75
+    },
+    {
+      "days_to_maturity" : [
+        50,
+        60
+      ],
+      "family" : "Legume (Fabaceae)",
+      "frost_tender" : true,
+      "harvest_signs" : "Pencil-thick pods before the seeds bulge. Pick every 2–3 days.",
+      "id" : "snapbean",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.5,
+        1.05,
+        0.90000000000000002
+      ],
+      "mature_height_ft" : 2,
+      "method" : "Direct sow",
+      "min_sun_hours" : 7,
+      "moon_group" : "above",
+      "name" : "Snap bean",
+      "pests" : [
+        "beanleafroller",
+        "stinkbug",
+        "spidermite",
+        "whitefly"
+      ],
+      "ph" : [
+        6,
+        7
+      ],
+      "plant_months" : [
+        2,
+        3,
+        4,
+        8,
+        9
+      ],
+      "price_per_lb" : 3.5,
+      "root_depth_in" : 18,
+      "season" : "Warm season",
+      "seed_longevity" : 3,
+      "spacing_in" : 3,
+      "tip" : "Sow every 2–3 weeks through the window for a steady harvest. Pole types produce longer than bush types.",
+      "yield_per_plant_lbs" : 0.40000000000000002
+    },
+    {
+      "days_to_maturity" : [
+        65,
+        80
+      ],
+      "family" : "Legume (Fabaceae)",
+      "frost_tender" : true,
+      "harvest_signs" : "Plump, green pods. Shell them promptly.",
+      "id" : "limabean",
+      "ideal_sun_hours" : 9,
+      "kc" : [
+        0.5,
+        1.05,
+        0.90000000000000002
+      ],
+      "mature_height_ft" : 2,
+      "method" : "Direct sow",
+      "min_sun_hours" : 7,
+      "moon_group" : "above",
+      "name" : "Lima bean",
+      "pests" : [
+        "stinkbug",
+        "beanleafroller",
+        "spidermite"
+      ],
+      "ph" : [
+        6,
+        7
+      ],
+      "plant_months" : [
+        3,
+        4,
+        8,
+        9
+      ],
+      "price_per_lb" : 5,
+      "root_depth_in" : 18,
+      "season" : "Warm season",
+      "seed_longevity" : 3,
+      "spacing_in" : 6,
+      "tip" : "Henderson bush and Fordhook do well. Pole limas (Christmas, Willow Leaf) tolerate heat.",
+      "yield_per_plant_lbs" : 0.29999999999999999
+    },
+    {
+      "days_to_maturity" : [
+        60,
+        90
+      ],
+      "family" : "Legume (Fabaceae)",
+      "frost_tender" : true,
+      "harvest_signs" : "For fresh shelling, pods just changing color. For dry, pods fully brown.",
+      "id" : "southernpea",
+      "ideal_sun_hours" : 9,
+      "kc" : [
+        0.40000000000000002,
+        1,
+        0.59999999999999998
+      ],
+      "mature_height_ft" : 2.5,
+      "method" : "Direct sow",
+      "min_sun_hours" : 7,
+      "moon_group" : "above",
+      "name" : "Southern pea \/ cowpea",
+      "pests" : [
+        "stinkbug",
+        "aphid",
+        "nematode"
+      ],
+      "ph" : [
+        5.5,
+        6.5
+      ],
+      "plant_months" : [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "price_per_lb" : 5,
+      "root_depth_in" : 24,
+      "season" : "Summer \/ tropical",
+      "seed_longevity" : 3,
+      "spacing_in" : 4,
+      "tip" : "A summer workhorse that also fixes nitrogen for the next fall crop. Pink-eye Purple Hull and Zipper Cream are reliable.",
+      "yield_per_plant_lbs" : 0.29999999999999999
+    },
+    {
+      "days_to_maturity" : [
+        110,
+        150
+      ],
+      "family" : "Morning glory (Convolvulaceae)",
+      "frost_tender" : true,
+      "harvest_signs" : "110–150 days. Dig before soil temperatures drop. Cure before eating.",
+      "id" : "sweetpotato",
+      "ideal_sun_hours" : 9,
+      "kc" : [
+        0.5,
+        1.1499999999999999,
+        0.65000000000000002
+      ],
+      "mature_height_ft" : 1.5,
+      "method" : "Slips \/ sets \/ cloves",
+      "min_sun_hours" : 7,
+      "moon_group" : "below",
+      "name" : "Sweet potato",
+      "pests" : [
+        "sweetpotatoweevil",
+        "wireworm",
+        "nematode"
+      ],
+      "ph" : [
+        5.5,
+        6.5
+      ],
+      "plant_months" : [
+        3,
+        4,
+        5,
+        6
+      ],
+      "price_per_lb" : 1.6000000000000001,
+      "root_depth_in" : 24,
+      "season" : "Summer \/ tropical",
+      "seed_longevity" : 1,
+      "spacing_in" : 14,
+      "tip" : "Plant slips, not seed. Doubles as a summer ground cover that shades out weeds. Leaves are edible greens too.",
+      "yield_per_plant_lbs" : 2
+    },
+    {
+      "days_to_maturity" : [
+        60,
+        75
+      ],
+      "family" : "Other",
+      "frost_tender" : true,
+      "harvest_signs" : "Cut tender stem tips and leaves regularly.",
+      "id" : "malabar",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.59999999999999998,
+        1,
+        0.94999999999999996
+      ],
+      "mature_height_ft" : 6,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 5,
+      "moon_group" : "above",
+      "name" : "Malabar spinach",
+      "pests" : [
+        "spidermite"
+      ],
+      "ph" : [
+        6,
+        7.5
+      ],
+      "plant_months" : [
+        3,
+        4,
+        5,
+        6
+      ],
+      "price_per_lb" : 6,
+      "root_depth_in" : 12,
+      "season" : "Summer \/ tropical",
+      "seed_longevity" : 2,
+      "spacing_in" : 12,
+      "tip" : "Summer substitute for spinach. A climbing vine, so give it a trellis. Nick the seed coat before sowing.",
+      "yield_per_plant_lbs" : 3
+    },
+    {
+      "days_to_maturity" : [
+        150,
+        180
+      ],
+      "family" : "Mallow (Malvaceae)",
+      "frost_tender" : true,
+      "harvest_signs" : "Calyxes plump and red, about 10 days after flowering (Nov–Dec).",
+      "id" : "roselle",
+      "ideal_sun_hours" : 10,
+      "kc" : [
+        0.5,
+        1,
+        0.80000000000000004
+      ],
+      "mature_height_ft" : 6,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 8,
+      "moon_group" : "above",
+      "name" : "Roselle (Florida cranberry)",
+      "pests" : [
+        "nematode",
+        "aphid"
+      ],
+      "ph" : [
+        6,
+        7.5
+      ],
+      "plant_months" : [
+        4,
+        5,
+        6
+      ],
+      "price_per_lb" : 10,
+      "root_depth_in" : 24,
+      "season" : "Summer \/ tropical",
+      "seed_longevity" : 2,
+      "spacing_in" : 48,
+      "tip" : "A short-day plant that flowers as days shorten and gives you calyxes in Nov–Dec. Harvest before the first frost.",
+      "yield_per_plant_lbs" : 2
+    },
+    {
+      "days_to_maturity" : [
+        70,
+        100
+      ],
+      "family" : "Aster (Asteraceae)",
+      "frost_tender" : true,
+      "harvest_signs" : "The back of the head turns yellow-brown and the seeds plump.",
+      "id" : "sunflower",
+      "ideal_sun_hours" : 10,
+      "kc" : [
+        0.40000000000000002,
+        1.05,
+        0.40000000000000002
+      ],
+      "mature_height_ft" : 8,
+      "method" : "Direct sow",
+      "min_sun_hours" : 8,
+      "moon_group" : "above",
+      "name" : "Sunflower",
+      "pests" : [
+        "stinkbug"
+      ],
+      "ph" : [
+        6,
+        7.5
+      ],
+      "plant_months" : [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "price_per_lb" : 4,
+      "root_depth_in" : 36,
+      "season" : "Warm season",
+      "seed_longevity" : 2,
+      "spacing_in" : 18,
+      "tip" : "A good trap crop that pulls stink bugs and leaf-footed bugs off tomatoes. Plant it on the north edge so it doesn't shade beds.",
+      "yield_per_plant_lbs" : 0.5
+    },
+    {
+      "days_to_maturity" : [
+        60,
+        70
+      ],
+      "family" : "Mint (Lamiaceae)",
+      "frost_tender" : true,
+      "harvest_signs" : "Pinch tops above a leaf pair weekly, and remove flower spikes.",
+      "id" : "basil",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.59999999999999998,
+        1,
+        0.90000000000000002
+      ],
+      "mature_height_ft" : 2,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 6,
+      "moon_group" : "above",
+      "name" : "Basil",
+      "pests" : [
+        "downymildew",
+        "aphid"
+      ],
+      "ph" : [
+        6,
+        7.5
+      ],
+      "plant_months" : [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "price_per_lb" : 20,
+      "root_depth_in" : 12,
+      "season" : "Warm season",
+      "seed_longevity" : 5,
+      "spacing_in" : 12,
+      "tip" : "Basil downy mildew is widespread in Florida. Grow resistant varieties (Prospera, Amazel, Rutgers Obsession).",
+      "yield_per_plant_lbs" : 1
+    },
+    {
+      "days_to_maturity" : [
+        90,
+        110
+      ],
+      "family" : "Rose (Rosaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Fully red to the cap. Pick every 2 days.",
+      "id" : "strawberry",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.40000000000000002,
+        0.84999999999999998,
+        0.75
+      ],
+      "mature_height_ft" : 1,
+      "method" : "Transplant",
+      "min_sun_hours" : 7,
+      "moon_group" : "above",
+      "name" : "Strawberry",
+      "pests" : [
+        "spidermite",
+        "thrips",
+        "slug"
+      ],
+      "ph" : [
+        5.5,
+        6.5
+      ],
+      "plant_months" : [
+        10,
+        11
+      ],
+      "price_per_lb" : 4.5,
+      "root_depth_in" : 12,
+      "season" : "Cool season",
+      "seed_longevity" : 1,
+      "spacing_in" : 12,
+      "tip" : "Grow as a winter annual from Florida-bred plugs (Florida Brilliance, Sensation). Use netting against birds and squirrels.",
+      "yield_per_plant_lbs" : 1
+    },
+    {
+      "days_to_maturity" : [
+        60,
+        75
+      ],
+      "family" : "Brassica (Brassicaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Tight green heads before the yellow buds open. Leave the plant for side shoots.",
+      "id" : "broccoli",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.69999999999999996,
+        1.05,
+        0.94999999999999996
+      ],
+      "mature_height_ft" : 2.5,
+      "method" : "Transplant",
+      "min_sun_hours" : 6,
+      "moon_group" : "above",
+      "name" : "Broccoli",
+      "pests" : [
+        "cabbagelooper",
+        "diamondback",
+        "aphid"
+      ],
+      "ph" : [
+        6,
+        6.7999999999999998
+      ],
+      "plant_months" : [
+        8,
+        9,
+        10,
+        11,
+        12,
+        1
+      ],
+      "price_per_lb" : 2.7999999999999998,
+      "root_depth_in" : 18,
+      "season" : "Cool season",
+      "seed_longevity" : 5,
+      "spacing_in" : 18,
+      "tip" : "Harvest side shoots for weeks after the main head. Bolts once days pass 85°F.",
+      "yield_per_plant_lbs" : 1.5
+    },
+    {
+      "days_to_maturity" : [
+        70,
+        90
+      ],
+      "family" : "Brassica (Brassicaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Firm heads. Cut before they split.",
+      "id" : "cabbage",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.69999999999999996,
+        1.05,
+        0.94999999999999996
+      ],
+      "mature_height_ft" : 1.5,
+      "method" : "Transplant",
+      "min_sun_hours" : 6,
+      "moon_group" : "above",
+      "name" : "Cabbage",
+      "pests" : [
+        "cabbagelooper",
+        "diamondback",
+        "aphid"
+      ],
+      "ph" : [
+        6,
+        6.7999999999999998
+      ],
+      "plant_months" : [
+        9,
+        10,
+        11,
+        12,
+        1
+      ],
+      "price_per_lb" : 1.1000000000000001,
+      "root_depth_in" : 18,
+      "season" : "Cool season",
+      "seed_longevity" : 4,
+      "spacing_in" : 15,
+      "tip" : "Steady water prevents split heads, which matters a lot in fast-draining sand.",
+      "yield_per_plant_lbs" : 3
+    },
+    {
+      "days_to_maturity" : [
+        75,
+        90
+      ],
+      "family" : "Brassica (Brassicaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Compact white curds, 6–8\" across.",
+      "id" : "cauliflower",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.69999999999999996,
+        1.05,
+        0.94999999999999996
+      ],
+      "mature_height_ft" : 2,
+      "method" : "Transplant",
+      "min_sun_hours" : 6,
+      "moon_group" : "above",
+      "name" : "Cauliflower",
+      "pests" : [
+        "cabbagelooper",
+        "diamondback",
+        "aphid"
+      ],
+      "ph" : [
+        6,
+        7
+      ],
+      "plant_months" : [
+        10,
+        11,
+        12,
+        1
+      ],
+      "price_per_lb" : 2.7999999999999998,
+      "root_depth_in" : 18,
+      "season" : "Cool season",
+      "seed_longevity" : 4,
+      "spacing_in" : 18,
+      "tip" : "Tie the leaves over the curd once it's egg-sized to keep it white (blanching).",
+      "yield_per_plant_lbs" : 2
+    },
+    {
+      "days_to_maturity" : [
+        60,
+        80
+      ],
+      "family" : "Brassica (Brassicaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Pick lower leaves continually and leave the crown.",
+      "id" : "collards",
+      "ideal_sun_hours" : 7,
+      "kc" : [
+        0.69999999999999996,
+        1,
+        0.94999999999999996
+      ],
+      "mature_height_ft" : 3,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 5,
+      "moon_group" : "above",
+      "name" : "Collards",
+      "pests" : [
+        "cabbagelooper",
+        "diamondback",
+        "aphid",
+        "whitefly"
+      ],
+      "ph" : [
+        6,
+        7.5
+      ],
+      "plant_months" : [
+        2,
+        3,
+        4,
+        8,
+        9,
+        10,
+        11
+      ],
+      "price_per_lb" : 2.7999999999999998,
+      "root_depth_in" : 18,
+      "season" : "Cool season",
+      "seed_longevity" : 5,
+      "spacing_in" : 18,
+      "tip" : "Tolerates more heat than other brassicas. Harvest lower leaves continually.",
+      "yield_per_plant_lbs" : 3
+    },
+    {
+      "days_to_maturity" : [
+        55,
+        65
+      ],
+      "family" : "Brassica (Brassicaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Lower leaves at 8–10\". Never strip more than a third.",
+      "id" : "kale",
+      "ideal_sun_hours" : 7,
+      "kc" : [
+        0.69999999999999996,
+        1,
+        0.94999999999999996
+      ],
+      "mature_height_ft" : 2.5,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 5,
+      "moon_group" : "above",
+      "name" : "Kale",
+      "pests" : [
+        "cabbagelooper",
+        "diamondback",
+        "aphid"
+      ],
+      "ph" : [
+        6,
+        7.5
+      ],
+      "plant_months" : [
+        9,
+        10,
+        11,
+        12,
+        1,
+        2
+      ],
+      "price_per_lb" : 4,
+      "root_depth_in" : 18,
+      "season" : "Cool season",
+      "seed_longevity" : 4,
+      "spacing_in" : 15,
+      "tip" : "Light frost improves the flavor. Lacinato tolerates Florida heat a little better.",
+      "yield_per_plant_lbs" : 2
+    },
+    {
+      "days_to_maturity" : [
+        35,
+        45
+      ],
+      "family" : "Brassica (Brassicaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Young leaves at 4–6\" for salad, larger ones for cooking.",
+      "id" : "mustard",
+      "ideal_sun_hours" : 6,
+      "kc" : [
+        0.69999999999999996,
+        1,
+        0.94999999999999996
+      ],
+      "mature_height_ft" : 1.5,
+      "method" : "Direct sow",
+      "min_sun_hours" : 4,
+      "moon_group" : "above",
+      "name" : "Mustard greens",
+      "pests" : [
+        "aphid",
+        "cabbagelooper",
+        "fleabeetle"
+      ],
+      "ph" : [
+        6,
+        7.5
+      ],
+      "plant_months" : [
+        9,
+        10,
+        11,
+        12,
+        1,
+        2,
+        3
+      ],
+      "price_per_lb" : 3,
+      "root_depth_in" : 12,
+      "season" : "Cool season",
+      "seed_longevity" : 4,
+      "spacing_in" : 6,
+      "tip" : "Very fast. Succession-sow every 3 weeks.",
+      "yield_per_plant_lbs" : 0.75
+    },
+    {
+      "days_to_maturity" : [
+        45,
+        60
+      ],
+      "family" : "Aster (Asteraceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Outer leaves as needed, or whole heads before bolting.",
+      "id" : "lettuce",
+      "ideal_sun_hours" : 6,
+      "kc" : [
+        0.69999999999999996,
+        1,
+        0.94999999999999996
+      ],
+      "mature_height_ft" : 1,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 4,
+      "moon_group" : "above",
+      "name" : "Lettuce",
+      "pests" : [
+        "aphid",
+        "leafminer",
+        "slug"
+      ],
+      "ph" : [
+        6,
+        7
+      ],
+      "plant_months" : [
+        9,
+        10,
+        11,
+        12,
+        1,
+        2
+      ],
+      "price_per_lb" : 3.5,
+      "root_depth_in" : 12,
+      "season" : "Cool season",
+      "seed_longevity" : 5,
+      "spacing_in" : 10,
+      "tip" : "Bolts and turns bitter above about 80°F. In Feb plantings, use a spot with afternoon shade. Seed won't germinate in hot soil above 80°F.",
+      "yield_per_plant_lbs" : 0.59999999999999998
+    },
+    {
+      "days_to_maturity" : [
+        40,
+        50
+      ],
+      "family" : "Beet\/spinach (Amaranthaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Outer leaves at 3–4\". Harvest everything at the first sign of bolting.",
+      "id" : "spinach",
+      "ideal_sun_hours" : 6,
+      "kc" : [
+        0.69999999999999996,
+        1,
+        0.94999999999999996
+      ],
+      "mature_height_ft" : 1,
+      "method" : "Direct sow",
+      "min_sun_hours" : 4,
+      "moon_group" : "above",
+      "name" : "Spinach",
+      "pests" : [
+        "leafminer",
+        "aphid"
+      ],
+      "ph" : [
+        6.5,
+        7.5
+      ],
+      "plant_months" : [
+        10,
+        11,
+        12,
+        1
+      ],
+      "price_per_lb" : 6,
+      "root_depth_in" : 12,
+      "season" : "Cool season",
+      "seed_longevity" : 3,
+      "spacing_in" : 4,
+      "tip" : "Needs higher pH than most crops. Lime acidic Florida sand first. The season is short, so sow promptly.",
+      "yield_per_plant_lbs" : 0.29999999999999999
+    },
+    {
+      "days_to_maturity" : [
+        50,
+        60
+      ],
+      "family" : "Beet\/spinach (Amaranthaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Outer stalks at 8–12\".",
+      "id" : "chard",
+      "ideal_sun_hours" : 6,
+      "kc" : [
+        0.69999999999999996,
+        1,
+        0.94999999999999996
+      ],
+      "mature_height_ft" : 2,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 4,
+      "moon_group" : "above",
+      "name" : "Swiss chard",
+      "pests" : [
+        "leafminer",
+        "aphid"
+      ],
+      "ph" : [
+        6,
+        7.5
+      ],
+      "plant_months" : [
+        9,
+        10,
+        11,
+        12,
+        1,
+        2,
+        3
+      ],
+      "price_per_lb" : 4,
+      "root_depth_in" : 18,
+      "season" : "Cool season",
+      "seed_longevity" : 4,
+      "spacing_in" : 12,
+      "tip" : "Often lives into early summer in Central Florida. Pick outer leaves.",
+      "yield_per_plant_lbs" : 2
+    },
+    {
+      "days_to_maturity" : [
+        55,
+        70
+      ],
+      "family" : "Legume (Fabaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Snow peas while flat, snap peas when plump and crisp.",
+      "id" : "peas",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.5,
+        1.1499999999999999,
+        1.1000000000000001
+      ],
+      "mature_height_ft" : 4,
+      "method" : "Direct sow",
+      "min_sun_hours" : 6,
+      "moon_group" : "above",
+      "name" : "English \/ snow pea",
+      "pests" : [
+        "aphid",
+        "powderymildew"
+      ],
+      "ph" : [
+        6,
+        7.5
+      ],
+      "plant_months" : [
+        10,
+        11,
+        12,
+        1,
+        2
+      ],
+      "price_per_lb" : 6,
+      "root_depth_in" : 18,
+      "season" : "Cool season",
+      "seed_longevity" : 3,
+      "spacing_in" : 2,
+      "tip" : "Snow and snap peas outperform shelling peas in Florida's short cool season.",
+      "yield_per_plant_lbs" : 0.25
+    },
+    {
+      "days_to_maturity" : [
+        55,
+        65
+      ],
+      "family" : "Beet\/spinach (Amaranthaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Golf-ball to tennis-ball size. Greens are edible too.",
+      "id" : "beet",
+      "ideal_sun_hours" : 7,
+      "kc" : [
+        0.5,
+        1.05,
+        0.94999999999999996
+      ],
+      "mature_height_ft" : 1,
+      "method" : "Direct sow",
+      "min_sun_hours" : 5,
+      "moon_group" : "below",
+      "name" : "Beet",
+      "pests" : [
+        "leafminer",
+        "nematode"
+      ],
+      "ph" : [
+        6,
+        7.5
+      ],
+      "plant_months" : [
+        10,
+        11,
+        12,
+        1,
+        2
+      ],
+      "price_per_lb" : 2,
+      "root_depth_in" : 18,
+      "season" : "Cool season",
+      "seed_longevity" : 4,
+      "spacing_in" : 3,
+      "tip" : "Each seed is a cluster, so thin to 3 inches. Boron deficiency (black heart) is common in Florida sand.",
+      "yield_per_plant_lbs" : 0.29999999999999999
+    },
+    {
+      "days_to_maturity" : [
+        65,
+        80
+      ],
+      "family" : "Carrot family (Apiaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Shoulders at ¾–1\". Loosen the soil and pull.",
+      "id" : "carrot",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.69999999999999996,
+        1.05,
+        0.94999999999999996
+      ],
+      "mature_height_ft" : 1,
+      "method" : "Direct sow",
+      "min_sun_hours" : 6,
+      "moon_group" : "below",
+      "name" : "Carrot",
+      "pests" : [
+        "nematode",
+        "wireworm",
+        "parsleyworm"
+      ],
+      "ph" : [
+        6,
+        6.7999999999999998
+      ],
+      "plant_months" : [
+        10,
+        11,
+        12,
+        1,
+        2,
+        3
+      ],
+      "price_per_lb" : 1.3999999999999999,
+      "root_depth_in" : 18,
+      "season" : "Cool season",
+      "seed_longevity" : 3,
+      "spacing_in" : 2,
+      "tip" : "Loose sand grows straight carrots, but root-knot nematodes cause forking. Solarize the bed in summer.",
+      "yield_per_plant_lbs" : 0.14999999999999999
+    },
+    {
+      "days_to_maturity" : [
+        25,
+        35
+      ],
+      "family" : "Brassica (Brassicaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "At ¾–1\", 25–30 days after sowing. They turn pithy fast.",
+      "id" : "radish",
+      "ideal_sun_hours" : 6,
+      "kc" : [
+        0.69999999999999996,
+        0.90000000000000002,
+        0.84999999999999998
+      ],
+      "mature_height_ft" : 0.69999999999999996,
+      "method" : "Direct sow",
+      "min_sun_hours" : 4,
+      "moon_group" : "below",
+      "name" : "Radish",
+      "pests" : [
+        "fleabeetle",
+        "aphid"
+      ],
+      "ph" : [
+        6,
+        7
+      ],
+      "plant_months" : [
+        9,
+        10,
+        11,
+        12,
+        1,
+        2,
+        3
+      ],
+      "price_per_lb" : 3,
+      "root_depth_in" : 8,
+      "season" : "Cool season",
+      "seed_longevity" : 5,
+      "spacing_in" : 2,
+      "tip" : "Sow between slow crops (carrots, broccoli) as a row marker and quick harvest.",
+      "yield_per_plant_lbs" : 0.080000000000000002
+    },
+    {
+      "days_to_maturity" : [
+        40,
+        60
+      ],
+      "family" : "Brassica (Brassicaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Roots at 2–3\". Greens any time.",
+      "id" : "turnip",
+      "ideal_sun_hours" : 7,
+      "kc" : [
+        0.69999999999999996,
+        1.05,
+        0.94999999999999996
+      ],
+      "mature_height_ft" : 1,
+      "method" : "Direct sow",
+      "min_sun_hours" : 5,
+      "moon_group" : "below",
+      "name" : "Turnip",
+      "pests" : [
+        "aphid",
+        "cabbagelooper",
+        "fleabeetle"
+      ],
+      "ph" : [
+        6,
+        7.5
+      ],
+      "plant_months" : [
+        9,
+        10,
+        11,
+        12,
+        1,
+        2,
+        3
+      ],
+      "price_per_lb" : 1.8,
+      "root_depth_in" : 12,
+      "season" : "Cool season",
+      "seed_longevity" : 4,
+      "spacing_in" : 4,
+      "tip" : "A two-for-one crop: greens plus roots.",
+      "yield_per_plant_lbs" : 0.40000000000000002
+    },
+    {
+      "days_to_maturity" : [
+        120,
+        160
+      ],
+      "family" : "Allium (Amaryllidaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Tops fall over and brown. Cure 2–3 weeks in shade.",
+      "id" : "onion",
+      "ideal_sun_hours" : 9,
+      "kc" : [
+        0.69999999999999996,
+        1.05,
+        0.75
+      ],
+      "mature_height_ft" : 1.5,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 7,
+      "moon_group" : "below",
+      "name" : "Bulb onion",
+      "pests" : [
+        "thrips"
+      ],
+      "ph" : [
+        6,
+        7
+      ],
+      "plant_months" : [
+        9,
+        10,
+        11,
+        12
+      ],
+      "price_per_lb" : 1.3999999999999999,
+      "root_depth_in" : 12,
+      "season" : "Cool season",
+      "seed_longevity" : 1,
+      "spacing_in" : 4,
+      "tip" : "Short-day varieties only (Texas Grano 502, Granex, Red Creole). Long-day types never bulb in Florida.",
+      "yield_per_plant_lbs" : 0.5
+    },
+    {
+      "days_to_maturity" : [
+        50,
+        70
+      ],
+      "family" : "Allium (Amaryllidaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Pencil-thick and 6–8\" tall.",
+      "id" : "greenonion",
+      "ideal_sun_hours" : 7,
+      "kc" : [
+        0.69999999999999996,
+        1,
+        1
+      ],
+      "mature_height_ft" : 1.5,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 5,
+      "moon_group" : "below",
+      "name" : "Green onion \/ bunching",
+      "pests" : [
+        "thrips"
+      ],
+      "ph" : [
+        6,
+        7
+      ],
+      "plant_months" : [
+        8,
+        9,
+        10,
+        11,
+        12,
+        1,
+        2,
+        3
+      ],
+      "price_per_lb" : 4,
+      "root_depth_in" : 10,
+      "season" : "Cool season",
+      "seed_longevity" : 1,
+      "spacing_in" : 2,
+      "tip" : "Perennial bunching types can stay in the ground year-round with some summer shade.",
+      "yield_per_plant_lbs" : 0.10000000000000001
+    },
+    {
+      "days_to_maturity" : [
+        180,
+        240
+      ],
+      "family" : "Allium (Amaryllidaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Lower third of the leaves brown (Apr–May in Florida). Cure 3–4 weeks.",
+      "id" : "garlic",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.69999999999999996,
+        1,
+        0.69999999999999996
+      ],
+      "mature_height_ft" : 2,
+      "method" : "Slips \/ sets \/ cloves",
+      "min_sun_hours" : 6,
+      "moon_group" : "below",
+      "name" : "Garlic",
+      "pests" : [
+        "thrips"
+      ],
+      "ph" : [
+        6,
+        7
+      ],
+      "plant_months" : [
+        10,
+        11
+      ],
+      "price_per_lb" : 7,
+      "root_depth_in" : 12,
+      "season" : "Cool season",
+      "seed_longevity" : 1,
+      "spacing_in" : 6,
+      "tip" : "Use softneck or Creole types. Chill cloves in the fridge for 6–8 weeks before planting to trigger bulbing.",
+      "yield_per_plant_lbs" : 0.12
+    },
+    {
+      "days_to_maturity" : [
+        90,
+        110
+      ],
+      "family" : "Nightshade (Solanaceae)",
+      "frost_tender" : true,
+      "harvest_signs" : "New potatoes when the plants flower. Full-size 2 weeks after the vines die back.",
+      "id" : "potato",
+      "ideal_sun_hours" : 9,
+      "kc" : [
+        0.5,
+        1.1499999999999999,
+        0.75
+      ],
+      "mature_height_ft" : 2,
+      "method" : "Slips \/ sets \/ cloves",
+      "min_sun_hours" : 7,
+      "moon_group" : "below",
+      "name" : "Irish potato",
+      "pests" : [
+        "wireworm",
+        "fleabeetle",
+        "aphid",
+        "blight"
+      ],
+      "ph" : [
+        5,
+        6
+      ],
+      "plant_months" : [
+        1,
+        2
+      ],
+      "price_per_lb" : 1.1000000000000001,
+      "root_depth_in" : 18,
+      "season" : "Cool season",
+      "seed_longevity" : 1,
+      "spacing_in" : 12,
+      "tip" : "Plant certified seed potatoes. Acidic soil (pH 5–6) prevents scab, so don't lime potato beds.",
+      "yield_per_plant_lbs" : 1.5
+    },
+    {
+      "days_to_maturity" : [
+        40,
+        55
+      ],
+      "family" : "Carrot family (Apiaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Cut leaves at 4–6\". Let some bolt for coriander seed.",
+      "id" : "cilantro",
+      "ideal_sun_hours" : 6,
+      "kc" : [
+        0.59999999999999998,
+        1,
+        0.90000000000000002
+      ],
+      "mature_height_ft" : 2,
+      "method" : "Direct sow",
+      "min_sun_hours" : 4,
+      "moon_group" : "above",
+      "name" : "Cilantro",
+      "pests" : [
+        "aphid"
+      ],
+      "ph" : [
+        6.2000000000000002,
+        7
+      ],
+      "plant_months" : [
+        10,
+        11,
+        12,
+        1,
+        2
+      ],
+      "price_per_lb" : 10,
+      "root_depth_in" : 12,
+      "season" : "Cool season",
+      "seed_longevity" : 3,
+      "spacing_in" : 6,
+      "tip" : "Bolts fast once it warms. Sow every 3 weeks. For summer, grow culantro (Eryngium foetidum) instead.",
+      "yield_per_plant_lbs" : 0.29999999999999999
+    },
+    {
+      "days_to_maturity" : [
+        40,
+        60
+      ],
+      "family" : "Carrot family (Apiaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Leaves any time, seed heads when they brown.",
+      "id" : "dill",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.59999999999999998,
+        1,
+        0.90000000000000002
+      ],
+      "mature_height_ft" : 3,
+      "method" : "Direct sow",
+      "min_sun_hours" : 6,
+      "moon_group" : "above",
+      "name" : "Dill",
+      "pests" : [
+        "parsleyworm",
+        "aphid"
+      ],
+      "ph" : [
+        5.5,
+        7
+      ],
+      "plant_months" : [
+        9,
+        10,
+        11,
+        12,
+        1,
+        2,
+        3
+      ],
+      "price_per_lb" : 15,
+      "root_depth_in" : 12,
+      "season" : "Cool season",
+      "seed_longevity" : 3,
+      "spacing_in" : 12,
+      "tip" : "Its flowers attract the parasitic wasps that control hornworms and aphids.",
+      "yield_per_plant_lbs" : 0.29999999999999999
+    },
+    {
+      "days_to_maturity" : [
+        70,
+        90
+      ],
+      "family" : "Carrot family (Apiaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Cut outer stems at the base.",
+      "id" : "parsley",
+      "ideal_sun_hours" : 6,
+      "kc" : [
+        0.59999999999999998,
+        1,
+        0.94999999999999996
+      ],
+      "mature_height_ft" : 1,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 4,
+      "moon_group" : "above",
+      "name" : "Parsley",
+      "pests" : [
+        "parsleyworm"
+      ],
+      "ph" : [
+        6,
+        7
+      ],
+      "plant_months" : [
+        9,
+        10,
+        11,
+        12,
+        1,
+        2,
+        3
+      ],
+      "price_per_lb" : 10,
+      "root_depth_in" : 12,
+      "season" : "Cool season",
+      "seed_longevity" : 2,
+      "spacing_in" : 10,
+      "tip" : "Slow to germinate (3+ weeks). Soak the seed. Black swallowtail caterpillars on it are worth sharing.",
+      "yield_per_plant_lbs" : 0.5
+    }
+  ],
+  "default_zones" : [
+    {
+      "area" : "NE side yard",
+      "measured_months" : [
+
+      ],
+      "monthly_hours" : [
+        1,
+        2,
+        2.5,
+        3,
+        4,
+        4,
+        3.5,
+        3,
+        2.5,
+        2,
+        1,
+        1.5
+      ],
+      "name" : "Beside house wall",
+      "notes" : "Shade in winter, part shade in summer. Summer sun lands at late morning through midday, the strongest light of the day.",
+      "panel_shade_risk" : true,
+      "sort_order" : 0,
+      "source" : "Home Assistant solar-panel data, Jun–Dec 2026, plus house orientation (walls at 50°\/140°\/230°\/320°). Modeled, partly checked against the NE-facing array.",
+      "sun_windows" : [
+        "9:20–10:35",
+        "9:30–11:15",
+        "10:20–12:40",
+        "10:00–13:10",
+        "9:55–13:40",
+        "10:05–14:00",
+        "10:10–13:50",
+        "10:10–13:20",
+        "10:00–12:30",
+        "10:00–11:45",
+        "9:00–10:15",
+        "8:45–10:10"
+      ]
+    },
+    {
+      "area" : "NE side yard",
+      "measured_months" : [
+
+      ],
+      "monthly_hours" : [
+        2.5,
+        3,
+        4,
+        5,
+        5.5,
+        6,
+        5.5,
+        5,
+        4,
+        3,
+        2.5,
+        2.5
+      ],
+      "name" : "Middle of yard",
+      "notes" : "Shade to part shade in winter, part sun in summer. Good for leafy crops in the cooler months if they get at least 4 h.",
+      "panel_shade_risk" : true,
+      "sort_order" : 1,
+      "source" : "Home Assistant solar-panel data, Jun–Dec 2026, plus house orientation (walls at 50°\/140°\/230°\/320°). Modeled, partly checked against the NE-facing array.",
+      "sun_windows" : [
+        "9:20–11:45",
+        "9:30–12:35",
+        "10:20–14:15",
+        "10:00–14:55",
+        "9:55–15:30",
+        "10:05–15:55",
+        "10:10–15:45",
+        "10:10–15:00",
+        "10:00–14:00",
+        "10:00–13:05",
+        "9:00–11:25",
+        "8:45–11:15"
+      ]
+    },
+    {
+      "area" : "NE side yard",
+      "measured_months" : [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "monthly_hours" : [
+        2.5,
+        3.5,
+        5,
+        6,
+        6.5,
+        7,
+        6.5,
+        6,
+        5,
+        4,
+        3,
+        2.5
+      ],
+      "name" : "Fence panels (NW end & middle)",
+      "notes" : "Full sun about Apr–Aug. Weak for winter fruiting crops. Dec measured: NW end 9:45–12:00, middle 10:30–12:45.",
+      "panel_shade_risk" : false,
+      "sort_order" : 2,
+      "source" : "Home Assistant solar-panel data, Jun–Dec 2026, plus house orientation (walls at 50°\/140°\/230°\/320°). Best supported: matches the Aferiy panels' loss of sun Jun–Dec.",
+      "sun_windows" : [
+        "10:10–12:50",
+        "10:00–13:40",
+        "10:30–15:25",
+        "10:15–16:05",
+        "10:15–16:45",
+        "10:15–17:10",
+        "10:25–16:45",
+        "10:20–16:15",
+        "10:15–15:10",
+        "10:25–14:15",
+        "9:45–12:30",
+        "9:45–12:20"
+      ]
+    },
+    {
+      "area" : "NE side yard",
+      "measured_months" : [
+        12
+      ],
+      "monthly_hours" : [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        3.5
+      ],
+      "name" : "Fence SE end",
+      "notes" : "The best winter sun in the side yard, but still under 6 h. First choice for anything that needs winter light.",
+      "panel_shade_risk" : false,
+      "sort_order" : 3,
+      "source" : "Home Assistant solar-panel data, Jun–Dec 2026, plus house orientation (walls at 50°\/140°\/230°\/320°). DatouBoss PV2. Summer unknown because the panels were moved.",
+      "sun_windows" : [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "11:15–14:45"
+      ]
+    }
+  ],
+  "generated" : "2026-12-22T22:36:25Z",
+  "pests" : [
+    {
+      "biological" : [
+        "Lacewings, ladybugs, Encarsia and Eretmocerus wasps",
+        "Beauveria bassiana fungus"
+      ],
+      "conventional" : [
+        {
+          "note" : "Avoid neonicotinoid soil drenches near flowering plants because of bee risk",
+          "product" : "Pyriproxyfen or flupyradifurone (where labeled)"
+        }
+      ],
+      "id" : "whitefly",
+      "kind" : "Insect",
+      "mechanical" : [
+        "Yellow sticky cards",
+        "Hard water spray on leaf undersides",
+        "Hand vacuum in the morning"
+      ],
+      "name" : "Silverleaf whitefly",
+      "organic" : [
+        {
+          "note" : "Must contact the insects, so spray leaf undersides",
+          "product" : "Insecticidal soap"
+        },
+        {
+          "note" : "Also smothers eggs; not above 90°F",
+          "product" : "Horticultural \/ neem oil"
+        }
+      ],
+      "peak_months" : [
+        3,
+        4,
+        5,
+        6,
+        9,
+        10,
+        11
+      ],
+      "prevention" : [
+        "Reflective (silver) plastic mulch at planting",
+        "Remove old crop residue promptly",
+        "Grow TYLCV-resistant tomatoes"
+      ],
+      "signs" : "Clouds of tiny white insects when leaves are shaken, sticky honeydew, sooty mold. On tomatoes, also uneven ripening and yellow leaf curl virus."
+    },
+    {
+      "biological" : [
+        "Ladybugs, lacewings, syrphid flies, parasitic wasps (look for bronze 'mummies')"
+      ],
+      "conventional" : [
+        {
+          "note" : "Broad-spectrum, also kills beneficials. Use as a last resort.",
+          "product" : "Pyrethrin + PBO"
+        }
+      ],
+      "id" : "aphid",
+      "kind" : "Insect",
+      "mechanical" : [
+        "Blast off with a hose",
+        "Squish clusters",
+        "Control ants that protect aphids"
+      ],
+      "name" : "Aphids",
+      "organic" : [
+        {
+          "note" : "Repeat every 5–7 days",
+          "product" : "Insecticidal soap"
+        },
+        {
+          "note" : "Also repels; not above 90°F",
+          "product" : "Neem oil"
+        }
+      ],
+      "peak_months" : [
+        11,
+        12,
+        1,
+        2,
+        3,
+        4
+      ],
+      "prevention" : [
+        "Avoid excess nitrogen, since lush growth attracts them",
+        "Grow flowering borders (alyssum, dill) for predators"
+      ],
+      "signs" : "Clusters on new growth and leaf undersides, curled leaves, honeydew, ants farming them."
+    },
+    {
+      "biological" : [
+        "Braconid wasps (Cotesia congregata)",
+        "Paper wasps"
+      ],
+      "conventional" : [
+        {
+          "note" : "Rarely needed. Harms beneficials and bees.",
+          "product" : "Carbaryl (Sevin)"
+        }
+      ],
+      "id" : "hornworm",
+      "kind" : "Insect",
+      "mechanical" : [
+        "Hand-pick at dawn or use a UV flashlight at night",
+        "Leave any hornworm with white rice-like cocoons: those are wasps that will hatch and hunt more hornworms"
+      ],
+      "name" : "Tomato \/ tobacco hornworm",
+      "organic" : [
+        {
+          "note" : "Works best on small larvae, safe for bees",
+          "product" : "Bt kurstaki (Bacillus thuringiensis)"
+        },
+        {
+          "note" : "Toxic to bees when wet, so spray at dusk",
+          "product" : "Spinosad"
+        }
+      ],
+      "peak_months" : [
+        4,
+        5,
+        6,
+        9,
+        10
+      ],
+      "prevention" : [
+        "Till or turn soil after harvest to expose pupae",
+        "Plant dill and basil to attract parasitic wasps"
+      ],
+      "signs" : "Stripped leaves and stems, large green caterpillars, dark droppings below the plant."
+    },
+    {
+      "biological" : [
+        "Tachinid flies, assassin bugs, egg parasitoid wasps"
+      ],
+      "conventional" : [
+        {
+          "note" : "Last resort. Highly toxic to bees and aquatic life.",
+          "product" : "Bifenthrin (where labeled)"
+        }
+      ],
+      "id" : "stinkbug",
+      "kind" : "Insect",
+      "mechanical" : [
+        "Knock into soapy water in the early morning",
+        "Shop-vac adults",
+        "Floating row cover until flowering"
+      ],
+      "name" : "Stink bugs & leaf-footed bugs",
+      "organic" : [
+        {
+          "note" : "Coats the plant as a physical repellent",
+          "product" : "Kaolin clay (Surround)"
+        },
+        {
+          "note" : "Contact kill on nymphs only; adults are tough",
+          "product" : "Pyrethrin"
+        }
+      ],
+      "peak_months" : [
+        4,
+        5,
+        6,
+        7,
+        9,
+        10
+      ],
+      "prevention" : [
+        "Trap crops: sunflower, sorghum, or buckwheat planted at the edge",
+        "Weed control nearby (bugs breed on weeds)"
+      ],
+      "signs" : "Cloudy spots and hard white patches inside tomatoes, deformed bean pods, shield- or leaf-legged bugs."
+    },
+    {
+      "biological" : [
+        "Compost and chitin amendments boost predatory fungi"
+      ],
+      "conventional" : [
+        {
+          "note" : "Rely on solarization and rotation",
+          "product" : "No homeowner nematicide is effective or labeled"
+        }
+      ],
+      "id" : "nematode",
+      "kind" : "Nematode",
+      "mechanical" : [
+        "Pull and destroy galled roots, never composting them",
+        "Raised beds with imported, nematode-free soil"
+      ],
+      "name" : "Root-knot nematodes",
+      "organic" : [
+        {
+          "note" : "Mild suppression; not a cure",
+          "product" : "Neem cake or crab-meal amendment"
+        }
+      ],
+      "peak_months" : [
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "prevention" : [
+        "Soil solarization: clear plastic over moist bare soil for 6+ weeks, June–August",
+        "Build organic matter, which supports nematode-suppressing microbes",
+        "Cover crop of sunn hemp or French marigold (sown densely, then turned under)",
+        "Choose resistant varieties (the 'N' in VFN tomatoes)",
+        "Rotate families every season"
+      ],
+      "signs" : "Plants wilt midday despite moist soil and are stunted; roots have knobby galls. Extremely common in Florida sand."
+    },
+    {
+      "biological" : [
+        "Predatory mites (Phytoseiulus, Neoseiulus)",
+        "Six-spotted thrips, minute pirate bugs"
+      ],
+      "conventional" : [
+        {
+          "note" : "Pyrethroids make mites worse",
+          "product" : "Miticide such as bifenazate (where labeled)"
+        }
+      ],
+      "id" : "spidermite",
+      "kind" : "Mite",
+      "mechanical" : [
+        "Hard water spray on leaf undersides every 2–3 days"
+      ],
+      "name" : "Spider mites",
+      "organic" : [
+        {
+          "note" : "Thorough underside coverage; repeat in 5 days",
+          "product" : "Insecticidal soap or horticultural oil"
+        },
+        {
+          "note" : "Not within 2 weeks of oil or above 90°F",
+          "product" : "Sulfur"
+        }
+      ],
+      "peak_months" : [
+        3,
+        4,
+        5,
+        6,
+        10
+      ],
+      "prevention" : [
+        "Keep plants water-sufficient (drought-stressed plants get hit hardest)",
+        "Avoid broad-spectrum insecticides that kill predatory mites"
+      ],
+      "signs" : "Fine stippling or bronzing on leaves, fine webbing, worse in dry hot spells."
+    },
+    {
+      "biological" : [
+        "Bacillus subtilis \/ amyloliquefaciens biofungicides as protectants"
+      ],
+      "conventional" : [
+        {
+          "note" : "Protectant; note the pre-harvest interval",
+          "product" : "Chlorothalonil (where labeled)"
+        }
+      ],
+      "id" : "blight",
+      "kind" : "Disease",
+      "mechanical" : [
+        "Remove infected leaves; bag them, don't compost"
+      ],
+      "name" : "Early \/ late blight & leaf spots",
+      "organic" : [
+        {
+          "note" : "Protectant; apply before wet spells. Copper builds up in soil, so use sparingly.",
+          "product" : "Copper fungicide"
+        }
+      ],
+      "peak_months" : [
+        11,
+        12,
+        1,
+        2,
+        3,
+        6,
+        7,
+        8
+      ],
+      "prevention" : [
+        "Mulch to stop soil splash",
+        "Drip irrigation or watering at the base, early in the day",
+        "Prune lower leaves 12 inches up",
+        "Space for airflow",
+        "3-year rotation away from nightshades"
+      ],
+      "signs" : "Target-ring brown spots on lower leaves (early blight). Greasy dark patches that spread fast in cool, wet weather (late blight)."
+    },
+    {
+      "biological" : [
+        "Parasitic wasps exist but give limited control"
+      ],
+      "conventional" : [
+        {
+          "note" : "Only adults are reachable, so timing is critical",
+          "product" : "Labeled pyrethroids"
+        }
+      ],
+      "id" : "pepperweevil",
+      "kind" : "Insect",
+      "mechanical" : [
+        "Collect and destroy dropped fruit every 2–3 days",
+        "Yellow sticky traps for monitoring"
+      ],
+      "name" : "Pepper weevil",
+      "organic" : [
+        {
+          "note" : "Reduces egg-laying",
+          "product" : "Kaolin clay"
+        }
+      ],
+      "peak_months" : [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "prevention" : [
+        "Break the cycle with a pepper-free period in summer",
+        "Remove nightshade weeds (nightshade, horsenettle)"
+      ],
+      "signs" : "Buds and small fruit drop; grubs inside fallen fruit; tiny dark weevils."
+    },
+    {
+      "biological" : [
+        "Minute pirate bugs (Orius)",
+        "Predatory mites"
+      ],
+      "conventional" : [
+        {
+          "note" : "Rotate to avoid resistance",
+          "product" : "Spinetoram (where labeled)"
+        }
+      ],
+      "id" : "thrips",
+      "kind" : "Insect",
+      "mechanical" : [
+        "Water spray",
+        "Remove damaged blooms"
+      ],
+      "name" : "Thrips",
+      "organic" : [
+        {
+          "note" : "Very effective; spray at dusk for bee safety",
+          "product" : "Spinosad"
+        },
+        {
+          "note" : "Partial control",
+          "product" : "Insecticidal soap"
+        }
+      ],
+      "peak_months" : [
+        2,
+        3,
+        4,
+        5
+      ],
+      "prevention" : [
+        "Reflective mulch",
+        "Blue sticky cards",
+        "Remove weedy borders"
+      ],
+      "signs" : "Silvery scarring on leaves, distorted flowers and fruit, spread of tomato spotted wilt virus."
+    },
+    {
+      "biological" : [
+        "Beneficial nematodes (Steinernema) applied to soil for larvae"
+      ],
+      "conventional" : [
+        {
+          "note" : "Last resort",
+          "product" : "Carbaryl (where labeled)"
+        }
+      ],
+      "id" : "fleabeetle",
+      "kind" : "Insect",
+      "mechanical" : [
+        "Yellow sticky traps",
+        "Trap crop of radish or mustard"
+      ],
+      "name" : "Flea beetles",
+      "organic" : [
+        {
+          "note" : "Repellent coating",
+          "product" : "Kaolin clay"
+        },
+        {
+          "note" : "Partial control",
+          "product" : "Spinosad or neem"
+        }
+      ],
+      "peak_months" : [
+        2,
+        3,
+        4,
+        9,
+        10
+      ],
+      "prevention" : [
+        "Floating row cover at planting",
+        "Transplant sturdy seedlings rather than direct-seeding where pressure is high"
+      ],
+      "signs" : "Many tiny shot-holes in leaves; tiny jumping black beetles."
+    },
+    {
+      "biological" : [
+        "Phorid flies have been released in Florida"
+      ],
+      "conventional" : [
+        {
+          "note" : "Keep bait off edible crops; follow the label",
+          "product" : "Abamectin, hydramethylnon, or indoxacarb baits"
+        }
+      ],
+      "id" : "fireant",
+      "kind" : "Insect",
+      "mechanical" : [
+        "Boiling water on mounds away from plant roots (kills the plants too, so not in beds)"
+      ],
+      "name" : "Red imported fire ants",
+      "organic" : [
+        {
+          "note" : "OMRI-listed baits exist; apply when ants are foraging (soil 70–90°F)",
+          "product" : "Spinosad-based fire-ant bait"
+        }
+      ],
+      "peak_months" : [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "prevention" : [
+        "Two-step method: broadcast bait yard-wide, then treat individual mounds"
+      ],
+      "signs" : "Mounds in beds; they chew okra pods, potato tubers, and seedlings, and they sting."
+    },
+    {
+      "biological" : [
+        "Trichogramma egg parasitoids"
+      ],
+      "conventional" : [
+        {
+          "note" : "Last resort; heavy pollinator impact",
+          "product" : "Labeled pyrethroids"
+        }
+      ],
+      "id" : "pickleworm",
+      "kind" : "Insect",
+      "mechanical" : [
+        "Row cover until bloom, then uncover in the morning for bees",
+        "Squash-blossom trap crop"
+      ],
+      "name" : "Pickleworm & melonworm",
+      "organic" : [
+        {
+          "note" : "Must be eaten, so spray before larvae bore in",
+          "product" : "Bt kurstaki"
+        },
+        {
+          "note" : "At dusk, away from open blooms",
+          "product" : "Spinosad"
+        }
+      ],
+      "peak_months" : [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "prevention" : [
+        "Plant cucurbits early in spring (Feb–Mar), before moth populations build",
+        "Remove cucurbit residue right after harvest"
+      ],
+      "signs" : "Holes bored into flowers, vines, and fruit, with frass. The main reason summer cucurbits fail in Florida."
+    },
+    {
+      "biological" : [
+        "Beneficial nematodes for larvae in soil",
+        "Tachinid flies"
+      ],
+      "conventional" : [
+        {
+          "note" : "Avoid during bloom",
+          "product" : "Carbaryl (where labeled)"
+        }
+      ],
+      "id" : "cucumberbeetle",
+      "kind" : "Insect",
+      "mechanical" : [
+        "Yellow sticky traps",
+        "Hand-pick into soapy water"
+      ],
+      "name" : "Cucumber beetles",
+      "organic" : [
+        {
+          "note" : "Repellent",
+          "product" : "Kaolin clay"
+        },
+        {
+          "note" : "Contact kill",
+          "product" : "Pyrethrin"
+        }
+      ],
+      "peak_months" : [
+        3,
+        4,
+        5,
+        9,
+        10
+      ],
+      "prevention" : [
+        "Row cover until bloom",
+        "Late planting after the first flush"
+      ],
+      "signs" : "Yellow-green spotted or striped beetles, chewed seedlings, bacterial wilt."
+    },
+    {
+      "biological" : [
+        "Bacillus-based biofungicides (preventive)"
+      ],
+      "conventional" : [
+        {
+          "note" : "Preventive",
+          "product" : "Chlorothalonil or mandipropamid (where labeled)"
+        }
+      ],
+      "id" : "downymildew",
+      "kind" : "Disease",
+      "mechanical" : [
+        "Remove infected leaves early",
+        "Pull badly infected basil"
+      ],
+      "name" : "Downy mildew",
+      "organic" : [
+        {
+          "note" : "Preventive, before humid spells",
+          "product" : "Copper fungicide"
+        }
+      ],
+      "peak_months" : [
+        3,
+        4,
+        5,
+        6,
+        9,
+        10,
+        11
+      ],
+      "prevention" : [
+        "Resistant varieties (basil: Prospera, Amazel; cucumber: DMR types)",
+        "Morning-only watering",
+        "Trellis for airflow"
+      ],
+      "signs" : "Angular yellow patches between veins on top, gray-purple fuzz underneath. On basil, leaves blacken."
+    },
+    {
+      "biological" : [
+        "Bacillus subtilis biofungicides"
+      ],
+      "conventional" : [
+        {
+          "note" : "Rotate modes",
+          "product" : "Myclobutanil (where labeled)"
+        }
+      ],
+      "id" : "powderymildew",
+      "kind" : "Disease",
+      "mechanical" : [
+        "Remove worst leaves"
+      ],
+      "name" : "Powdery mildew",
+      "organic" : [
+        {
+          "note" : "Contact; repeat weekly",
+          "product" : "Potassium bicarbonate"
+        },
+        {
+          "note" : "Not above 90°F or near oil sprays",
+          "product" : "Sulfur"
+        },
+        {
+          "note" : "Also helps",
+          "product" : "Neem oil"
+        }
+      ],
+      "peak_months" : [
+        11,
+        12,
+        1,
+        2,
+        3,
+        4
+      ],
+      "prevention" : [
+        "Resistant varieties",
+        "Full sun and spacing"
+      ],
+      "signs" : "White talc-like coating on upper leaf surfaces."
+    },
+    {
+      "biological" : [
+        "Beneficial nematodes injected into the stem"
+      ],
+      "conventional" : [
+        {
+          "note" : "Weekly timing needed; rarely worth it",
+          "product" : "Labeled stem-base sprays"
+        }
+      ],
+      "id" : "vineborer",
+      "kind" : "Insect",
+      "mechanical" : [
+        "Slit the stem, remove the larva, and bury the wound in soil to re-root",
+        "Yellow bowl traps for moths"
+      ],
+      "name" : "Squash vine borer",
+      "organic" : [
+        {
+          "note" : "Syringe at the entry hole",
+          "product" : "Bt injected into the stem"
+        }
+      ],
+      "peak_months" : [
+        3,
+        4,
+        5,
+        8,
+        9
+      ],
+      "prevention" : [
+        "Grow C. moschata types (Seminole pumpkin, butternut, tromboncino)",
+        "Row cover until bloom",
+        "Wrap the lower stems in foil"
+      ],
+      "signs" : "Sudden wilting of a whole vine; sawdust-like frass at the base of the stem."
+    },
+    {
+      "biological" : [
+        "Birds, parasitoid wasps"
+      ],
+      "conventional" : [
+        {
+          "note" : "Lower bee toxicity than pyrethroids",
+          "product" : "Chlorantraniliprole (where labeled)"
+        }
+      ],
+      "id" : "armyworm",
+      "kind" : "Insect",
+      "mechanical" : [
+        "Hand-pick from whorls"
+      ],
+      "name" : "Fall armyworm",
+      "organic" : [
+        {
+          "note" : "Into the whorl",
+          "product" : "Bt kurstaki or aizawai"
+        },
+        {
+          "note" : "Into the whorl",
+          "product" : "Spinosad"
+        }
+      ],
+      "peak_months" : [
+        8,
+        9,
+        10,
+        11
+      ],
+      "prevention" : [
+        "Plant corn early",
+        "Scout whorls twice a week"
+      ],
+      "signs" : "Ragged holes in corn whorls; caterpillars with an inverted-Y mark on the head."
+    },
+    {
+      "biological" : [
+        "Trichogramma wasps"
+      ],
+      "conventional" : [
+        {
+          "note" : "Last resort",
+          "product" : "Labeled pyrethroids"
+        }
+      ],
+      "id" : "earworm",
+      "kind" : "Insect",
+      "mechanical" : [
+        "Snip off damaged tips at harvest"
+      ],
+      "name" : "Corn earworm",
+      "organic" : [
+        {
+          "note" : "Apply 3–7 days after silking",
+          "product" : "A few drops of mineral oil + Bt on the silks"
+        }
+      ],
+      "peak_months" : [
+        4,
+        5,
+        6,
+        9,
+        10
+      ],
+      "prevention" : [
+        "Tight-husk varieties"
+      ],
+      "signs" : "Larva at the ear tip eating kernels; also tomato fruitworm."
+    },
+    {
+      "biological" : [
+        "Parasitoid wasps"
+      ],
+      "conventional" : [
+
+      ],
+      "id" : "beanleafroller",
+      "kind" : "Insect",
+      "mechanical" : [
+        "Squeeze rolled leaves"
+      ],
+      "name" : "Bean leafroller",
+      "organic" : [
+        {
+          "note" : "Small larvae",
+          "product" : "Bt kurstaki"
+        }
+      ],
+      "peak_months" : [
+        8,
+        9,
+        10,
+        11
+      ],
+      "prevention" : [
+        "Monitor from August"
+      ],
+      "signs" : "Leaves folded over and webbed; green caterpillar inside."
+    },
+    {
+      "biological" : [
+        "Beneficial nematodes (Heterorhabditis)"
+      ],
+      "conventional" : [
+
+      ],
+      "id" : "sweetpotatoweevil",
+      "kind" : "Insect",
+      "mechanical" : [
+        "Harvest promptly, since late tubers get hit hardest"
+      ],
+      "name" : "Sweet potato weevil",
+      "organic" : [
+
+      ],
+      "peak_months" : [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "prevention" : [
+        "Plant clean slips from a trusted source",
+        "Hill soil to cover cracks",
+        "Rotate, and destroy volunteer sweet potatoes"
+      ],
+      "signs" : "Tunnels in tubers, bitter taste; ant-like blue-and-red weevils."
+    },
+    {
+      "biological" : [
+        "Beneficial nematodes"
+      ],
+      "conventional" : [
+
+      ],
+      "id" : "wireworm",
+      "kind" : "Insect",
+      "mechanical" : [
+        "Potato-chunk traps buried 4 inches deep, pulled weekly"
+      ],
+      "name" : "Wireworms",
+      "organic" : [
+
+      ],
+      "peak_months" : [
+        1,
+        2,
+        3,
+        4
+      ],
+      "prevention" : [
+        "Avoid planting right after turf or sod"
+      ],
+      "signs" : "Holes in potatoes and carrots; hard, shiny, wire-like larvae."
+    },
+    {
+      "biological" : [
+        "Ground beetles, toads"
+      ],
+      "conventional" : [
+        {
+          "note" : "Highly toxic to dogs",
+          "product" : "Avoid metaldehyde baits"
+        }
+      ],
+      "id" : "slug",
+      "kind" : "Slug \/ snail",
+      "mechanical" : [
+        "Night hand-picking",
+        "Beer traps",
+        "Copper tape on raised-bed rims"
+      ],
+      "name" : "Slugs & snails",
+      "organic" : [
+        {
+          "note" : "Pet- and wildlife-safe",
+          "product" : "Iron phosphate bait (Sluggo)"
+        }
+      ],
+      "peak_months" : [
+        6,
+        7,
+        8,
+        9,
+        12,
+        1,
+        2
+      ],
+      "prevention" : [
+        "Water in the morning, not the evening",
+        "Remove boards and debris near beds"
+      ],
+      "signs" : "Ragged holes and slime trails, worst after rain."
+    },
+    {
+      "biological" : [
+        "Trichogramma, Cotesia wasps, birds"
+      ],
+      "conventional" : [
+
+      ],
+      "id" : "cabbagelooper",
+      "kind" : "Insect",
+      "mechanical" : [
+        "Hand-pick"
+      ],
+      "name" : "Cabbage looper & imported cabbageworm",
+      "organic" : [
+        {
+          "note" : "Weekly; safest option",
+          "product" : "Bt kurstaki"
+        },
+        {
+          "note" : "Rotate with Bt",
+          "product" : "Spinosad"
+        }
+      ],
+      "peak_months" : [
+        10,
+        11,
+        12,
+        1,
+        2,
+        3
+      ],
+      "prevention" : [
+        "Floating row cover from transplant on (brassicas don't need pollinators)"
+      ],
+      "signs" : "Holes in brassica leaves, green caterpillars that move in loops, droppings in the heads."
+    },
+    {
+      "biological" : [
+        "Diadegma wasps"
+      ],
+      "conventional" : [
+
+      ],
+      "id" : "diamondback",
+      "kind" : "Insect",
+      "mechanical" : [
+        "Overhead rinse knocks larvae off"
+      ],
+      "name" : "Diamondback moth",
+      "organic" : [
+        {
+          "note" : "Florida DBM is resistant to many products, so rotate",
+          "product" : "Bt aizawai alternated with Bt kurstaki"
+        },
+        {
+          "note" : "No more than 2 sprays in a row",
+          "product" : "Spinosad"
+        }
+      ],
+      "peak_months" : [
+        11,
+        12,
+        1,
+        2,
+        3,
+        4
+      ],
+      "prevention" : [
+        "Row cover",
+        "Destroy brassica residue after harvest"
+      ],
+      "signs" : "Small windowpane holes in brassicas; tiny green larvae that wriggle and drop on silk."
+    },
+    {
+      "biological" : [
+        "Diglyphus wasps, which arrive naturally if you avoid broad sprays"
+      ],
+      "conventional" : [
+
+      ],
+      "id" : "leafminer",
+      "kind" : "Insect",
+      "mechanical" : [
+        "Pinch off mined leaves"
+      ],
+      "name" : "Leafminers",
+      "organic" : [
+        {
+          "note" : "Translaminar, so it reaches larvae inside the leaf",
+          "product" : "Spinosad"
+        }
+      ],
+      "peak_months" : [
+        10,
+        11,
+        12,
+        1,
+        2,
+        3,
+        4
+      ],
+      "prevention" : [
+        "Row cover on chard, beet, and spinach"
+      ],
+      "signs" : "Winding white tunnels or blotches in leaves (chard, beets, spinach, tomato)."
+    },
+    {
+      "biological" : [
+
+      ],
+      "conventional" : [
+        {
+          "note" : "A pollinator butterfly",
+          "product" : "No treatment recommended"
+        }
+      ],
+      "id" : "parsleyworm",
+      "kind" : "Usually beneficial",
+      "mechanical" : [
+        "Move caterpillars onto a 'host' plant instead of killing them"
+      ],
+      "name" : "Black swallowtail caterpillar (parsleyworm)",
+      "organic" : [
+
+      ],
+      "peak_months" : [
+        3,
+        4,
+        5,
+        9,
+        10
+      ],
+      "prevention" : [
+        "Plant extra dill or parsley as a butterfly host and share it"
+      ],
+      "signs" : "Green, black, and yellow-striped caterpillars on dill, parsley, fennel, and carrot."
+    }
+  ],
+  "spray_rules" : [
+    "Read and follow the product label. The label is the law, and it lists the crops, rates, and pre-harvest interval (PHI).",
+    "Spray at dusk, when bees aren't foraging, and never spray open blossoms with insecticide.",
+    "Don't spray above 90°F with oils, soaps, or sulfur, because they burn leaves. Keep sulfur and oil at least 2 weeks apart.",
+    "Rotate between modes of action (Bt, then spinosad, then others) so pests don't become resistant. Diamondback moth in Florida is already resistant to many products.",
+    "Spot-treat the problem plant first. Broad sprays kill the predators that were doing the work for free."
+  ],
+  "water_rate_per_kgal" : 6
+}

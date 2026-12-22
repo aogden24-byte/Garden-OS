@@ -1,0 +1,445 @@
+"""Recommendations, bed ranking, the ordered action plan, setup progress and crop guides.
+
+`Garden` wraps one snapshot of the data store plus weather, so every calculation sees consistent inputs.
+Ported from the Swift RecommendationEngine / ActionPlanner / SetupProgress / Education.
+"""
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+from . import astro as A
+from . import knowledge as K
+from . import water as W
+
+PHASES = [
+    ("today", "Do today", "Time-critical. Skipping these costs plants or yield today."),
+    ("foundation", "Set up the foundation", "In dependency order. Each step makes the advice after it more accurate."),
+    ("plant", "Plant in this window", "Ordered by how soon the window closes and whether you already have seed."),
+    ("upkeep", "This week's upkeep", "Recurring care that keeps plants producing at full output."),
+    ("ahead", "Plan ahead", "Prepare now so the next window doesn't slip by."),
+]
+HEAVY_FEEDERS = {"corn", "broccoli", "cabbage", "cauliflower", "tomato", "pepper", "eggplant", "collards", "kale", "squash", "cucumber"}
+SUCCESSION = {"radish", "lettuce", "mustard", "cilantro", "snapbean", "greenonion", "turnip"}
+
+
+def viability(seed: dict, today: date) -> tuple[str, float]:
+    if seed.get("germ_test_percent") is not None:
+        g = seed["germ_test_percent"] / 100
+    else:
+        c = K.crop(seed["crop_id"])
+        life = c["seed_longevity"] if c else 3
+        over = max(0, today.year - seed["packed_for_year"]) - life
+        g = 0.9 if over <= 0 else max(0.05, 0.9 - 0.2 * over)
+    label = "Good" if g >= 0.75 else "Declining" if g >= 0.5 else "Test first" if g >= 0.25 else "Likely poor"
+    return label, g
+
+
+SOWING = {"Good": "Sow at the normal rate.", "Declining": "Sow 1.5–2× thicker and thin later. Use these first.",
+          "Test first": "Do a paper-towel test with 10 seeds before relying on them.",
+          "Likely poor": "Likely mostly dead. Test it, and order fresh seed as a backup."}
+
+
+class Garden:
+    def __init__(self, data: dict, weather: list[dict], today: date):
+        self.d = data
+        self.weather = weather
+        self.today = today
+        home = data["settings"]["home"]
+        self.frame = A.LocalFrame(home["latitude"], home["longitude"])
+        self.casters = [A.Caster.from_obstruction(o, self.frame) for o in data["obstructions"].values()]
+        self.profile = data["profile"]
+        self._model_cache: dict = {}
+
+    # --- lookups ---
+    def beds(self) -> list[dict]:
+        return sorted(self.d["beds"].values(), key=lambda b: b["name"])
+
+    def plantings_in(self, bed_id: str) -> list[dict]:
+        return [p for p in self.d["plantings"].values() if p.get("bed_id") == bed_id]
+
+    def active_plantings(self) -> list[dict]:
+        return [p for p in self.d["plantings"].values() if p.get("is_active", True)]
+
+    def zone(self, bed: dict) -> dict | None:
+        return self.d["zones"].get(bed.get("zone_id") or "")
+
+    def soil(self, bed: dict) -> dict | None:
+        return self.d["soils"].get(bed.get("soil_id") or "")
+
+    def gauge(self) -> dict[date, float]:
+        return {W._d(r["date"]): r["inches"] for r in self.d["rain_readings"].values()}
+
+    def forecast(self) -> list[dict]:
+        return [w for w in self.weather if w["date"] > self.today]
+
+    def past(self) -> list[dict]:
+        return [w for w in self.weather if w["date"] <= self.today]
+
+    # --- sun ---
+    @staticmethod
+    def zone_hours(z: dict | None, month: int) -> float | None:
+        if not z:
+            return None
+        h = z.get("monthly_hours", [])
+        v = h[month - 1] if len(h) >= month else -1
+        return None if v is None or v < 0 else v
+
+    @staticmethod
+    def zone_window(z: dict | None, month: int) -> str | None:
+        if not z:
+            return None
+        w = z.get("sun_windows", [])
+        return (w[month - 1] or None) if len(w) >= month else None
+
+    def model_hours(self, bed: dict, month: int) -> float:
+        key = (bed["id"], bed["latitude"], bed["longitude"], bed["width_ft"], bed["length_ft"], bed.get("rotation_deg", 0), month, len(self.casters))
+        if key not in self._model_cache:
+            self._model_cache[key] = A.bed_model_hours(bed, month, self.frame, self.casters, self.today.year)
+        return self._model_cache[key]
+
+    def bed_hours(self, bed: dict, month: int) -> tuple[float, bool]:
+        z = self.zone_hours(self.zone(bed), month)
+        return (z, True) if z is not None else (self.model_hours(bed, month), False)
+
+    def effective_sun(self, c: dict, bed: dict, plant_month: int) -> dict:
+        vals, measured = [], False
+        for m in K.growth_months(c, plant_month):
+            h, meas = self.bed_hours(bed, m)
+            measured |= meas
+            vals.append((m, h))
+        low = min(vals, key=lambda v: v[1])
+        return {"average": sum(v for _, v in vals) / len(vals), "lowest": low[1], "lowest_month": low[0],
+                "measured": measured, "window": self.zone_window(self.zone(bed), plant_month)}
+
+    # --- water ---
+    def water_status(self, bed: dict) -> dict:
+        logs = [l for l in self.d["water_logs"].values() if l.get("bed_id") == bed["id"]]
+        return W.water_status(bed, self.plantings_in(bed["id"]), self.soil(bed), self.weather, self.gauge(), logs, self.profile, self.today)
+
+    # --- ranking ---
+    def rank_beds(self, c: dict, month: int) -> list[dict]:
+        out = []
+        for bed in self.beds():
+            eff = self.effective_sun(c, bed, month)
+            sun, score, why = eff["average"], 0.0, []
+            tag = "measured" if eff["measured"] else "modeled"
+            if sun >= c["ideal_sun_hours"]:
+                score += 5; why.append(f"{sun:.1f} h sun, {tag} (ideal ≥ {c['ideal_sun_hours']:.0f} h)")
+            elif sun >= c["min_sun_hours"]:
+                score += 3.5; why.append(f"{sun:.1f} h sun, {tag} (meets the {c['min_sun_hours']:.0f} h minimum)")
+            else:
+                score -= 3 * (c["min_sun_hours"] - sun); why.append(f"Only {sun:.1f} h sun, {tag} (needs {c['min_sun_hours']:.0f} h)")
+            if eff["lowest"] < c["min_sun_hours"] <= sun:
+                score -= 1; why.append(f"Dips to {eff['lowest']:.1f} h in {K.MONTH_ABBR[eff['lowest_month']]}")
+            if eff["window"]:
+                why.append(f"Sun {eff['window']}")
+            z = self.zone(bed)
+            if z and z.get("panel_shade_risk"):
+                h = c["mature_height_ft"]
+                lim = z.get("max_plant_height_ft")
+                if lim:
+                    if h > lim:
+                        score -= 4; why.append(f"Grows ~{h:.1f} ft, which would shade the panels (limit {lim:.1f} ft)")
+                elif h >= 3:
+                    score -= 1; why.append(f"Grows ~{h:.1f} ft. Check panel clearance")
+            if c["season"] == "Cool season" and month in (2, 3, 9) and sun > c["ideal_sun_hours"] + 2:
+                score -= 1; why.append("Hot spot. Expect early bolting this late in the season")
+            s = self.soil(bed)
+            if s:
+                if c["ph"][0] <= s["ph"] <= c["ph"][1]:
+                    score += 2; why.append(f"pH {s['ph']:.1f} fits")
+                else:
+                    score -= 1.5; why.append(f"pH {s['ph']:.1f} is outside {c['ph'][0]:.1f}–{c['ph'][1]:.1f}")
+                if s["organic_matter_pct"] >= 4:
+                    score += 1
+            recent = [K.crop(p["crop_id"]) for p in sorted(self.plantings_in(bed["id"]), key=lambda p: p["date_planted"], reverse=True)[:3]]
+            recent = [r for r in recent if r]
+            if any(r["family"] == c["family"] for r in recent):
+                score -= 2; why.append(f"Rotate: {c['family'].split(' (')[0]} grew here recently")
+            elif any("Legume" in r["family"] for r in recent) and "Legume" not in c["family"]:
+                score += 1; why.append("Follows legumes (bonus nitrogen)")
+            used = sum(p.get("quantity", 1) * ((K.crop(p["crop_id"]) or {"spacing_in": 12})["spacing_in"] / 12) ** 2
+                       for p in self.plantings_in(bed["id"]) if p.get("is_active", True))
+            free = W.bed_area(bed) - used
+            if free <= 0:
+                score -= 4; why.append("Bed is full")
+            else:
+                why.append(f"{int(free)} sq ft free")
+            out.append({"bed": bed["name"], "bed_id": bed["id"], "sun_hours": round(sun, 1), "score": round(score, 1), "why": why})
+        return sorted(out, key=lambda b: -b["score"])
+
+    def cautions(self, c: dict, when: date) -> list[str]:
+        out = []
+        nxt = self.forecast()[:7]
+        lows = [w["low_f"] for w in nxt]
+        highs = [w["high_f"] for w in nxt]
+        if c["frost_tender"] and lows and min(lows) <= 38:
+            out.append(f"Forecast low {min(lows):.0f}°F. Wait, or be ready with frost cloth.")
+        if c["season"] == "Cool season" and highs and max(highs) >= 88:
+            out.append(f"Highs near {max(highs):.0f}°F slow germination and cause bolting. Shade-cloth the seedbed.")
+        for f in K.forecast_periods():
+            if f["end_date"] >= when and f["start_date"] <= when + timedelta(days=14):
+                if f["cold"] and c["frost_tender"]:
+                    out.append(f"Almanac: {f['summary']} ({f['start_date']:%b} {f['start_date'].day}–{f['end_date']:%b} {f['end_date'].day})")
+                if f["wet"] and any(x in c["family"] for x in ("Cucurbit", "Nightshade")):
+                    out.append(f"Almanac wet spell {f['start_date']:%b} {f['start_date'].day}. Use preventive fungicide and good airflow.")
+        lf = K.almanac()["last_spring_frost"]
+        if c["frost_tender"] and when < date(when.year, lf["month"], lf["day"]):
+            out.append(f"Before the Almanac's average last frost ({K.md_text(lf)}). Protect early plantings.")
+        return list(dict.fromkeys(out))
+
+    def recommendations(self, when: date | None = None, horizon: int = 21) -> list[dict]:
+        when = when or self.today
+        month = when.month
+        seeds = list(self.d["seeds"].values())
+        out = []
+        for c in K.crops():
+            if c["id"] in self.profile.get("avoid_crops", []):
+                continue
+            uf = K.is_plantable(c, month)
+            w = K.spring_windows(c["id"]) or {}
+            allw = [(lbl, w[k]) for lbl, k in (("Start indoors", "start_indoors"), ("Transplant", "transplant"), ("Direct sow", "direct_sow")) if w.get(k)]
+            in_now = next(((l, x) for l, x in allw if K.window_contains(x, when)), None)
+            ups = [(l, x, K.window_next_start(x, when)) for l, x in allw if not K.window_contains(x, when)]
+            ups = [u for u in ups if u[2] <= when + timedelta(days=horizon)]
+            upcoming = min(ups, key=lambda u: u[2]) if ups else None
+            if not (uf or in_now or upcoming):
+                continue
+            my = sorted([s for s in seeds if s["crop_id"] == c["id"] and s.get("quantity", 0) > 0], key=lambda s: s["packed_for_year"])
+            beds = self.rank_beds(c, month)[:3]
+            rec = {
+                "crop": c["name"], "crop_id": c["id"], "method": c["method"], "uf_ifas_window": uf,
+                "almanac": " · ".join(f"{l}: {K.window_text(x)}" for l, x in allw) or None,
+                "almanac_open_action": in_now[0] if in_now else None,
+                "almanac_now_or_next": (f"{upcoming[0]} window opens {upcoming[2]:%b} {upcoming[2].day}" if upcoming
+                                        else f"Now: {in_now[0].lower()} ({K.window_text(in_now[1])})" if in_now else None),
+                "plant_out_now": uf or (in_now is not None and in_now[0] != "Start indoors"),
+                "moon_dates": [A.fmt_range(r) for r in A.favorable_ranges(c["moon_group"], when, 45)[:3]],
+                "seeds_on_hand": [f"{s.get('variety') or c['name']} ({s['packed_for_year']}, {viability(s, self.today)[0]})" for s in my],
+                "seed_lots": my, "best_beds": beds, "cautions": self.cautions(c, when), "tip": c["tip"],
+            }
+            p = (2 if uf else 0) + (1.5 if in_now else 0) + (2 if my else 0)
+            if my and viability(my[0], self.today)[0] == "Declining":
+                p += 0.5
+            if beds:
+                p += beds[0]["score"] / 10
+            if c["id"] in self.profile.get("favorite_crops", []):
+                p += 4 if self.profile.get("goal") == "favorites" else 2
+            goal = self.profile.get("goal", "balanced")
+            if goal == "maxValue":
+                p += min(W.value_density(c, self.d["settings"].get("price_overrides", {}))[1] / 2, 3)
+            elif goal == "maxPounds":
+                sp = max(c["spacing_in"] / 12, 0.33)
+                p += min(c["yield_per_plant_lbs"] / (sp * sp) / 2, 3)
+            rec["priority"] = round(p, 2)
+            out.append(rec)
+        return sorted(out, key=lambda r: -r["priority"])
+
+    # --- setup progress ---
+    def setup_steps(self) -> list[dict]:
+        pr, d = self.profile, self.d
+        trees = [o for o in d["obstructions"].values() if o.get("kind") not in ("building", "fence")]
+        panel_zones = [z for z in d["zones"].values() if z.get("panel_shade_risk")]
+        return [
+            {"step": "Confirm your garden location", "done": pr.get("location_confirmed", False)},
+            {"step": "House & fence dimensions", "done": pr.get("house_traced", False) or any(o.get("kind") == "building" for o in d["obstructions"].values())},
+            {"step": "Solar panels & measured sun", "done": pr.get("panel_lower_edge_ft") is not None or pr.get("panel_height_unknown", False) or all(z.get("max_plant_height_ft") for z in panel_zones)},
+            {"step": "Your beds", "done": bool(d["beds"])},
+            {"step": "Your soil", "done": pr.get("soil_answered", False) or any(s.get("lab_tested") for s in d["soils"].values())},
+            {"step": "How you water", "done": pr.get("water_questions_answered", False)},
+            {"step": "Seeds you have", "done": pr.get("seeds_answered", False) or bool(d["seeds"])},
+            {"step": "Your goals & favorite crops", "done": pr.get("goals_answered", False)},
+            {"step": "What you've spent so far", "done": pr.get("spending_answered", False) or bool(d["expenses"])},
+            {"step": "Trace trees on the Sun Map", "done": bool(trees)},
+            {"step": "Connect Claude on your phone", "done": pr.get("claude_answered", False)},
+        ]
+
+    # --- action plan ---
+    def actions(self) -> list[dict]:
+        t = self.today
+        day, week, month = t.isoformat(), f"{t.isocalendar().year}-W{t.isocalendar().week:02d}", f"{t:%Y-%m}"
+        out: list[dict] = []
+        add = lambda key, phase, title, detail, due=None, effect=None: out.append(
+            {"id": key, "phase": phase, "title": title, "detail": detail, "due": due, "effect": effect})
+        active = self.active_plantings()
+        # Today
+        fc3 = self.forecast()[:3]
+        if fc3 and active:
+            cold = min(fc3, key=lambda w: w["low_f"])
+            if cold["low_f"] <= 36:
+                tender = sorted({K.crop(p["crop_id"])["name"] for p in active if K.crop(p["crop_id"]) and K.crop(p["crop_id"])["frost_tender"]})
+                add(f"frost-{cold['date']}", "today", f"Protect plants before {cold['date']:%A} night (low {cold['low_f']:.0f}°F)",
+                    f"Water beds during the day, then cover {', '.join(tender) or 'tender plants'} with frost cloth to the ground by sunset.", "Before sunset")
+        for bed in self.beds():
+            s = self.water_status(bed)
+            if s["action"] == "waterNow":
+                add(f"water-{bed['name']}-{day}", "today", f"Water {bed['name']}: about {s['apply_in']:.2f}\" ({s['gallons']} gal)",
+                    f"The soil is {100 - s['soil_water_pct']:.0f}% depleted for {', '.join(s['crops'])}. Water at the base before 10 a.m. Checking this off logs the watering.",
+                    "Before 10 a.m.", {"log_water": {"bed_id": bed["id"], "inches": round(s["apply_in"], 2)}})
+        for p in active:
+            c = K.crop(p["crop_id"])
+            if not c:
+                continue
+            exp = W._d(p["date_planted"]) + timedelta(days=c["days_to_maturity"][0])
+            if exp <= t:
+                bed = self.d["beds"].get(p.get("bed_id"), {}).get("name", "the garden")
+                add(f"harvest-{p['crop_id']}-{p['date_planted'][:10]}-{bed}-{week}", "today", f"Harvest {c['name']} in {bed}",
+                    f"Day {W.days_since(p['date_planted'], t)}. {c['harvest_signs']} Log the pounds.")
+        big = next((w for w in fc3[:2] if w["rain_in"] >= 1), None)
+        if big:
+            add(f"rain-{big['date']}", "today", f"Heavy rain {big['date']:%A} ({big['rain_in']:.2f}\"): hold fertilizer",
+                "Nitrogen washes through Florida sand. Fertilize after the storm instead.")
+        # Foundation
+        steps = self.setup_steps()
+        remaining = [s for s in steps if not s["done"]]
+        if remaining:
+            add(f"setup-{len(remaining)}", "foundation", f"Finish guided setup ({len(steps) - len(remaining)} of {len(steps)} done)",
+                "Next up: " + ", ".join(s["step"] for s in remaining[:3]) + ". Open Garden OS on the Mac → Setup Progress.")
+        d = self.d
+        if not d["obstructions"]:
+            add("map-shade", "foundation", "Trace the house, fences and trees on the Sun Map", "Every modeled sun-hour number depends on this.")
+        if any(z.get("panel_shade_risk") and not z.get("max_plant_height_ft") for z in d["zones"].values()):
+            add("panel-height", "foundation", "Measure the solar panels' lower edge and enter it as the height limit",
+                "Keeps tall crops from shading the panels in the side-yard zones.")
+        if not any(s.get("lab_tested") for s in d["soils"].values()):
+            add("soil-test", "foundation", "Get a UF/IFAS soil test for each growing area", "Kits at Orange County Extension, 6021 S Conway Rd.")
+        for bed in self.beds():
+            s = self.soil(bed)
+            if not s:
+                continue
+            fixes = []
+            if s["ph"] < 5.8: fixes.append(f"raise pH from {s['ph']:.1f} with dolomitic lime")
+            if s["ph"] > 7.2: fixes.append(f"lower pH from {s['ph']:.1f} with elemental sulfur")
+            if s["organic_matter_pct"] < 3: fixes.append(f"work in 3–4\" of compost (OM is only {s['organic_matter_pct']:.1f}%)")
+            if fixes:
+                add(f"amend-{bed['name']}-{s['ph']}-{s['organic_matter_pct']}", "foundation", f"Amend {bed['name']}: " + "; ".join(fixes),
+                    "Do this 2–4 weeks before planting.")
+        if not d["seeds"]:
+            add("seed-inventory", "foundation", "Inventory your stored seed in the Seed Vault", "Recommendations plan around what you own.")
+        for s in d["seeds"].values():
+            lbl, _ = viability(s, t)
+            c = K.crop(s["crop_id"])
+            if s.get("germ_test_percent") is None and lbl in ("Test first", "Likely poor") and c and (
+                    K.is_plantable(c, t.month) or K.is_plantable(c, (t + timedelta(days=45)).month)):
+                add(f"germ-{s['crop_id']}-{s.get('variety', '')}-{s['packed_for_year']}", "foundation",
+                    f"Germination-test {c['name']} '{s.get('variety', '')}' ({t.year - s['packed_for_year']} yr old)", "10 seeds in a damp paper towel. Log the percentage.")
+        pr = self.profile
+        if not d["rain_readings"] and not pr.get("rain_sensor"):
+            add("rain-gauge", "foundation", "Log rain-gauge readings after storms", "Your own readings override the weather service.")
+        if pr.get("irrigation", "hand") in ("hand", "sprinkler") or not pr.get("mulched"):
+            add(f"drip-mulch-{pr.get('irrigation', 'hand')}-{pr.get('mulched', False)}", "foundation", "Set up drip/soaker lines and 2–3\" of mulch",
+                f"{W.IRRIGATION_LABEL.get(pr.get('irrigation', 'hand'))} gets ~{W.EFFICIENCY.get(pr.get('irrigation', 'hand'), .75) * 100:.0f}% of water to the roots, and drip gets about 90%.")
+        add("rodent-proof", "foundation", "Rodent-proof the beds and compost", "¼\" hardware cloth under raised beds, a closed compost bin, trimmed palm fronds.")
+        if not d["expenses"]:
+            add("log-expenses", "foundation", "Log what you've spent on the garden so far", "Needed for return-on-investment numbers.")
+        if not d["compost"]:
+            add("compost-start", "foundation", "Start a compost system", "Florida sand burns through organic matter. You'll need compost every season.")
+        # Plant
+        recs = self.recommendations()
+        covered = set()
+        indoor = []
+        for cid, w in K.almanac()["spring_windows"].items():
+            si = w.get("start_indoors")
+            c = K.crop(cid)
+            if not si or not c:
+                continue
+            opn = K.window_contains(si, t)
+            nxt = K.window_next_start(si, t)
+            if opn or (nxt - t).days < 14:
+                indoor.append((0 if opn else 1, nxt, c, si, w, opn))
+        for _, _, c, si, w, opn in sorted(indoor, key=lambda x: (x[0], x[1], x[2]["name"])):
+            covered.add(c["id"])
+            have = any(s["crop_id"] == c["id"] and s.get("quantity", 0) > 0 for s in d["seeds"].values())
+            add(f"indoor-{c['id']}-{t.year}", "plant", f"{'Start' if opn else 'Get ready to start'} {c['name']} seeds indoors ({K.window_text(si)})",
+                f"Old Farmer's Almanac window for Orlando. {'You have seed in the vault.' if have else 'No seed in the vault, so order it now.'}", K.window_text(si))
+        ready = [r for r in recs if r["plant_out_now"]]
+        for r in [r for r in ready if r["seed_lots"]][:8]:
+            b = r["best_beds"][0] if r["best_beds"] else None
+            moon = r["moon_dates"][0] if r["moon_dates"] else None
+            lbl, _ = viability(r["seed_lots"][0], t)
+            detail = f"{r['method']}. " + ("; ".join(b["why"][:3]) + ". " if b else "") + SOWING[lbl]
+            if r["cautions"]:
+                detail += " ⚠︎ " + " ".join(r["cautions"])
+            add(f"plant-{r['crop_id']}-{month}", "plant", f"Plant {r['crop']}" + (f" in {b['bed']}" if b else "") + (f" on {moon} (moon)" if moon else ""), detail, moon)
+        buy = [r for r in ready if not r["seed_lots"] and r["crop_id"] not in covered][:8]
+        if buy:
+            add(f"buy-{month}-{','.join(r['crop_id'] for r in buy)}", "plant", "Get seed or transplants: " + ", ".join(r["crop"] for r in buy),
+                "In their planting window now but not in your vault.")
+        # Upkeep
+        growing = {p["crop_id"] for p in active}
+        if active:
+            ps = [p for p in K.active_pests(t.month) if p["kind"] != "Usually beneficial" and any(c["id"] in growing for c in K.pest_crops(p))]
+            weed = A.favorable_ranges("weed", t, 10)
+            add(f"scout-{week}", "upkeep", "Scout leaf undersides for " + (", ".join(p["name"] for p in ps[:4]) or "pests"),
+                "Early catches mean hand-picking instead of spraying." + (f" Almanac weed and pest-control days: {A.fmt_range(weed[0])}." if weed else ""),
+                A.fmt_range(weed[0]) if weed else None)
+        for p in active:
+            c = K.crop(p["crop_id"])
+            ds = W.days_since(p["date_planted"], t)
+            bed = d["beds"].get(p.get("bed_id"), {}).get("name", "bed")
+            if c and p["crop_id"] in HEAVY_FEEDERS and 21 <= ds <= 45:
+                add(f"feed-{p['crop_id']}-{p['date_planted'][:10]}-{bed}", "upkeep", f"Side-dress {c['name']} in {bed} (day {ds})",
+                    "Heavy feeder in sand. Band slow-release or organic nitrogen beside the row, then water it in.")
+            if c and p["crop_id"] in SUCCESSION and ds >= 21 and K.is_plantable(c, t.month):
+                add(f"succ-{c['id']}-{week}", "upkeep", f"Succession-sow another round of {c['name']}", f"The last sowing was {ds} days ago.")
+        for b in d["compost"].values():
+            if b.get("method") in ("hotPile", "tumbler") and b.get("status") == "active":
+                lt = W._d(b.get("last_turned"))
+                days = (t - lt).days if lt else 99
+                if days >= 5:
+                    add(f"turn-{b['name']}-{week}", "upkeep", f"Turn {b['name']} and check its temperature",
+                        ("No turn logged yet." if days == 99 else f"Last turned {days} days ago.") + " Aim for 131–160°F.")
+        # Ahead
+        nxt_m = t.month % 12 + 1
+        opening = [c["name"] for c in K.crops_sorted() if K.is_plantable(c, nxt_m) and not K.is_plantable(c, t.month)]
+        if opening:
+            add(f"ahead-{month}", "ahead", f"{K.MONTH_NAME[nxt_m]} windows open: {', '.join(opening)}", "Order seed or reserve transplants now.")
+        fps = K.forecast_periods()
+        if fps and max(f["end_date"] for f in fps) < t + timedelta(days=21):
+            add(f"almanac-update-{t.year + (1 if t.month == 12 else 0)}", "ahead", "Add the Almanac's Feb–Nov 2027 forecast", "The built-in forecast ends soon. Use add_almanac_note.")
+        if 4 <= t.month <= 6:
+            add(f"solarize-{t.year}", "ahead", "Plan summer soil solarization or a cover crop", "Six weeks under clear plastic in Jun–Aug kills root-knot nematodes.")
+        if 5 <= t.month <= 7:
+            add(f"fall-plan-{t.year}", "ahead", "Plan the fall garden (Florida's main season)", "Brassica transplants go out Aug–Oct.")
+        done = d["completions"]
+        order = {p[0]: i for i, p in enumerate(PHASES)}
+        out.sort(key=lambda a: order[a["phase"]])
+        n = 0
+        for a in out:
+            a["phase_title"] = dict((p[0], p[1]) for p in PHASES)[a["phase"]]
+            a["done"] = a["id"] in done
+            if not a["done"]:
+                n += 1
+                a["order"] = n
+        return out
+
+    # --- crop guide ---
+    def crop_guide(self, c: dict) -> str:
+        lines = [c["tip"]]
+        mine = [s for s in self.d["seeds"].values() if s["crop_id"] == c["id"]]
+        grow = [p for p in self.active_plantings() if p["crop_id"] == c["id"]]
+        if mine or grow:
+            lines.append("\n## In your garden")
+            lines += [f"- Seed: {s.get('variety') or 'unnamed'}, {s.get('quantity', 0)} {s.get('unit', 'packets')}, packed {s['packed_for_year']} ({viability(s, self.today)[0].lower()})" for s in mine]
+            lines += [f"- Growing in {self.d['beds'].get(p.get('bed_id'), {}).get('name', 'a bed')}: day {W.days_since(p['date_planted'], self.today)}" for p in grow]
+        lines.append("\n## When")
+        lines.append(f"- Central FL planting months: {K.month_ranges_text(c['plant_months'])}")
+        lines.append(f"- Method: {c['method']}. Days to harvest: {c['days_to_maturity'][0]}–{c['days_to_maturity'][1]}")
+        w = K.spring_windows(c["id"]) or {}
+        for lbl, k in (("Almanac start indoors", "start_indoors"), ("Almanac transplant", "transplant"), ("Almanac direct sow", "direct_sow")):
+            if w.get(k):
+                lines.append(f"- {lbl}: {K.window_text(w[k])}")
+        lines.append(f"- Moon: plant on {'waxing' if c['moon_group'] == 'above' else 'waning'}-moon fruitful days")
+        lines.append("\n## Where & how")
+        lines.append(f"- Sun: at least {c['min_sun_hours']:.0f} h direct, ideally {c['ideal_sun_hours']:.0f} h")
+        lines.append(f"- Spacing {c['spacing_in']}\". Mature height ~{c['mature_height_ft']} ft. pH {c['ph'][0]:.1f}–{c['ph'][1]:.1f}. Roots ~{c['root_depth_in']:.0f}\"")
+        lines.append(f"- Family: {c['family']}. Rotate away from it for 2–3 seasons. {'Frost tender.' if c['frost_tender'] else 'Tolerates light frost.'}")
+        if c.get("harvest_signs"):
+            lines += ["\n## Harvest", c["harvest_signs"]]
+        ps = [K.pest(p) for p in c["pests"] if K.pest(p)]
+        if ps:
+            lines.append("\n## Watch for")
+            lines += [f"- {p['name']} (peak {K.month_ranges_text(p['peak_months'])}): {(p['prevention'] or [p['signs']])[0]}" for p in ps]
+        per, pm = W.value_density(c, self.d["settings"].get("price_overrides", {}))
+        lines.append(f"\n## Value\nAbout ${W.price(c['id'], self.d['settings'].get('price_overrides', {})):.2f}/lb at the store, about ${per:.2f} per sq ft per season (${pm:.2f}/sq ft/month).")
+        return "\n".join(lines)

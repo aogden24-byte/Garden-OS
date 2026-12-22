@@ -1,0 +1,6 @@
+{
+  "enabledMcpjsonServers": ["gardenos"],
+  "permissions": {
+    "allow": ["mcp__gardenos__*"]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "domain": "garden_os",
+  "name": "Garden OS",
+  "version": "1.0.0",
+  "codeowners": ["@dockery-code"],
+  "config_flow": true,
+  "dependencies": ["http", "websocket_api", "recorder"],
+  "documentation": "https://github.com/dockery-code/garden-os-ha",
+  "issue_tracker": "https://github.com/dockery-code/garden-os-ha/issues",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "requirements": [],
+  "single_config_entry": true
+}

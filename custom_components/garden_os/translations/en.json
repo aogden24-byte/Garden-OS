@@ -1,0 +1,165 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Garden OS",
+        "description": "Garden OS keeps your garden data in Home Assistant and uses your weather station and solar panels automatically.",
+        "data": {
+          "allow_watering": "Allow Garden OS to run linked water switches (water_bed action)"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Garden OS is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Garden OS sensors",
+        "data": {
+          "rain_sensor": "Daily rain total (resets each day)",
+          "temperature_sensor": "Outdoor temperature",
+          "humidity_sensor": "Outdoor humidity",
+          "wind_sensor": "Wind speed",
+          "solar_sensor": "Solar radiation (W/m\u00b2, in open sun)",
+          "notify_service": "Morning notification action (e.g. notify.mobile_app_iphone)",
+          "allow_watering": "Allow Garden OS to run linked water switches"
+        }
+      }
+    }
+  },
+  "services": {
+    "call": {
+      "name": "Run a Garden OS command",
+      "description": "Runs any Garden OS command (the same ones Claude uses) and returns the result.",
+      "fields": {
+        "action": {
+          "name": "Action",
+          "description": "Command name, e.g. status, recommendations, finance."
+        },
+        "params": {
+          "name": "Params",
+          "description": "Command parameters."
+        }
+      }
+    },
+    "log_water": {
+      "name": "Log watering",
+      "description": "Record water applied to a bed.",
+      "fields": {
+        "bed": {
+          "name": "Bed",
+          "description": "Bed name."
+        },
+        "inches": {
+          "name": "Inches",
+          "description": "Inches applied."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Date (defaults to today)."
+        }
+      }
+    },
+    "log_rain": {
+      "name": "Log rain gauge",
+      "description": "Record a manual rain-gauge reading. Overrides other rain sources for that day.",
+      "fields": {
+        "inches": {
+          "name": "Inches",
+          "description": "Inches of rain."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Date (defaults to today)."
+        }
+      }
+    },
+    "log_harvest": {
+      "name": "Log harvest",
+      "description": "Record harvest weight for a crop.",
+      "fields": {
+        "crop": {
+          "name": "Crop",
+          "description": "Crop name."
+        },
+        "bed": {
+          "name": "Bed",
+          "description": "Bed (if the crop is in several)."
+        },
+        "lbs": {
+          "name": "Lbs",
+          "description": "Pounds harvested."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Date (defaults to today)."
+        }
+      }
+    },
+    "add_planting": {
+      "name": "Add planting",
+      "description": "Plant a crop in a bed.",
+      "fields": {
+        "crop": {
+          "name": "Crop",
+          "description": "Crop name."
+        },
+        "bed": {
+          "name": "Bed",
+          "description": "Bed name."
+        },
+        "variety": {
+          "name": "Variety",
+          "description": "Variety."
+        },
+        "quantity": {
+          "name": "Quantity",
+          "description": "Plants or row-feet."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Date planted."
+        },
+        "seed_used": {
+          "name": "Seed used",
+          "description": "Seed to deduct from the vault."
+        }
+      }
+    },
+    "complete_action": {
+      "name": "Complete garden action",
+      "description": "Mark a Garden actions to-do item done.",
+      "fields": {
+        "id": {
+          "name": "Id",
+          "description": "Action id."
+        }
+      }
+    },
+    "water_bed": {
+      "name": "Water a bed",
+      "description": "Run the bed's linked water switch or valve for a set time, then turn it off and log the water.",
+      "fields": {
+        "bed": {
+          "name": "Bed",
+          "description": "Bed name."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "Minutes to run (max 60)."
+        },
+        "inches": {
+          "name": "Inches",
+          "description": "Or inches to apply (needs the bed's application rate)."
+        }
+      }
+    },
+    "refresh": {
+      "name": "Refresh Garden OS",
+      "description": "Reload weather and station data and re-measure zone sun from the solar panels.",
+      "fields": {}
+    }
+  }
+}

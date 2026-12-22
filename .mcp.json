@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "gardenos": {
+      "type": "stdio",
+      "command": "/opt/homebrew/bin/python3.12",
+      "args": ["-I", "claude/gardenos_mcp.py"]
+    }
+  }
+}

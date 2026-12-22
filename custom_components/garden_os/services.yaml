@@ -1,0 +1,36 @@
+call:
+  fields:
+    action: {required: true, example: status, selector: {text: {}}}
+    params: {required: false, example: '{"bed": "Back bed 1", "inches": 0.5}', selector: {object: {}}}
+log_water:
+  fields:
+    bed: {required: true, selector: {text: {}}}
+    inches: {required: true, selector: {number: {min: 0.01, max: 6, step: 0.05, unit_of_measurement: in}}}
+    date: {required: false, selector: {date: {}}}
+log_rain:
+  fields:
+    inches: {required: true, selector: {number: {min: 0, max: 20, step: 0.01, unit_of_measurement: in}}}
+    date: {required: false, selector: {date: {}}}
+log_harvest:
+  fields:
+    crop: {required: true, selector: {text: {}}}
+    bed: {required: false, selector: {text: {}}}
+    lbs: {required: true, selector: {number: {min: 0.01, max: 500, step: 0.05, unit_of_measurement: lb}}}
+    date: {required: false, selector: {date: {}}}
+add_planting:
+  fields:
+    crop: {required: true, selector: {text: {}}}
+    bed: {required: true, selector: {text: {}}}
+    variety: {required: false, selector: {text: {}}}
+    quantity: {required: false, selector: {number: {min: 1, max: 1000}}}
+    date: {required: false, selector: {date: {}}}
+    seed_used: {required: false, selector: {number: {min: 0, max: 10000}}}
+complete_action:
+  fields:
+    id: {required: true, selector: {text: {}}}
+water_bed:
+  fields:
+    bed: {required: true, selector: {text: {}}}
+    minutes: {required: false, selector: {number: {min: 1, max: 60, unit_of_measurement: min}}}
+    inches: {required: false, selector: {number: {min: 0.05, max: 2, step: 0.05, unit_of_measurement: in}}}
+refresh:

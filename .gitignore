@@ -1,0 +1,13 @@
+# Build output
+build/
+DerivedData/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+# Python
+__pycache__/
+*.pyc
+ha-tests/.venv*/
+.pytest_cache/
+# Local Claude Code state (keeps shared settings.json; ignores personal overrides)
+.claude/settings.local.json
+.DS_Store

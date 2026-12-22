@@ -1,0 +1,23 @@
+# Garden OS
+
+This folder is two things:
+1. **The user's live garden.** The `gardenos` MCP tools read and write the running Garden OS Mac app (beds, plantings, harvests, watering, seeds, soil, compost, expenses, sun zones, Almanac notes).
+2. **The app's source** (SwiftUI + SwiftData, XcodeGen `project.yml`).
+
+When the user messages about the garden, especially from their phone via Remote Control, they're usually standing in the yard. Use the tools. Don't edit code unless they ask for an app change.
+
+## Working the garden
+- Start with `status` (weather, alerts, water needs per bed, top actions, moon). Use `actions` for the full ordered list.
+- Log what they report as it happens: "watered the side bed half an inch" → `log_water`, "picked 2 lb of tomatoes" → `log_harvest`, "spent $34 at Lowe's on mulch" → `add_expense` (category compost), "gauge says 1.2 in" → `log_rain`, "planted 6 broccoli in back bed 1" → `add_planting`.
+- Mark finished tasks with `complete_action` using the id from `status`/`actions`.
+- Names match loosely ("tomato", "back bed"). If a tool says a name is ambiguous, ask which one.
+- Answer how-to questions with `crop_guide`, `pest_guide`, `pests`, `critters`, `recommendations`.
+- Keep replies short, because they're read on a phone outdoors. Lead with the answer or the action taken, then at most a few bullets.
+- Confirm before anything destructive or bulk (ending plantings, overwriting soil test numbers, many writes at once).
+- Location: 4341 Benedictine Cir, Orlando FL 32812. Central Florida's main growing season runs Sep–May. The NE side yard gets under 4 h of sun Oct–Feb (measured).
+- If the tools say Garden OS isn't reachable, the Mac app isn't running or the bridge is off (Settings → Claude). Say so plainly.
+
+## Developing the app
+- `xcodegen generate` after adding files; build with `xcodebuild -project GardenOS.xcodeproj -scheme GardenOS build`.
+- New API actions: add them to `GardenAPI.catalog` and `handle(...)` in `GardenOS/Services/GardenAPI.swift`. The MCP server picks them up automatically.
+- `./install.sh` builds Release into ~/Applications.
