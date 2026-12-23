@@ -616,10 +616,16 @@ struct BedInspector: View {
     let casters: [ShadeCaster]
     let onDone: () -> Void
     let onDelete: () -> Void
+    @State private var logging = false
 
     var body: some View {
         Form {
             InspectorHeader(title: "Bed", onDone: onDone)
+            Section {
+                Button { logging = true } label: { Label("Log an Update…", systemImage: "square.and.pencil") }
+                    .help("Note how things are growing, a pest you spotted, a feeding or a pruning")
+                    .sheet(isPresented: $logging) { CareLogSheet(target: .bed(bed)) }
+            }
             Section {
                 TextField("Name", text: $bed.name)
                 NumberField("Width (ft)", value: $bed.widthFt, in: 0.5...200, decimals: 1)

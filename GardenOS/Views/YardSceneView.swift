@@ -17,16 +17,21 @@ enum YardCamera: Equatable {
 /// What a click in the 3D yard landed on. A zone also says where on the ground the click was.
 enum YardHit { case bed(Int), plant(Int), water(Int), zone(Int, SIMD2<Double>), ground(SIMD2<Double>), nothing }
 
-/// Something in the 3D yard that can be dragged to a new spot.
-enum YardItem: Equatable { case bed(Int), zone(Int) }
+/// Something in the 3D yard that can be dragged to a new spot: a bed, a zone patch, a plant, or one point of a water line.
+enum YardItem: Equatable { case bed(Int), zone(Int), plant(Int), waterPoint(Int, Int) }
 
-/// Where a bed or zone is while it's being dragged, or where it was dropped.
+/// Where something is while it's being dragged, or where it was dropped. Sizes travel along for corner drags.
 struct YardMove: Equatable {
     var item: YardItem
     var position: SIMD2<Double>
     var rotationDeg: Double
     /// True when it's being turned by its handle, not slid.
     var turning = false
+    /// Across and along, in meters. Zero for things without a size (a point on a line).
+    var widthM = 0.0
+    var lengthM = 0.0
+    /// Which corner handle is being dragged to resize it, if any: 0 front-right, then counter-clockwise seen from above.
+    var corner: Int? = nil
 }
 
 /// A bed as the 3D view draws it. Positions are meters east and north of the home point.
@@ -648,7 +653,10 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
             turns.name = "turns"
             turns.eulerAngles.y = -bed.rotationDeg * .pi / 180
             turns.addChildNode(body)
-            if bed.selected && config.arranging { turns.addChildNode(Self.turnHandle(beyond: bed.lengthM / 2, height: 0.32)) }
+            if bed.selected && config.arranging {
+                turns.addChildNode(Self.turnHandle(beyond: bed.lengthM / 2, height: 0.32))
+                for h in Self.sizeHandles(halfW: bed.widthM / 2, halfL: bed.lengthM / 2, height: 0.36) { turns.addChildNode(h) }
+            }
 
             let label = YardLabel.node(bed.name, height: 0.75, fill: bed.selected ? .white : NSColor(calibratedRed: 0.86, green: 0.46, blue: 0.1, alpha: 1),
                                        ink: bed.selected ? .black : .white)
@@ -665,6 +673,39 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
     }
 
     /// A white ball on a short stem past the north end of a bed. Dragging it turns the bed.
+    /// Four small knobs at the corners of a selected thing. Dragging one resizes it, the opposite corner staying put.
+    /// Corner 0 is +across, +along; then counter-clockwise seen from above.
+    private static func sizeHandles(halfW: Double, halfL: Double, height: Double) -> [SCNNode] {
+        let white = SCNMaterial()
+        white.lightingModel = .constant
+        white.diffuse.contents = NSColor.white
+        let rim = SCNMaterial()
+        rim.lightingModel = .constant
+        rim.diffuse.contents = NSColor(calibratedRed: 0.2, green: 0.5, blue: 1, alpha: 1)
+        return (0..<4).map { k in
+            let s = cornerSign(k)
+            let knob = SCNNode(geometry: SCNSphere(radius: 0.16))
+            knob.geometry?.materials = [white]
+            let ring = SCNNode(geometry: SCNTorus(ringRadius: 0.2, pipeRadius: 0.035))
+            ring.geometry?.materials = [rim]
+            knob.addChildNode(ring)
+            // Local x runs across; local z runs against the length (south when it isn't turned).
+            knob.position = SCNVector3(s.x * halfW, height, -s.y * halfL)
+            knob.name = "size:\(k)"
+            ring.name = knob.name
+            return knob
+        }
+    }
+
+    /// Which way each corner lies, as (across, along) signs.
+    private static func cornerSign(_ k: Int) -> SIMD2<Double> { [SIMD2(1, 1), SIMD2(-1, 1), SIMD2(-1, -1), SIMD2(1, -1)][k & 3] }
+
+    /// A rectangle's axes when turned `deg` clockwise from north, in meters east and north: along its length, and across.
+    private static func axes(_ deg: Double) -> (along: SIMD2<Double>, across: SIMD2<Double>) {
+        let r = deg * .pi / 180
+        return (SIMD2(sin(r), cos(r)), SIMD2(cos(r), -sin(r)))
+    }
+
     private static func turnHandle(beyond end: Double, height: Double) -> SCNNode {
         let white = SCNMaterial()
         white.lightingModel = .constant
@@ -696,6 +737,10 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
             turns.name = "turns"
             turns.eulerAngles.y = -zone.rotationDeg * .pi / 180
             turns.addChildNode(patch)
+            if zone.selected && config.arranging {
+                turns.addChildNode(Self.turnHandle(beyond: zone.lengthM / 2, height: 0.12))
+                for h in Self.sizeHandles(halfW: zone.widthM / 2, halfL: zone.lengthM / 2, height: 0.16) { turns.addChildNode(h) }
+            }
             // Zones often lie side by side, so their name tags are spread out along their length to stay readable.
             let short = zone.name.components(separatedBy: " (").first ?? zone.name
             let label = YardLabel.node(short, height: 0.55, fill: zone.selected ? .white : Self.zoneBlue, ink: zone.selected ? .black : .white)
@@ -854,6 +899,16 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
             let holder = SCNNode()
             holder.name = "plant:\(i)"
             holder.position = SCNVector3(p.position.x, groundHeight(p.position), -p.position.y)
+            // Whatever turns with the plant, so a hedge's handles follow its run.
+            let turns = SCNNode()
+            turns.name = "turns"
+            turns.eulerAngles.y = -p.rotationDeg * .pi / 180
+            holder.addChildNode(turns)
+            if p.selected && config.arranging {
+                let halfW = p.isRun ? p.spreadM / 2 : max(0.3, p.spreadM / 2), halfL = p.isRun ? p.lengthM / 2 : halfW
+                if p.isRun { turns.addChildNode(Self.turnHandle(beyond: halfL, height: 0.32)) }
+                for h in Self.sizeHandles(halfW: halfW, halfL: halfL, height: 0.36) { turns.addChildNode(h) }
+            }
             let leaf = SCNMaterial()
             leaf.lightingModel = .lambert
             leaf.diffuse.contents = p.selected ? NSColor(calibratedRed: 0.55, green: 0.85, blue: 0.45, alpha: 1)
@@ -868,8 +923,7 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
                 let body = SCNNode(geometry: box)
                 body.name = holder.name
                 body.position.y = p.heightM / 2
-                holder.addChildNode(body)
-                holder.eulerAngles.y = -p.rotationDeg * .pi / 180
+                turns.addChildNode(body)
             } else {
                 // A crown on a trunk: the crown's top is the plant's height. Palms get a small crown on a tall trunk.
                 let r = max(0.3, p.spreadM / 2)
@@ -885,8 +939,8 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
                 trunk.geometry?.materials = [wood]
                 trunk.name = holder.name
                 trunk.position.y = trunkHeight / 2
-                holder.addChildNode(ball)
-                holder.addChildNode(trunk)
+                turns.addChildNode(ball)
+                turns.addChildNode(trunk)
             }
             let label = YardLabel.node(p.name, height: 0.6, fill: p.selected ? .white : NSColor(calibratedRed: 0.16, green: 0.42, blue: 0.2, alpha: 1),
                                        ink: p.selected ? NSColor(calibratedRed: 0.16, green: 0.42, blue: 0.2, alpha: 1) : .white)
@@ -911,8 +965,9 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
         }
     }
 
-    /// A tube along the ground through the points, plus a bead at each point.
-    private func tube(_ pts: [SIMD2<Double>], radius: Double, color: NSColor, name: String?) -> SCNNode {
+    /// A tube along the ground through the points, plus a bead at each point. Beads can carry their own names
+    /// (so the points of a selected line can be dragged).
+    private func tube(_ pts: [SIMD2<Double>], radius: Double, color: NSColor, name: String?, beadName: ((Int) -> String)? = nil) -> SCNNode {
         let holder = SCNNode()
         let m = SCNMaterial()
         m.lightingModel = .lambert
@@ -929,28 +984,36 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
             seg.name = name
             holder.addChildNode(seg)
         }
-        for p in positions {
-            let bead = SCNNode(geometry: SCNSphere(radius: radius * 1.6))
+        for (k, p) in positions.enumerated() {
+            let bead = SCNNode(geometry: SCNSphere(radius: beadName == nil ? radius * 1.6 : radius * 2.4))
             bead.geometry?.materials = [m]
             bead.position = p
-            bead.name = name
+            bead.name = beadName?(k) ?? name
             holder.addChildNode(bead)
         }
         return holder
     }
 
+    /// Draws one line, with a point moved while it's being dragged.
+    private func lineNode(_ i: Int, points: [SIMD2<Double>]) -> SCNNode {
+        let line = config.waterLines[i]
+        let name = "water:\(i)"
+        let node = tube(points, radius: line.selected ? 0.14 : 0.1, color: Self.waterColor(line.kind, selected: line.selected, running: line.running), name: name,
+                        beadName: line.selected && config.arranging ? { "wpt:\(i):\($0)" } : nil)
+        node.name = name
+        let mid = points[points.count / 2]
+        let label = YardLabel.node(line.name, height: 0.45, fill: line.selected ? .white : NSColor(calibratedRed: 0.1, green: 0.35, blue: 0.7, alpha: 0.9),
+                                   ink: line.selected ? NSColor(calibratedRed: 0.1, green: 0.35, blue: 0.7, alpha: 1) : .white)
+        label.position = SCNVector3(mid.x, groundHeight(mid) + 0.9, -mid.y)
+        label.name = name
+        node.addChildNode(label)
+        return node
+    }
+
     private func rebuildWater() {
         waterNode.childNodes.forEach { $0.removeFromParentNode() }
         for (i, line) in config.waterLines.enumerated() where line.points.count >= 2 {
-            let name = "water:\(i)"
-            let node = tube(line.points, radius: line.selected ? 0.14 : 0.1, color: Self.waterColor(line.kind, selected: line.selected, running: line.running), name: name)
-            let mid = line.points[line.points.count / 2]
-            let label = YardLabel.node(line.name, height: 0.45, fill: line.selected ? .white : NSColor(calibratedRed: 0.1, green: 0.35, blue: 0.7, alpha: 0.9),
-                                       ink: line.selected ? NSColor(calibratedRed: 0.1, green: 0.35, blue: 0.7, alpha: 1) : .white)
-            label.position = SCNVector3(mid.x, groundHeight(mid) + 0.9, -mid.y)
-            label.name = name
-            node.addChildNode(label)
-            waterNode.addChildNode(node)
+            waterNode.addChildNode(lineNode(i, points: line.points))
         }
     }
 
@@ -1032,7 +1095,7 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
         hit(at: gesture.location(in: view))
     }
 
-    private enum Target { case bed(Int), plant(Int), water(Int), turnHandle, zone(Int, SIMD2<Double>), ground(SIMD2<Double>) }
+    private enum Target { case bed(Int), plant(Int), water(Int), waterPoint(Int, Int), turnHandle, sizeHandle(Int), zone(Int, SIMD2<Double>), ground(SIMD2<Double>) }
 
     /// The nearest thing under the pointer that Garden OS drew or scanned, skipping the see-through traced shapes.
     private func target(at point: CGPoint) -> Target? {
@@ -1042,6 +1105,11 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
         if name.hasPrefix("bed:"), let i = Int(name.dropFirst(4)) { return .bed(i) }
         if name.hasPrefix("plant:"), let i = Int(name.dropFirst(6)) { return .plant(i) }
         if name.hasPrefix("water:"), let i = Int(name.dropFirst(6)) { return .water(i) }
+        if name.hasPrefix("wpt:") {
+            let parts = name.dropFirst(4).split(separator: ":").compactMap { Int($0) }
+            if parts.count == 2 { return .waterPoint(parts[0], parts[1]) }
+        }
+        if name.hasPrefix("size:"), let k = Int(name.dropFirst(5)) { return .sizeHandle(k) }
         if name == "turn" { return .turnHandle }
         if name.hasPrefix("zone:"), let i = Int(name.dropFirst(5)) { return .zone(i, spot) }
         guard name == "scan" || name == "ground" else { return nil }
@@ -1059,8 +1127,15 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
         switch target(at: point) {
         case .bed(let i): onHit?(.bed(i))
         case .plant(let i): onHit?(.plant(i))
-        case .water(let i): onHit?(.water(i))
-        case .turnHandle: onHit?(config.beds.firstIndex(where: \.selected).map { .bed($0) } ?? .nothing)
+        case .water(let i), .waterPoint(let i, _): onHit?(.water(i))
+        case .turnHandle, .sizeHandle:
+            // A click on a handle keeps whatever it belongs to selected.
+            switch selectedItem {
+            case .bed(let i)?: onHit?(.bed(i))
+            case .plant(let i)?: onHit?(.plant(i))
+            case .zone(let i)?: onHit?(.zone(i, config.zones[i].position))
+            default: onHit?(.nothing)
+            }
         case .zone(let i, let spot): onHit?(.zone(i, spot))
         case .ground(let spot): onHit?(.ground(spot))
         case nil: onHit?(.nothing)
@@ -1087,35 +1162,49 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
         switch item {
         case .bed(let i):
             guard config.beds.indices.contains(i) else { return nil }
-            return YardMove(item: item, position: config.beds[i].position, rotationDeg: config.beds[i].rotationDeg)
+            let b = config.beds[i]
+            return YardMove(item: item, position: b.position, rotationDeg: b.rotationDeg, widthM: b.widthM, lengthM: b.lengthM)
         case .zone(let i):
             guard config.zones.indices.contains(i) else { return nil }
-            return YardMove(item: item, position: config.zones[i].position, rotationDeg: config.zones[i].rotationDeg)
+            let z = config.zones[i]
+            return YardMove(item: item, position: z.position, rotationDeg: z.rotationDeg, widthM: z.widthM, lengthM: z.lengthM)
+        case .plant(let i):
+            guard config.plants.indices.contains(i) else { return nil }
+            let p = config.plants[i]
+            return YardMove(item: item, position: p.position, rotationDeg: p.rotationDeg, widthM: p.spreadM, lengthM: p.isRun ? p.lengthM : p.spreadM)
+        case .waterPoint(let i, let k):
+            guard config.waterLines.indices.contains(i), config.waterLines[i].points.indices.contains(k) else { return nil }
+            return YardMove(item: item, position: config.waterLines[i].points[k], rotationDeg: 0)
         }
     }
 
     private var selectedItem: YardItem? {
         if let i = config.beds.firstIndex(where: \.selected) { return .bed(i) }
         if let i = config.zones.firstIndex(where: \.selected) { return .zone(i) }
+        if let i = config.plants.firstIndex(where: \.selected) { return .plant(i) }
         return nil
     }
 
     /// What a press at this spot would pick up: any bed, the selected bed's turn handle, or the selected zone.
     /// Zones only move once selected, because they cover a lot of ground you'd otherwise drag to turn the view.
-    private func grabbable(at point: CGPoint) -> (item: YardItem, turning: Bool)? {
+    private func grabbable(at point: CGPoint) -> (item: YardItem, turning: Bool, corner: Int?)? {
         guard config.arranging, !config.aligning else { return nil }
         switch target(at: point) {
-        case .bed(let i): return (.bed(i), false)
-        case .turnHandle: return selectedItem.map { ($0, true) }
-        case .zone(let i, _): return config.zones.indices.contains(i) && config.zones[i].selected ? (.zone(i), false) : nil
-        case .plant, .water, .ground, nil: return nil
+        case .bed(let i): return (.bed(i), false, nil)
+        case .plant(let i): return (.plant(i), false, nil)
+        case .turnHandle: return selectedItem.map { ($0, true, nil) }
+        case .sizeHandle(let k): return selectedItem.map { ($0, false, k) }
+        case .waterPoint(let i, let k): return config.waterLines.indices.contains(i) && config.waterLines[i].selected ? (.waterPoint(i, k), false, nil) : nil
+        case .zone(let i, _): return config.zones.indices.contains(i) && config.zones[i].selected ? (.zone(i), false, nil) : nil
+        case .water, .ground, nil: return nil
         }
     }
 
     /// Starts a drag if the press landed on something that can be moved. Returns false to leave the press to the camera.
     func press(at point: CGPoint) -> Bool {
-        guard drag == nil, let (item, turning) = grabbable(at: point), var start = shape(of: item) else { return false }
+        guard drag == nil, let (item, turning, corner) = grabbable(at: point), var start = shape(of: item) else { return false }
         start.turning = turning
+        start.corner = corner
         let height = groundHeight(start.position)
         guard let ground = groundPoint(at: point, height: height) else { return false }
         drag = Drag(from: point, height: height, grab: start.position - ground, start: start, now: start)
@@ -1131,7 +1220,23 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
             d.moved = true
         }
         guard let ground = groundPoint(at: point, height: d.height) else { return }
-        if d.start.turning {
+        if let k = d.start.corner {
+            // Resize from a corner: the opposite corner stays put. A round plant just grows or shrinks around its middle.
+            let s = d.start
+            let round: Bool = { if case .plant(let i) = s.item, config.plants.indices.contains(i) { return !config.plants[i].isRun }; return false }()
+            if round {
+                let r = max(0.15, simd_length(ground - s.position))
+                d.now.widthM = r * 2
+                d.now.lengthM = r * 2
+            } else {
+                let ax = Self.axes(s.rotationDeg), sg = Self.cornerSign(k)
+                let anchor = s.position - (ax.across * (sg.x * s.widthM / 2) + ax.along * (sg.y * s.lengthM / 2))
+                let diag = ground - anchor
+                d.now.widthM = max(0.3, abs(simd_dot(diag, ax.across)))
+                d.now.lengthM = max(0.3, abs(simd_dot(diag, ax.along)))
+                d.now.position = anchor + diag / 2
+            }
+        } else if d.start.turning {
             let toward = ground - d.start.position
             guard simd_length(toward) > 0.2 else { return }
             d.now.rotationDeg = snappedTurn(atan2(toward.x, toward.y) * 180 / .pi)
@@ -1156,8 +1261,12 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
     func hover(at point: CGPoint) {
         guard drag == nil, config.arranging, !config.aligning else { return }
         var over = !view.hitTest(point, options: [.rootNode: bedsNode, .ignoreHiddenNodes: true]).isEmpty
+            || !view.hitTest(point, options: [.rootNode: plantsNode, .ignoreHiddenNodes: true]).isEmpty
         if !over, let i = config.zones.firstIndex(where: \.selected), zoneHolders.indices.contains(i) {
             over = !view.hitTest(point, options: [.rootNode: zoneHolders[i]]).isEmpty
+        }
+        if !over, config.waterLines.contains(where: \.selected) {
+            over = view.hitTest(point, options: [.rootNode: waterNode]).contains { $0.node.name?.hasPrefix("wpt:") == true }
         }
         (over ? NSCursor.openHand : NSCursor.arrow).set()
     }
@@ -1204,9 +1313,26 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
             highlightZone(under: move.position)
         case .zone(let i):
             holder = zoneHolders.indices.contains(i) ? zoneHolders[i] : nil
+        case .plant(let i):
+            holder = plantHolders.indices.contains(i) ? plantHolders[i] : nil
+            height = groundHeight(move.position)
+        case .waterPoint(let i, let k):
+            // Redraw that line with the point where the pointer is.
+            guard config.waterLines.indices.contains(i), waterNode.childNodes.indices.contains(i) else { return }
+            var pts = config.waterLines[i].points
+            guard pts.indices.contains(k) else { return }
+            pts[k] = move.position
+            let fresh = lineNode(i, points: pts)
+            waterNode.replaceChildNode(waterNode.childNodes[i], with: fresh)
+            return
         }
         holder?.position = SCNVector3(move.position.x, height, -move.position.y)
-        holder?.childNode(withName: "turns", recursively: false)?.eulerAngles.y = -move.rotationDeg * .pi / 180
+        let turns = holder?.childNode(withName: "turns", recursively: false)
+        turns?.eulerAngles.y = -move.rotationDeg * .pi / 180
+        // While a corner is dragged, stretch what's drawn; the records catch up on release.
+        if move.corner != nil, let s = drag?.start, s.widthM > 0, s.lengthM > 0 {
+            turns?.scale = SCNVector3(move.widthM / s.widthM, 1, move.lengthM / s.lengthM)
+        }
     }
 
     /// Where the pointer is over level ground at a given height, in meters east and north of home.

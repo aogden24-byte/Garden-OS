@@ -305,7 +305,7 @@ struct Yard3DView: View {
                 .overlay(alignment: .bottomLeading) {
                     if !aligning {
                         VStack(alignment: .leading, spacing: 8) {
-                            YardDragReadout(live: live, notice: notice, beds: beds, zones: shownZones, frame: frame, houseDeg: houseDeg)
+                            YardDragReadout(live: live, notice: notice, beds: beds, zones: shownZones, frame: frame, houseDeg: houseDeg, plants: shownPlants)
                             sunLine
                         }
                         .padding(12)
@@ -808,12 +808,35 @@ struct Yard3DView: View {
     private func moved(_ m: YardMove) {
         let c = frame.toCoord(m.position)
         switch m.item {
+        case .plant(let i):
+            guard shownPlants.indices.contains(i) else { return }
+            let p = shownPlants[i]
+            p.latitude = c.latitude; p.longitude = c.longitude; p.rotationDeg = m.rotationDeg
+            if m.corner != nil {
+                p.spreadFt = max(0.5, m.widthM / 0.3048)
+                p.lengthFt = p.isRun || p.kind == .hedge ? max(0.5, m.lengthM / 0.3048) : p.spreadFt
+            }
+            try? context.save()
+            selectedBed = nil; selectedZone = nil
+            selectedPlant = p.persistentModelID
+            notice = m.corner != nil ? "\(p.name) is now about \(Int(p.spreadFt.rounded())) × \(Int(p.lengthFt.rounded())) ft across. Its shade changes with it."
+                   : m.turning ? "\(p.name) turned to \(Int(m.rotationDeg.rounded()))° from north." : nil
+            return
+        case .waterPoint(let n, let k):
+            guard waterLines.indices.contains(n) else { return }
+            var pts = waterLines[n].points
+            guard pts.indices.contains(k) else { return }
+            pts[k] = c
+            waterLines[n].points = pts
+            try? context.save()
+            return
         case .bed(let i):
             guard beds.indices.contains(i) else { return }
             let bed = beds[i], was = bed.sunZone
-            let spot = YardEdits.BedSpot(latitude: c.latitude, longitude: c.longitude, rotationDeg: m.rotationDeg,
+            var spot = YardEdits.BedSpot(latitude: c.latitude, longitude: c.longitude, rotationDeg: m.rotationDeg,
                                          zone: ZonePlacement.zone(for: bed, at: m.position, zones: zones, frame: frame))
-            YardEdits.put(bed, at: spot, name: m.turning ? "Turn \(bed.name)" : "Move \(bed.name)", undo: undo, context: context)
+            if m.corner != nil { spot.widthFt = max(0.5, m.widthM / 0.3048); spot.lengthFt = max(0.5, m.lengthM / 0.3048) }
+            YardEdits.put(bed, at: spot, name: m.corner != nil ? "Resize \(bed.name)" : m.turning ? "Turn \(bed.name)" : "Move \(bed.name)", undo: undo, context: context)
             selectedZone = nil
             selectedBed = bed.persistentModelID
             if let z = bed.sunZone, z.footprint != nil {
@@ -828,7 +851,8 @@ struct Yard3DView: View {
             guard shownZones.indices.contains(i), var spot = shownZones[i].footprint else { return }
             let zone = shownZones[i]
             spot.latitude = c.latitude; spot.longitude = c.longitude; spot.rotationDeg = m.rotationDeg
-            YardEdits.put(zone, at: spot, name: "Move Sun Zone", undo: undo, context: context)
+            if m.corner != nil { spot.widthFt = max(0.5, m.widthM / 0.3048); spot.lengthFt = max(0.5, m.lengthM / 0.3048) }
+            YardEdits.put(zone, at: spot, name: m.corner != nil ? "Resize Sun Zone" : "Move Sun Zone", undo: undo, context: context)
             notice = zone.beds.isEmpty ? "No beds are inside “\(zone.name)” where it is now."
                                        : "“\(zone.name)” now covers \(zone.beds.map(\.name).sorted().formatted(.list(type: .and)))."
         }
@@ -918,13 +942,18 @@ enum YardEdits {
     struct BedSpot {
         var latitude: Double, longitude: Double, rotationDeg: Double
         var zone: SunZone?
+        /// Set when the bed was resized as well as moved.
+        var widthFt: Double? = nil, lengthFt: Double? = nil
     }
 
     static func put(_ bed: GardenBed, at spot: BedSpot, name: String, undo: UndoManager?, context: ModelContext) {
         // A bed deleted since the move can't be put back.
         guard bed.modelContext != nil, !bed.isDeleted else { return }
-        let before = BedSpot(latitude: bed.latitude, longitude: bed.longitude, rotationDeg: bed.rotationDeg, zone: bed.sunZone)
+        let before = BedSpot(latitude: bed.latitude, longitude: bed.longitude, rotationDeg: bed.rotationDeg, zone: bed.sunZone,
+                             widthFt: spot.widthFt == nil ? nil : bed.widthFt, lengthFt: spot.lengthFt == nil ? nil : bed.lengthFt)
         bed.latitude = spot.latitude; bed.longitude = spot.longitude; bed.rotationDeg = spot.rotationDeg
+        if let w = spot.widthFt { bed.widthFt = w }
+        if let l = spot.lengthFt { bed.lengthFt = l }
         bed.sunZone = spot.zone?.modelContext == nil ? nil : spot.zone
         try? context.save()
         undo?.registerUndo(withTarget: bed) { [weak undo] bed in
@@ -956,6 +985,7 @@ private struct YardDragReadout: View {
     let zones: [SunZone]
     let frame: LocalFrame
     let houseDeg: Double
+    var plants: [YardPlant] = []
 
     var body: some View {
         if let text = live.move.flatMap(words) ?? notice {
@@ -973,7 +1003,18 @@ private struct YardDragReadout: View {
 
     private func words(_ m: YardMove) -> String? {
         switch m.item {
+        case .plant(let i):
+            guard plants.indices.contains(i) else { return nil }
+            let p = plants[i]
+            if m.corner != nil { return "\(p.name) · about \(Int((m.widthM / 0.3048).rounded())) × \(Int((m.lengthM / 0.3048).rounded())) ft" }
+            if m.turning { return "\(p.name) · turned \(Int(m.rotationDeg.rounded()))° from north" }
+            return p.name
+        case .waterPoint:
+            return "Moving a point of the water line"
         case .bed(let i):
+            if m.corner != nil, beds.indices.contains(i) {
+                return "\(beds[i].name) · about \(Int((m.widthM / 0.3048).rounded())) × \(Int((m.lengthM / 0.3048).rounded())) ft"
+            }
             guard beds.indices.contains(i) else { return nil }
             let bed = beds[i]
             if m.turning {
