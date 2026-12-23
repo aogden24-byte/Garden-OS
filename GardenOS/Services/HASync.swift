@@ -32,6 +32,8 @@ final class HASync {
     private var socket: URLSessionWebSocketTask?
     private var nextID = 1
     private var pending: [Int: CheckedContinuation<[String: Any], Error>] = [:]
+    /// Commands whose answer isn't a dictionary (lists of states, say).
+    private var pendingRaw: [Int: CheckedContinuation<Any, Error>] = [:]
     private var subscriptionID: Int?
     private var lastFingerprint: [String: String] = [:]
     private var applyingRemote = false
@@ -210,13 +212,63 @@ final class HASync {
             if rev > revision { requestSync(pull: true) }
             return
         }
-        guard let cont = pending.removeValue(forKey: id) else { return }
-        if m["success"] as? Bool == true {
-            cont.resume(returning: m["result"] as? [String: Any] ?? [:])
-        } else {
-            let e = m["error"] as? [String: Any]
-            cont.resume(throwing: SyncError(e?["message"] as? String ?? "Request failed", code: e?["code"] as? String))
+        let failure: SyncError? = m["success"] as? Bool == true ? nil
+            : SyncError((m["error"] as? [String: Any])?["message"] as? String ?? "Request failed", code: (m["error"] as? [String: Any])?["code"] as? String)
+        if let raw = pendingRaw.removeValue(forKey: id) {
+            if let failure { raw.resume(throwing: failure) } else { raw.resume(returning: m["result"] ?? NSNull()) }
+            return
         }
+        guard let cont = pending.removeValue(forKey: id) else { return }
+        if let failure { cont.resume(throwing: failure) } else { cont.resume(returning: m["result"] as? [String: Any] ?? [:]) }
+    }
+
+    /// Like `command`, for answers that aren't dictionaries.
+    private func commandRaw(_ type: String, _ fields: [String: Any] = [:]) async throws -> Any {
+        guard socket != nil else { throw SyncError("Not connected to Home Assistant.") }
+        let id = nextID; nextID += 1
+        var msg = fields; msg["id"] = id; msg["type"] = type
+        return try await withCheckedThrowingContinuation { cont in
+            pendingRaw[id] = cont
+            Task {
+                do { try await sendRaw(msg) } catch { giveUp(on: id, error); return }
+                try? await Task.sleep(for: .seconds(Self.commandTimeout))
+                giveUp(on: id, SyncError("Home Assistant didn't answer in time."))
+            }
+        }
+    }
+
+    // MARK: Watering valves
+
+    struct ValveInfo: Identifiable, Hashable {
+        let id: String
+        let name: String
+        let isOn: Bool
+    }
+
+    /// Switches and valves in Home Assistant that look like they water something, misters first.
+    func irrigationValves() async throws -> [ValveInfo] {
+        let states = try await commandRaw("get_states") as? [[String: Any]] ?? []
+        let words = ["mist", "irrig", "valve", "sprink", "drip", "hose", "zone", "garden", "water"]
+        let skip = ["heater", "pump", "pool", "softener", "leak", "camera", "notification", "motion", "recording", "spotlight", "audio", "stream", "power"]
+        return states.compactMap { s -> ValveInfo? in
+            guard let id = s["entity_id"] as? String, ["switch", "valve", "input_boolean"].contains(id.split(separator: ".").first.map(String.init) ?? "") else { return nil }
+            let name = ((s["attributes"] as? [String: Any])?["friendly_name"] as? String) ?? id
+            let hay = (id + " " + name).lowercased()
+            guard words.contains(where: hay.contains), !skip.contains(where: hay.contains) else { return nil }
+            let state = (s["state"] as? String) ?? ""
+            return ValveInfo(id: id, name: name, isOn: state == "on" || state == "open")
+        }
+        .sorted { a, b in
+            let am = a.id.contains("mist"), bm = b.id.contains("mist")
+            return am != bm ? am : a.name < b.name
+        }
+    }
+
+    /// Turns a valve or switch on or off.
+    func setValve(_ entity: String, on: Bool) async throws {
+        let domain = String(entity.split(separator: ".").first ?? "switch")
+        let service = domain == "valve" ? (on ? "open_valve" : "close_valve") : (on ? "turn_on" : "turn_off")
+        _ = try await command("call_service", ["domain": domain, "service": service, "service_data": ["entity_id": entity]])
     }
 
     @discardableResult
@@ -236,6 +288,7 @@ final class HASync {
 
     private func giveUp(on id: Int, _ error: Error) {
         pending.removeValue(forKey: id)?.resume(throwing: error)
+        pendingRaw.removeValue(forKey: id)?.resume(throwing: error)
     }
 
     // MARK: Sync

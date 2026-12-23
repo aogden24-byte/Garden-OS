@@ -185,6 +185,7 @@ struct PlantInspector: View {
     let casters: [ShadeCaster]
     let onDone: () -> Void
     let onDelete: () -> Void
+    @State private var logging = false
 
     private var sunNow: Double {
         SunExposure.averageSunHours(at: frame.toXY(plant.coordinate), period: .month(Calendar.current.component(.month, from: .now)),
@@ -194,6 +195,10 @@ struct PlantInspector: View {
     var body: some View {
         Form {
             InspectorHeader(title: plant.kind.label, onDone: onDone)
+            Section {
+                Button { logging = true } label: { Label("Log an Update…", systemImage: "square.and.pencil") }
+                    .help("Note how it's growing, a pest you spotted, a feeding or a pruning")
+            }
             Section {
                 TextField("Name", text: $plant.name)
                 TextField("Variety", text: $plant.variety, prompt: Text("Optional"))
@@ -235,9 +240,11 @@ struct PlantInspector: View {
                     Text(c.tip).font(.callout)
                 }
             }
+            CareHistorySection(events: plant.careEvents)
             Section("Notes") { TextEditor(text: $plant.notes).frame(minHeight: 60).accessibilityLabel("Notes") }
             Section { Button("Delete Plant…", role: .destructive, action: onDelete) }
         }
         .formStyle(.grouped)
+        .sheet(isPresented: $logging) { CareLogSheet(target: .plant(plant)) }
     }
 }

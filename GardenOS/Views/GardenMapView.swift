@@ -811,7 +811,7 @@ struct YardTodaySections: View {
             if open.isEmpty { Text("All caught up.").foregroundStyle(.secondary) }
             ForEach(open.prefix(3)) { item in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Button { ActionCompleter.toggle(item, done: false, completions: q.completions, beds: q.beds, context: context) } label: {
+                    Button { ActionCompleter.toggle(item, done: false, completions: q.completions, beds: q.beds, plants: q.plants, context: context) } label: {
                         Image(systemName: "circle").foregroundStyle(.secondary).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)

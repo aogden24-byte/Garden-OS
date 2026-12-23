@@ -59,6 +59,7 @@ struct GardenOSApp: App {
             bridge.attach(container: container, weather: weather)
             haSync.attach(container)
             weather.haSync = haSync
+            WaterRunner.shared.haSync = haSync
         }
         let w = weather
         Task {

@@ -13,29 +13,49 @@ struct ActionQueries: DynamicProperty {
     @Query var gauge: [RainGaugeReading]
     @Query var completions: [ActionCompletion]
     @Query var expenses: [Expense]
+    @Query var care: [CareEvent]
+    @Query var plants: [YardPlant]
+    @Query var waterLines: [WaterLine]
+
+    /// For a watering to-do: the line that waters that bed and how long to run it, when there is one.
+    func runPlan(for item: ActionItem) -> (line: WaterLine, minutes: Int)? {
+        guard case .logWater(let bedID, let inches) = item.effect, inches > 0,
+              let bed = beds.first(where: { $0.persistentModelID == bedID }), let valve = bed.waterSwitch,
+              let line = waterLines.first(where: { $0.valveEntity == valve }) else { return nil }
+        return (line, max(1, Int((inches / max(line.ratePerHour, 0.05) * 60).rounded())))
+    }
 
     var inputs: ActionInputs {
         ActionInputs(beds: beds, seeds: seeds, soils: soils, obstructions: obstructions, zones: zones,
-                     compost: compost, plantings: plantings, gauge: gauge, expenses: expenses)
+                     compost: compost, plantings: plantings, gauge: gauge, expenses: expenses, care: care, yardPlants: plants)
     }
     var doneKeys: Set<String> { Set(completions.map(\.key)) }
 }
 
 enum ActionCompleter {
-    static func toggle(_ item: ActionItem, done: Bool, completions: [ActionCompletion], beds: [GardenBed], context: ModelContext) {
-        // Ticking a watering task also records the watering. The note carries the task's id so that
-        // un-ticking takes that same entry back out, and ticking again can't record the water twice.
+    static func toggle(_ item: ActionItem, done: Bool, completions: [ActionCompletion], beds: [GardenBed], plants: [YardPlant] = [], context: ModelContext) {
+        // Ticking a watering or care task also records it. The note carries the task's id so that
+        // un-ticking takes that same entry back out, and ticking again can't record it twice.
         let note = "From the To-Do List (\(item.id))"
         if done {
             completions.filter { $0.key == item.id }.forEach(context.delete)
             if case .logWater(let bedID, _) = item.effect, let bed = beds.first(where: { $0.persistentModelID == bedID }) {
                 bed.waterLogs.filter { $0.note == note }.forEach(context.delete)
             }
+            if case .logCare = item.effect, let events = try? context.fetch(FetchDescriptor<CareEvent>()) {
+                events.filter { $0.note == note }.forEach(context.delete)
+            }
         } else {
             context.insert(ActionCompletion(key: item.id))
             if case .logWater(let bedID, let inches) = item.effect, let bed = beds.first(where: { $0.persistentModelID == bedID }), inches > 0,
                !bed.waterLogs.contains(where: { $0.note == note }) {
                 context.insert(WaterLog(inches: inches, note: note, bed: bed))
+            }
+            if case .logCare(let kind, let bedID, let plantingID, let plantID, let pestID) = item.effect {
+                let bed = beds.first { $0.persistentModelID == bedID }
+                let planting = beds.flatMap(\.plantings).first { $0.persistentModelID == plantingID }
+                let plant = plants.first { $0.persistentModelID == plantID }
+                context.insert(CareEvent(kind: kind, note: note, pestID: pestID, bed: bed ?? planting?.bed, planting: planting, plant: plant))
             }
         }
         try? context.save()
@@ -74,9 +94,15 @@ struct NextActionsView: View {
                         Text(phase.why).font(.callout).foregroundStyle(.secondary)
                         ForEach(phaseItems) { item in
                             let isDone = done.contains(item.id)
+                            let plan = isDone ? nil : q.runPlan(for: item)
                             ActionRow(item: item, number: numbers[item.id] ?? 0, isDone: isDone,
-                                      onToggle: { ActionCompleter.toggle(item, done: isDone, completions: q.completions, beds: q.beds, context: context) },
-                                      onOpen: { selection = item.section })
+                                      onToggle: { ActionCompleter.toggle(item, done: isDone, completions: q.completions, beds: q.beds, plants: q.plants, context: context) },
+                                      onOpen: { selection = item.section },
+                                      runTitle: plan.map { "Run \($0.line.name) \($0.minutes) min" },
+                                      onRun: plan.map { p in {
+                                          WaterRunner.shared.noteRun(p.line, minutes: p.minutes, beds: q.beds, context: context)
+                                          ActionCompleter.toggle(item, done: false, completions: q.completions, beds: q.beds, plants: q.plants, context: context)
+                                      } })
                                 .overlay { if shown == item.id { Theme.shape.strokeBorder(Color.accentColor, lineWidth: 2) } }
                                 .id(item.id)
                         }
@@ -110,6 +136,9 @@ struct ActionRow: View {
     let isDone: Bool
     let onToggle: () -> Void
     let onOpen: () -> Void
+    /// For watering to-dos with a valve: runs it through Home Assistant and ticks the task.
+    var runTitle: String? = nil
+    var onRun: (() -> Void)? = nil
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -134,6 +163,13 @@ struct ActionRow: View {
                 Text(item.detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 12)
+            if let onRun, let runTitle {
+                Button(action: onRun) { Label(runTitle, systemImage: "play.fill") }
+                    .disabled(!WaterRunner.shared.canRun)
+                    .help(WaterRunner.shared.canRun ? "Turn the valve on through Home Assistant for that long, then log the water and tick this off"
+                                                    : "Connect to Home Assistant in Settings to run valves from here")
+                    .fixedSize()
+            }
             if let s = item.section {
                 LinkButton("Open \(s.linkTitle)", action: onOpen).font(.callout).fixedSize()
             }
@@ -160,7 +196,7 @@ struct NextActionsCard: View {
             if open.isEmpty { Text("All caught up.").foregroundStyle(.secondary) }
             ForEach(Array(open.prefix(5).enumerated()), id: \.element.id) { n, item in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Button { ActionCompleter.toggle(item, done: false, completions: q.completions, beds: q.beds, context: context) } label: {
+                    Button { ActionCompleter.toggle(item, done: false, completions: q.completions, beds: q.beds, plants: q.plants, context: context) } label: {
                         Image(systemName: "circle").foregroundStyle(.secondary).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)

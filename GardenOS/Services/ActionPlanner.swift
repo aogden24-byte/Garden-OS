@@ -39,6 +39,8 @@ enum ActionPhase: Int, CaseIterable, Identifiable {
 enum ActionEffect {
     case none
     case logWater(bed: PersistentIdentifier, inches: Double)
+    /// Ticking it off writes a care entry: a feeding, or a treatment for a pest.
+    case logCare(kind: CareKind, bed: PersistentIdentifier?, planting: PersistentIdentifier?, plant: PersistentIdentifier?, pestID: String?)
 }
 
 struct ActionItem: Identifiable {
@@ -62,6 +64,9 @@ struct ActionInputs {
     let plantings: [Planting]
     let gauge: [RainGaugeReading]
     var expenses: [Expense] = []
+    /// What you've logged about beds, crops and plants, and the trees and shrubs on record.
+    var care: [CareEvent] = []
+    var yardPlants: [YardPlant] = []
 }
 
 @MainActor
@@ -84,7 +89,7 @@ enum ActionPlanner {
     static let successionCrops: Set<String> = ["radish", "lettuce", "mustard", "cilantro", "snapbean", "greenonion", "turnip"]
 
     static func plan(_ i: ActionInputs, weather: WeatherService, now: Date = .now) -> [ActionItem] {
-        let all = today(i, weather, now) + foundation(i, now) + planting(i, weather, now) + upkeep(i, now) + ahead(i, now)
+        let all = today(i, weather, now) + foundation(i, now) + planting(i, weather, now) + upkeep(i, now) + CareAdvisor.actions(i, now: now) + ahead(i, now)
         // Each action needs its own id: the list, the check marks and the bridge all look actions up by it.
         var seen = Set<String>()
         return all.filter { seen.insert($0.id).inserted }
@@ -322,13 +327,7 @@ enum ActionPlanner {
                              detail: "Catching pests early means hand-picking instead of spraying.\(pestDay.map { " Almanac weed and pest-control days: \($0)." } ?? "")",
                              section: .pests, due: pestDay))
         }
-        for p in active {
-            guard heavyFeeders.contains(p.cropID), (21...45).contains(p.daysSincePlanting), let c = p.crop else { continue }
-            out.append(.init(id: "feed-\(p.stableKey(noBed: "bed"))", phase: .upkeep,
-                             title: "Side-dress \(c.name) in \(p.bed?.name ?? "bed") (day \(p.daysSincePlanting))",
-                             detail: "Heavy feeder in sandy soil. Scratch in a light band of slow-release or organic nitrogen (feather or blood meal) beside the row, then water it in.",
-                             section: .beds))
-        }
+        // Feeding reminders come from CareAdvisor, which knows when each crop was last fed.
         // One reminder per crop, counted from the most recent sowing.
         let latestSowing = Dictionary(grouping: active.filter { successionCrops.contains($0.cropID) }, by: \.cropID)
             .compactMap { $0.value.max { $0.datePlanted < $1.datePlanted } }
@@ -400,7 +399,7 @@ enum ActionPlanner {
     }
 }
 
-private extension Planting {
+extension Planting {
     /// Crop, planting day and bed. Stable across launches and across a sync, and the same key Home Assistant builds.
     func stableKey(noBed: String) -> String { "\(cropID)-\(ActionPlanner.stamp("yyyy-MM-dd", datePlanted))-\(bed?.name ?? noBed)" }
 }

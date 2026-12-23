@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import simd
 import UniformTypeIdentifiers
 
 /// Which way the 3D view is facing. Kept apart from the screen's own state so turning the view only redraws the compass.
@@ -27,6 +28,7 @@ struct Yard3DView: View {
     @Query private var obstructions: [Obstruction]
     @Query private var soils: [SoilProfile]
     @Query(sort: \YardPlant.name) private var plants: [YardPlant]
+    @Query(sort: \WaterLine.name) private var waterLines: [WaterLine]
 
     @AppStorage("yard3D.look") private var look = YardLook.photo
     @AppStorage("yard3D.showSun") private var showSun = true
@@ -44,6 +46,12 @@ struct Yard3DView: View {
     /// A loop or a drop waiting to be named.
     @State private var identifying: PlantArea?
     @State private var confirmingPlantDelete = false
+    @State private var selectedLine: PersistentIdentifier?
+    /// Laying a water line point by point.
+    @State private var drawingWater = false
+    @State private var draftPoints: [SIMD2<Double>] = []
+    @State private var draftLine: DraftLine?
+    @State private var confirmingLineDelete = false
     @State private var live = YardLiveDrag()
     /// What the last drop did, in a sentence. Fades after a few seconds.
     @State private var notice: String?
@@ -70,6 +78,7 @@ struct Yard3DView: View {
     private var bed: GardenBed? { beds.first { $0.persistentModelID == selectedBed } }
     private var zone: SunZone? { zones.first { $0.persistentModelID == selectedZone } }
     private var plant: YardPlant? { plants.first { $0.persistentModelID == selectedPlant } }
+    private var line: WaterLine? { waterLines.first { $0.persistentModelID == selectedLine } }
     /// The plants drawn in the yard, in the order the 3D view numbers them.
     private var shownPlants: [YardPlant] { plants.filter(\.isActive) }
     /// The zones drawn in the yard, in the order the 3D view numbers them.
@@ -119,7 +128,12 @@ struct Yard3DView: View {
                            lengthM: $0.lengthFt * 0.3048, rotationDeg: $0.rotationDeg, kind: $0.kind, isRun: $0.isRun,
                            selected: $0.persistentModelID == selectedPlant)
         }
-        c.arranging = !placingBed && !app.pickingSpot && !marking
+        c.waterLines = waterLines.map {
+            YardWaterLineShape(name: $0.name, points: $0.points.map { frame.toXY($0) }, kind: $0.kind,
+                               selected: $0.persistentModelID == selectedLine, running: WaterRunner.shared.endTime(for: $0.valveEntity) != nil)
+        }
+        c.draftLine = draftPoints
+        c.arranging = !placingBed && !app.pickingSpot && !marking && !drawingWater
         c.marking = marking
         c.houseDeg = houseDeg
         if showTraced {
@@ -146,7 +160,10 @@ struct Yard3DView: View {
                         .disabled(scans.loaded == nil || aligning || app.pickingSpot || marking)
                     Toggle(isOn: $marking) { Label("Mark a Plant", systemImage: "lasso") }
                         .help("Mark something already growing here: turn this on, then drag a loop around it on the ground")
-                        .disabled(scans.loaded == nil || aligning || app.pickingSpot || placingBed)
+                        .disabled(scans.loaded == nil || aligning || app.pickingSpot || placingBed || drawingWater)
+                    Toggle(isOn: $drawingWater) { Label("Draw Water Line", systemImage: "drop.triangle") }
+                        .help("Lay misters, drip line or sprinklers: turn this on, click along the ground where the line runs, then press Done")
+                        .disabled(scans.loaded == nil || aligning || app.pickingSpot || placingBed || marking)
                     Button { moveCamera(.wholeYard) } label: { Label("Reset View", systemImage: "arrow.counterclockwise") }
                         .help("Go back to the starting view: the whole yard from the south, looking north")
                         .disabled(scans.loaded == nil)
@@ -179,6 +196,19 @@ struct Yard3DView: View {
             .confirmDelete("Delete \(bed?.name ?? "this bed")?", message: deleteMessage, isPresented: $confirmingDelete, action: deleteBed)
             .confirmDelete("Delete \(plant?.name ?? "this plant")?", message: "It comes off the map and stops casting shade. This can't be undone.",
                            isPresented: $confirmingPlantDelete, action: deletePlant)
+            .confirmDelete("Delete \(line?.name ?? "this water line")?", message: "The beds and plants on it are taken off its valve. Nothing changes in Home Assistant. This can't be undone.",
+                           isPresented: $confirmingLineDelete, action: deleteLine)
+            .sheet(item: $draftLine) { d in
+                WaterLineSheet(points: d.points) { l in
+                    draftPoints = []
+                    selectedBed = nil; selectedZone = nil; selectedPlant = nil
+                    selectedLine = l.persistentModelID
+                    inspectorShown = true
+                    notice = "\(l.name) is on the map. Run it from the side panel, or from a watering to-do."
+                }
+            }
+            .onChange(of: drawingWater) { _, on in if !on && draftLine == nil { draftPoints = [] } }
+            .onChange(of: draftLine == nil) { _, closed in if closed { draftPoints = [] } }
             .sheet(item: $identifying) { area in
                 IdentifyPlantSheet(area: area) { p in
                     selectedBed = nil; selectedZone = nil
@@ -224,6 +254,20 @@ struct Yard3DView: View {
                     let i = d.integer(forKey: "uiYardPlant")
                     if shownPlants.indices.contains(i) { clicked(.plant(i)) }
                 }
+                // `-uiYardSeedWater YES` lays a sample mister line in the side yard (throwaway copy only); `-uiYardLine 0` selects it.
+                if d.bool(forKey: "uiYardSeedWater"), UISnapshots.requested, waterLines.isEmpty {
+                    let pts = [SIMD2(9.5, 1.0), SIMD2(10.5, 5.0), SIMD2(11.5, 9.0), SIMD2(12.5, 13.0)].map { frame.toCoord($0) }
+                    let l = WaterLine(name: "Side-yard misters", kind: .mister, valveEntity: "switch.mist_control", points: pts, ratePerHour: 0.3)
+                    context.insert(l)
+                    for b in beds { b.waterSwitch = l.valveEntity; b.applicationRateInPerHr = l.ratePerHour }
+                    try? context.save()
+                }
+                if d.object(forKey: "uiYardLine") != nil {
+                    try? await Task.sleep(for: .seconds(1))
+                    let i = d.integer(forKey: "uiYardLine")
+                    if waterLines.indices.contains(i) { clicked(.water(i)) }
+                }
+                if d.bool(forKey: "uiYardDrawWater") { drawingWater = true; draftPoints = [SIMD2(6, -14), SIMD2(10, -14.5)] }
             }
             #endif
     }
@@ -284,6 +328,22 @@ struct Yard3DView: View {
             hintCapsule("Click a bed, or the ground where you want to plant", cancel: app.cancelPickingSpot)
         } else if marking {
             hintCapsule("Drag a loop around the plant or hedge on the ground, then let go") { marking = false }
+        } else if drawingWater {
+            HStack(spacing: 10) {
+                Label(draftPoints.isEmpty ? "Click the ground where the water line starts" : "Click along the line. \(draftPoints.count) point\(draftPoints.count == 1 ? "" : "s") so far",
+                      systemImage: "hand.tap")
+                if draftPoints.count >= 2 {
+                    Button("Done") { draftLine = DraftLine(points: draftPoints); drawingWater = false }.controlSize(.small).keyboardShortcut(.defaultAction)
+                }
+                if !draftPoints.isEmpty { Button("Undo Point") { draftPoints.removeLast() }.controlSize(.small) }
+                Button("Cancel") { drawingWater = false }.controlSize(.small).keyboardShortcut(.cancelAction)
+            }
+            .font(.callout.weight(.medium))
+            .padding(.horizontal, 14).padding(.vertical, 8)
+            .background(.regularMaterial, in: Capsule())
+            .shadow(color: .black.opacity(0.2), radius: 8, y: 2)
+            .padding(12)
+            .transition(.move(edge: .top).combined(with: .opacity))
         } else if placingBed {
             hintCapsule("Click the ground to place a bed") { placingBed = false }
         } else if !scans.alignment.linedUp && !aligning {
@@ -452,6 +512,9 @@ struct Yard3DView: View {
         } else if let plant {
             PlantInspector(plant: plant, frame: frame, casters: casters, onDone: { selectedPlant = nil }) { confirmingPlantDelete = true }
                 .id(plant.persistentModelID)
+        } else if let line {
+            WaterLineInspector(line: line, beds: beds, plants: plants, onDone: { selectedLine = nil }) { confirmingLineDelete = true }
+                .id(line.persistentModelID)
         } else if let zone {
             ZoneYardInspector(zone: zone, onDone: { selectedZone = nil }, onChange: { refit(zone) }, openZones: { appSection = .zones })
                 .id(zone.persistentModelID)
@@ -617,33 +680,61 @@ struct Yard3DView: View {
     private func clicked(_ hit: YardHit) {
         guard !aligning, !marking else { return }
         if app.pickingSpot { pickSpot(hit); return }
+        if drawingWater {
+            // Each click on the ground adds a point to the line being drawn.
+            switch hit {
+            case .ground(let p), .zone(_, let p): draftPoints.append(p)
+            default: break
+            }
+            return
+        }
         switch hit {
+        case .water(let i):
+            guard !placingBed, waterLines.indices.contains(i) else { return }
+            let l = waterLines[i]
+            selectedBed = nil; selectedZone = nil; selectedPlant = nil
+            selectedLine = l.persistentModelID
+            inspectorShown = true
+            let pts = l.points.map { frame.toXY($0) }
+            if let first = pts.first {
+                let c = pts.reduce(SIMD2<Double>.zero, +) / Double(pts.count)
+                moveCamera(.focus(c, max(3, pts.map { simd_distance($0, first) }.max() ?? 3)))
+            }
         case .bed(let i):
             guard !placingBed, beds.indices.contains(i) else { return }
             let bed = beds[i]
-            selectedZone = nil; selectedPlant = nil
+            selectedZone = nil; selectedPlant = nil; selectedLine = nil
             selectedBed = bed.persistentModelID
             inspectorShown = true
             moveCamera(.focus(frame.toXY(bed.coordinate), max(bed.widthFt, bed.lengthFt) * 0.3048))
         case .plant(let i):
             guard !placingBed, shownPlants.indices.contains(i) else { return }
             let p = shownPlants[i]
-            selectedBed = nil; selectedZone = nil
+            selectedBed = nil; selectedZone = nil; selectedLine = nil
             selectedPlant = p.persistentModelID
             inspectorShown = true
             moveCamera(.focus(frame.toXY(p.coordinate), max(p.spreadFt, p.lengthFt, p.heightFt) * 0.3048))
         case .zone(let i, let p):
             if placingBed { addBed(at: p); return }
             guard shownZones.indices.contains(i) else { return }
-            selectedBed = nil; selectedPlant = nil
+            selectedBed = nil; selectedPlant = nil; selectedLine = nil
             selectedZone = shownZones[i].persistentModelID
             inspectorShown = true
         case .ground(let p):
-            guard placingBed else { selectedBed = nil; selectedZone = nil; selectedPlant = nil; return }
+            guard placingBed else { selectedBed = nil; selectedZone = nil; selectedPlant = nil; selectedLine = nil; return }
             addBed(at: p)
         case .nothing:
-            if !placingBed { selectedBed = nil; selectedZone = nil; selectedPlant = nil }
+            if !placingBed { selectedBed = nil; selectedZone = nil; selectedPlant = nil; selectedLine = nil }
         }
+    }
+
+    private func deleteLine() {
+        guard let line else { return }
+        for b in beds where b.waterSwitch == line.valveEntity { b.waterSwitch = nil }
+        for p in plants where p.waterSwitch == line.valveEntity { p.waterSwitch = nil }
+        context.delete(line)
+        try? context.save()
+        selectedLine = nil
     }
 
     /// A loop was drawn around something in the yard: ask what it is.
@@ -692,7 +783,7 @@ struct Yard3DView: View {
             } else {
                 app.pickedSpot(.ground(p))
             }
-        case .plant, .nothing:
+        case .plant, .water, .nothing:
             break
         }
     }

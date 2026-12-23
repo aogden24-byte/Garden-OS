@@ -22,6 +22,9 @@ final class GardenAPI {
     static let catalog: [(name: String, description: String, params: [String: String], required: [String])] = [
         ("status", "Today's dashboard: weather, alerts, per-bed water needs, top actions, moon, Almanac, setup progress. Start here.", [:], []),
         ("actions", "The full ordered To-Do List with ids.", ["include_done": "boolean"], []),
+        ("log_care", "Log an update about a bed, a crop in it, or a tree/shrub: kind = growth|pest|fed|treated|pruned|note. A pest report needs 'pest' and returns what to do.",
+         ["kind": "string", "bed": "string", "crop": "string", "plant": "string", "pest": "string", "note": "string", "height_ft": "number", "date": "string"], ["kind"]),
+        ("care_log", "Recent updates you logged: growth, pests, feedings, treatments.", ["limit": "integer"], []),
         ("complete_action", "Mark a What-to-Do-Next action done by id (watering actions also log the water).", ["id": "string"], ["id"]),
         ("uncomplete_action", "Un-mark an action.", ["id": "string"], ["id"]),
         ("recommendations", "What to plant now (or on a date), ranked, with best bed, moon dates, seed on hand, cautions.", ["date": "string YYYY-MM-DD", "limit": "integer"], []),
@@ -112,6 +115,8 @@ final class GardenAPI {
         case "moon": return moon(days: try count(p, "days", 1...60) ?? 14)
         case "almanac": return almanac()
         case "add_almanac_note": return addNote(try str(p, "text"))
+        case "log_care": return try logCare(p)
+        case "care_log": return careLogJSON(p)
         case "zones": return fetch(SunZone.self).sorted { $0.sortOrder < $1.sortOrder }.map(zoneJSON)
         case "update_zone": return try updateZone(p)
         case "setup_progress": return SetupProgress.steps(inputs()).map { ["step": $0.title, "done": $0.done, "detail": $0.detail] }
@@ -206,7 +211,49 @@ final class GardenAPI {
     func inputs() -> ActionInputs {
         ActionInputs(beds: fetch(GardenBed.self), seeds: fetch(SeedPacket.self), soils: fetch(SoilProfile.self),
                      obstructions: fetch(Obstruction.self), zones: fetch(SunZone.self), compost: fetch(CompostBatch.self),
-                     plantings: fetch(Planting.self), gauge: fetch(RainGaugeReading.self), expenses: fetch(Expense.self))
+                     plantings: fetch(Planting.self), gauge: fetch(RainGaugeReading.self), expenses: fetch(Expense.self),
+                     care: fetch(CareEvent.self), yardPlants: fetch(YardPlant.self))
+    }
+
+    // MARK: Care log
+
+    private func yardPlant(_ q: String) throws -> YardPlant { try match(fetch(YardPlant.self), q, { [$0.name, $0.displayName] }, kind: "plant") }
+
+    /// "I see aphids on the kale", "fed the tangelo", "the podocarpus is 7 ft now".
+    private func logCare(_ p: JSON) throws -> JSON {
+        guard let kind = CareKind(rawValue: (p["kind"] as? String) ?? "note") else {
+            throw APIError(message: "'kind' must be one of \(CareKind.allCases.map(\.rawValue).joined(separator: ", "))")
+        }
+        var bed: GardenBed?, planting: Planting?, plant: YardPlant?
+        if let q = p["plant"] as? String, !q.isEmpty {
+            plant = try yardPlant(q)
+        } else if let q = p["bed"] as? String, !q.isEmpty {
+            bed = try self.bed(q)
+            if let c = p["crop"] as? String, !c.isEmpty { planting = try self.planting(crop: c, bed: q) }
+        } else if let c = p["crop"] as? String, !c.isEmpty {
+            planting = try self.planting(crop: c, bed: nil)
+        } else {
+            throw APIError(message: "Say what it's about: 'bed' (with an optional 'crop'), 'crop', or 'plant'")
+        }
+        var pest: Pest?
+        if let q = p["pest"] as? String, !q.isEmpty { pest = try self.pest(q) }
+        if kind == .pest, pest == nil { throw APIError(message: "A pest report needs 'pest' (a name from the pest list)") }
+        let e = CareEvent(kind: kind, date: try date(p, "date") ?? .now, note: (p["note"] as? String) ?? "", pestID: pest?.id,
+                          heightFt: dbl(p, "height_ft"), bed: bed ?? planting?.bed, planting: planting, plant: plant)
+        context.insert(e)
+        if let plant, kind == .growth, let h = e.heightFt, h > 0 { plant.heightFt = h }
+        var out: JSON = ["ok": true, "logged": e.summary, "about": e.targetName, "date": day(e.date)]
+        if let pest, kind == .pest {
+            out["advice"] = ["signs": pest.signs, "do_first": pest.mechanical, "helpers": pest.biological,
+                             "if_needed": pest.organic.map { "\($0.product): \($0.note)" },
+                             "next": "A to-do to deal with it is on the list now, and a reminder to check again follows the treatment."]
+        }
+        return out
+    }
+
+    private func careLogJSON(_ p: JSON) -> JSON {
+        let events = fetch(CareEvent.self).sorted { $0.date > $1.date }.prefix(Int(dbl(p, "limit") ?? 30))
+        return ["entries": events.map { ["date": day($0.date), "kind": $0.kind.rawValue, "about": $0.targetName, "summary": $0.summary, "pest": $0.pest?.name as Any] }]
     }
 
     private var casters: [ShadeCaster] { ShadeCaster.all(fetch(Obstruction.self), fetch(YardPlant.self), frame: Home.frame) }
@@ -256,7 +303,7 @@ final class GardenAPI {
         let items = ActionPlanner.plan(inputs(), weather: weather)
         guard let item = items.first(where: { $0.id == id }) else { throw APIError(message: "No current action with id '\(id)'. Call 'actions' for ids.") }
         let completions = fetch(ActionCompletion.self)
-        ActionCompleter.toggle(item, done: !done, completions: completions, beds: fetch(GardenBed.self), context: context)
+        ActionCompleter.toggle(item, done: !done, completions: completions, beds: fetch(GardenBed.self), plants: fetch(YardPlant.self), context: context)
         return ["ok": true, "action": item.title, "done": done]
     }
 

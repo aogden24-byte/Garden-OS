@@ -25,6 +25,8 @@ final class GardenBed {
     var applicationRateInPerHr: Double?
     @Relationship(deleteRule: .cascade, inverse: \Planting.bed) var plantings: [Planting] = []
     @Relationship(deleteRule: .cascade, inverse: \WaterLog.bed) var waterLogs: [WaterLog] = []
+    /// Updates logged about the bed as a whole (feeding, notes, pests on no one crop in particular).
+    @Relationship(deleteRule: .cascade, inverse: \CareEvent.bed) var careEvents: [CareEvent] = []
 
     init(name: String, latitude: Double, longitude: Double, widthFt: Double = 4, lengthFt: Double = 8,
          rotationDeg: Double = 0, isRaised: Bool = true, notes: String = "") {
@@ -58,6 +60,7 @@ final class Planting {
     var notes: String
     var bed: GardenBed?
     @Relationship(deleteRule: .cascade, inverse: \HarvestLog.planting) var harvests: [HarvestLog] = []
+    @Relationship(deleteRule: .cascade, inverse: \CareEvent.planting) var careEvents: [CareEvent] = []
 
     init(cropID: String, variety: String = "", datePlanted: Date = .now, quantity: Int = 1, bed: GardenBed? = nil) {
         self.cropID = cropID
@@ -543,6 +546,6 @@ enum ModelSchema {
     static let all: [any PersistentModel.Type] = [
         GardenBed.self, Planting.self, Obstruction.self, SoilProfile.self, CompostBatch.self,
         WaterLog.self, RainGaugeReading.self, SeedPacket.self, SunZone.self, ActionCompletion.self, HarvestLog.self, Expense.self,
-        YardPlant.self,
+        YardPlant.self, CareEvent.self, WaterLine.self,
     ]
 }

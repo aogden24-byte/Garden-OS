@@ -32,6 +32,9 @@ final class YardPlant {
     /// False once it has been removed; the record stays for the history.
     var isActive: Bool
     var createdAt: Date
+    /// The Home Assistant switch or valve that waters it, when it's on a water line.
+    var waterSwitch: String?
+    @Relationship(deleteRule: .cascade, inverse: \CareEvent.plant) var careEvents: [CareEvent] = []
 
     init(name: String, catalogID: String, kind: PlantKind, latitude: Double, longitude: Double, heightFt: Double, spreadFt: Double,
          lengthFt: Double? = nil, rotationDeg: Double = 0, plantedAt: Date? = nil, variety: String = "", notes: String = "") {

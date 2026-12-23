@@ -38,6 +38,13 @@ struct BedsView: View {
                           message: "Each bed keeps its plantings, harvests and crop-rotation history.")
             }
         }
+        #if DEBUG
+        .task {
+            // `-uiBed 0` selects the first bed for screen captures.
+            let d = UserDefaults.standard
+            if d.object(forKey: "uiBed") != nil, beds.indices.contains(d.integer(forKey: "uiBed")) { selectedID = beds[d.integer(forKey: "uiBed")].persistentModelID }
+        }
+        #endif
         .toolbar {
             Button(action: addBed) { Label("Add Bed", systemImage: "plus") }
                 .help("Add a bed")
@@ -91,6 +98,7 @@ struct BedDetail: View {
     let onDelete: () -> Void
     @Query private var seeds: [SeedPacket]
     @State private var adding = false
+    @State private var logging = false
     @State private var pendingDelete: Planting?
     @State private var confirmingDelete = false
 
@@ -98,6 +106,10 @@ struct BedDetail: View {
 
     var body: some View {
         Form {
+            Section {
+                Button { logging = true } label: { Label("Log an Update…", systemImage: "square.and.pencil") }
+                    .help("Note how things are growing, a pest you spotted, a feeding or a pruning")
+            }
             Section("Bed") {
                 TextField("Name", text: $bed.name)
                 NumberField("Width (ft)", value: $bed.widthFt, in: 0.5...200, decimals: 1)
@@ -147,11 +159,25 @@ struct BedDetail: View {
             } footer: {
                 Text("Don't follow a crop with one from the same family for 2–3 seasons. That breaks pest and disease cycles, which matters most for nematodes (root-damaging soil worms) in Florida sand.")
             }
+            CareHistorySection(events: bed.careEvents + bed.plantings.flatMap(\.careEvents), waterLogs: bed.waterLogs)
             Section("Notes") { TextEditor(text: $bed.notes).frame(minHeight: 60).accessibilityLabel("Notes") }
             Section { Button("Delete Bed…", role: .destructive, action: onDelete) }
         }
         .detailForm()
         .sheet(isPresented: $adding) { AddPlantingSheet(bed: bed, seeds: seeds) }
+        .sheet(isPresented: $logging) { CareLogSheet(target: .bed(bed)) }
+        #if DEBUG
+        .task {
+            // `-uiCareLog YES` opens the update window; `-uiSeedCare YES` logs a sample pest first (throwaway copy only).
+            let d = UserDefaults.standard
+            if d.bool(forKey: "uiSeedCare"), UISnapshots.requested, bed.careEvents.isEmpty {
+                context.insert(CareEvent(kind: .pest, date: .now.addingTimeInterval(-86400), note: "Clusters under the lower leaves", pestID: "aphid", bed: bed))
+                context.insert(CareEvent(kind: .fed, date: .now.addingTimeInterval(-9 * 86400), note: "Blood meal, 1 cup along the row", bed: bed))
+                try? context.save()
+            }
+            if d.bool(forKey: "uiCareLog") { try? await Task.sleep(for: .milliseconds(400)); logging = true }
+        }
+        #endif
         .confirmDelete("Delete this \(pendingDelete?.crop?.name.lowercased() ?? "planting") record?",
                        message: "Its harvest history goes with it. To keep the history, mark it finished instead.",
                        isPresented: $confirmingDelete) {
