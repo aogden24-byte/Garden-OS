@@ -28,7 +28,7 @@ final class GardenAPI {
         ("complete_action", "Mark a What-to-Do-Next action done by id (watering actions also log the water).", ["id": "string"], ["id"]),
         ("uncomplete_action", "Un-mark an action.", ["id": "string"], ["id"]),
         ("recommendations", "What to plant now (or on a date), ranked, with best bed, moon dates, seed on hand, cautions.", ["date": "string YYYY-MM-DD", "limit": "integer"], []),
-        ("weather", "Past 21 days and 10-day forecast: rain, ET0, highs/lows.", [:], []),
+        ("weather", "Past 21 days and 10-day forecast: rain, ET0, highs/lows, and where they came from. refresh=true fetches again first; ask again a few seconds later to see the new numbers.", ["refresh": "boolean"], []),
         ("water_status", "Per-bed soil-water balance and watering advice.", [:], []),
         ("log_water", "Record irrigation applied to a bed (inches).", ["bed": "string", "inches": "number", "date": "string YYYY-MM-DD"], ["bed", "inches"]),
         ("log_rain", "Record a rain-gauge reading (inches) — overrides the weather service for that day.", ["inches": "number", "date": "string YYYY-MM-DD"], ["inches"]),
@@ -80,7 +80,12 @@ final class GardenAPI {
         case "actions": return actions(includeDone: bool(p, "include_done") ?? false)
         case "complete_action", "uncomplete_action": return try setAction(try str(p, "id"), done: action == "complete_action")
         case "recommendations": return recommendations(date: try date(p, "date") ?? .now, limit: try count(p, "limit", 1...100) ?? 10)
-        case "weather": return weatherJSON()
+        case "weather":
+            if p["refresh"] as? Bool == true {
+                let w = weather
+                Task { await w.refresh(latitude: Home.latitude, longitude: Home.longitude) }
+            }
+            return weatherJSON()
         case "water_status": return fetch(GardenBed.self).map(waterJSON)
         case "log_water": return try logWater(p)
         case "log_rain": return try logRain(p)
@@ -327,7 +332,8 @@ final class GardenAPI {
 
     private func weatherJSON() -> JSON {
         ["past": weather.past.map(dayJSON), "forecast": weather.forecast.map(dayJSON), "rain_last_7_days_in": r(weather.rain(lastDays: 7)),
-         "alerts": weather.alerts, "source": weather.sourceNote]
+         "alerts": weather.alerts, "source": weather.sourceNote, "home_assistant": weather.haSync?.state.label ?? "not set up",
+         "updated": weather.lastUpdated.map { $0.formatted(date: .omitted, time: .shortened) } as Any]
     }
 
     private func waterJSON(_ b: GardenBed) -> JSON {
