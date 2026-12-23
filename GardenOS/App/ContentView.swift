@@ -166,6 +166,14 @@ struct ContentView: View {
             .navigationTitle("Garden OS")
             .navigationSubtitle(app.tab.sections.count > 1 ? "\(app.tab.rawValue) – \(app.section.tabTitle)" : app.tab.rawValue)
             .toolbar {
+                ToolbarItem(placement: .navigation) {
+                    Button { app.startPlanting() } label: {
+                        Label("Plant", systemImage: "leaf.fill").labelStyle(.titleAndIcon)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .help("Plant something: choose a bed or a spot in the yard, pick a crop, and see how to help it grow there (⌘N)")
+                    .disabled(app.pickingSpot)
+                }
                 ToolbarItem(placement: .principal) {
                     Picker("Area", selection: $app.tab) {
                         ForEach(AppTab.allCases) { Text($0.rawValue).tag($0) }
@@ -175,6 +183,8 @@ struct ContentView: View {
                 }
             }
             .sheet(isPresented: $app.showOnboarding) { OnboardingView() }
+            // The planting window hides itself (not finishes) while a spot is being clicked in the 3D Yard.
+            .sheet(isPresented: $app.showPlantSheet, onDismiss: { if !app.pickingSpot { app.finishPlanting() } }) { PlantSheet() }
             .alert("Garden OS couldn't open your saved garden", isPresented: $showStorageProblem) {
                 Button("Quit Garden OS") { NSApplication.shared.terminate(nil) }
                 Button("Look Around Anyway", role: .cancel) {}

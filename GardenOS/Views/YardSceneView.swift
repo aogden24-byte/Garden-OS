@@ -333,11 +333,33 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
         }
     }
 
+    /// A large, flat, thin piece lying at ground level: the ground plane of a solid model rather than scanned ground.
+    nonisolated private static func isGroundSlab(_ part: ScanMesh.Part, groundY: Double) -> Bool {
+        guard part.positions.count >= 3 else { return false }
+        var lo = Float.greatestFiniteMagnitude, hi = -Float.greatestFiniteMagnitude
+        for p in part.positions { lo = min(lo, p.y); hi = max(hi, p.y) }
+        guard hi - lo < 0.35, abs(Double(lo) - groundY) < 0.6 else { return false }
+        var area: Float = 0, flat: Float = 0
+        var t = 0
+        while t + 2 < part.indices.count {
+            let a = part.positions[Int(part.indices[t])], b = part.positions[Int(part.indices[t + 1])], c = part.positions[Int(part.indices[t + 2])]
+            let n = simd_cross(b - a, c - a), l = simd_length(n)
+            area += l
+            if l > 0, abs(n.y) / l > 0.95 { flat += l }
+            t += 3
+        }
+        // `area` is twice the true area, so 40 means 20 m².
+        return area > 40 && flat > 0.9 * area
+    }
+
     /// Turns the scan's triangles and photos into something SceneKit can draw. Runs off the main thread.
     nonisolated private static func build(_ scan: LoadedScan) -> Built {
         let lift = ScanTextures.lift(for: scan.mesh.parts.compactMap(\.image))
         let photo = SCNNode(), shape = SCNNode()
         for part in scan.mesh.parts {
+            // A solid model's ground is a big flat slab at ground level. Leave it out so the satellite photo shows
+            // through; a photo scan's ground is never this flat, so it is unaffected.
+            if isGroundSlab(part, groundY: scan.grid.groundY) { continue }
             let count = part.positions.count
             // Smooth shading: each corner leans the average way of the triangles that meet there.
             var normals = [SIMD3<Float>](repeating: .zero, count: count)

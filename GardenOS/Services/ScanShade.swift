@@ -82,14 +82,27 @@ struct ScanShadeGrid: Sendable {
             }
         }
         columns = cols
-        // The lowest filled block in each square is ground (or the bottom of something standing on it).
-        let lows = cols.filter { $0 != 0 }.map { Double($0.trailingZeroBitCount) }.sorted()
-        if lows.isEmpty {
+        // The lowest filled run in each square is ground (or the bottom of something standing on it). A solid model
+        // draws the ground as a slab a few blocks thick, so ground is the top of that run, not its bottom.
+        let tops = cols.filter { $0 != 0 }.map { Double(Self.groundBlock($0)) }.sorted()
+        if tops.isEmpty {
             groundY = minY; lowestY = minY
         } else {
-            groundY = minY + (lows[lows.count / 2] + 1) * slab
-            lowestY = minY + lows[lows.count / 50] * slab
+            groundY = minY + tops[tops.count / 2] * slab
+            lowestY = minY + (tops[tops.count / 50] - 1) * slab
         }
+    }
+
+    /// The first empty block above a column's lowest filled run, when that run is short (half a meter or less):
+    /// the top of the ground. Anything taller standing there (a wall, a tree) counts from its bottom block instead.
+    private static func groundBlock(_ c: UInt64) -> Int {
+        let bottom = c.trailingZeroBitCount
+        var k = bottom
+        while k < 64, c & (1 << UInt64(k)) != 0 {
+            k += 1
+            if k - bottom > 4 { return bottom + 1 }
+        }
+        return k
     }
 
     private func column(_ x: Double, _ z: Double) -> UInt64 {
@@ -100,14 +113,14 @@ struct ScanShadeGrid: Sendable {
 
     /// Height of the ground at a spot in the scan, or nil where the scan has nothing.
     func ground(_ x: Double, _ z: Double) -> Double? {
-        var lowest = 64
+        var top = 64
         for dz in -1...1 {
             for dx in -1...1 {
                 let c = column(x + Double(dx) * Self.cell, z + Double(dz) * Self.cell)
-                if c != 0 { lowest = Swift.min(lowest, c.trailingZeroBitCount) }
+                if c != 0 { top = Swift.min(top, Self.groundBlock(c)) }
             }
         }
-        return lowest == 64 ? nil : minY + Double(lowest + 1) * slab
+        return top == 64 ? nil : minY + Double(top) * slab
     }
 
     /// Whether the scan has anything at a spot between two heights above typical ground. Walls and fences do;

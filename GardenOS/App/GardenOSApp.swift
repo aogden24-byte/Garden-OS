@@ -83,8 +83,11 @@ struct GardenOSApp: App {
         .defaultSize(width: 1320, height: 860)
         .windowToolbarStyle(.unified)
         .commands {
-            // One garden, one window: no "New Window".
-            CommandGroup(replacing: .newItem) {}
+            // One garden, one window: "New" plants something instead of opening another window.
+            CommandGroup(replacing: .newItem) {
+                Button("Plant…") { app.startPlanting() }
+                    .keyboardShortcut("n", modifiers: .command)
+            }
             CommandGroup(after: .appInfo) {
                 Button("Guided Setup…") { app.openSetup(at: 0) }
             }

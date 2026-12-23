@@ -73,7 +73,16 @@ final class ScanStore {
     init() {
         refresh()
         let saved = UserDefaults.standard.string(forKey: "scan.selected")
-        selectedID = scans.contains { $0.id == saved } ? saved : scans.first?.id
+        // A scan that arrives with an app update opens on its own the first time, as scans/README.md promises.
+        // After that the choice sticks, so switching back to an older scan is remembered.
+        let newestShipped = scans.first { $0.builtIn }?.id
+        if let newestShipped, newestShipped != UserDefaults.standard.string(forKey: "scan.newestShipped") {
+            UserDefaults.standard.set(newestShipped, forKey: "scan.newestShipped")
+            UserDefaults.standard.set(newestShipped, forKey: "scan.selected")
+            selectedID = newestShipped
+        } else {
+            selectedID = scans.contains { $0.id == saved } ? saved : scans.first?.id
+        }
         // `didSet` doesn't run from an initializer.
         load()
     }

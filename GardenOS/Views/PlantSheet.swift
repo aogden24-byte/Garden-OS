@@ -1,0 +1,487 @@
+import SwiftUI
+import SwiftData
+
+extension PlantFit {
+    var symbol: String {
+        switch self { case .good: "checkmark.circle.fill"; case .fair: "exclamationmark.triangle.fill"; case .poor: "xmark.octagon.fill" }
+    }
+    var tint: Color {
+        switch self { case .good: .green; case .fair: .orange; case .poor: .red }
+    }
+}
+
+/// The guided "Plant…" flow: where, what, how it would do there, then write it down.
+struct PlantSheet: View {
+    @Environment(AppState.self) private var app
+    @Environment(WeatherService.self) private var weather
+    @Environment(ScanStore.self) private var scans
+    @Environment(\.modelContext) private var context
+    @Environment(\.openURL) private var openURL
+    @Query(sort: \GardenBed.name) private var beds: [GardenBed]
+    @Query(sort: \SunZone.sortOrder) private var zones: [SunZone]
+    @Query private var obstructions: [Obstruction]
+    @Query private var soils: [SoilProfile]
+    @Query(sort: \SeedPacket.packedForYear) private var seeds: [SeedPacket]
+    @State private var filter = ""
+    /// Sun, soil and zone for the chosen place. Worked out once per place, after the first draw.
+    @State private var facts: PlaceFacts?
+
+    private var frame: LocalFrame { Home.frame }
+    private var casters: [ShadeCaster] { obstructions.map { ShadeCaster($0, frame: frame) } }
+    private var month: Int { Calendar.current.component(.month, from: .now) }
+    /// The direction the house's walls run, so a new bed starts out lined up with the house.
+    private var houseDeg: Double {
+        obstructions.first { $0.kind == .building && $0.name.hasPrefix("House") }?.rotationDeg ?? GardenProfile.current.houseRotationDeg
+    }
+
+    var body: some View {
+        if let draft = app.planting {
+            flow(draft)
+        } else {
+            // The window is on its way out; nothing left to show.
+            Color.clear.frame(width: 1, height: 1)
+        }
+    }
+
+    private func flow(_ draft: PlantDraft) -> some View {
+        VStack(spacing: 0) {
+            header(draft)
+            Divider()
+            Group {
+                switch draft.step {
+                case .place: placeStep(draft)
+                case .crop: cropStep(draft)
+                case .advice: adviceStep(draft)
+                case .record: recordStep(draft)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Divider()
+            footer(draft)
+        }
+        .frame(width: 680, height: 640)
+        .task(id: draft.spot) { await loadFacts(draft) }
+        .onChange(of: draft.cropID) { draft.seedPacketID = nil; draft.seedsUsed = nil }
+        #if DEBUG
+        .task { debugJump(draft) }
+        #endif
+    }
+
+    private func advice(_ draft: PlantDraft) -> PlantAdvice? {
+        guard let facts, let crop = draft.crop else { return nil }
+        return PlantingAdvisor.advice(for: crop, at: facts, date: .now, weather: weather)
+    }
+
+    // MARK: Header and footer
+
+    private func header(_ draft: PlantDraft) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title(draft)).font(.title2.weight(.semibold))
+                Text(subtitle(draft)).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            Text("Step \(draft.step.rawValue + 1) of 4").font(.callout).foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 20).padding(.vertical, 16)
+    }
+
+    private func title(_ draft: PlantDraft) -> String {
+        switch draft.step {
+        case .place: "Where do you want to plant?"
+        case .crop: "What do you want to plant?"
+        case .advice: draft.crop.map { "How \($0.name) would do \(placeWords(withZone: false))" } ?? "How it would do there"
+        case .record: "Write down the planting"
+        }
+    }
+
+    private func subtitle(_ draft: PlantDraft) -> String {
+        switch draft.step {
+        case .place: "Choose one of your beds, or click a spot in the 3D Yard."
+        case .crop: "Planting \(placeWords(withZone: true)). Crops you have seed for come first."
+        case .advice: "Judged on the sun, soil, space and time of year \(placeWords(withZone: true))."
+        case .record: "Garden OS adds it to \(facts?.bed?.name ?? "a new bed") and starts tracking its water and harvests."
+        }
+    }
+
+    /// "in Bed 1 (in “Middle of yard”)" or "at the spot you picked".
+    private func placeWords(withZone: Bool) -> String {
+        guard let facts else { return "there" }
+        var s = facts.bed.map { "in \($0.name)" } ?? "at the spot you picked"
+        if withZone, let z = facts.zone { s += " (in “\(z.name)”)" }
+        return s
+    }
+
+    private func footer(_ draft: PlantDraft) -> some View {
+        HStack(spacing: 12) {
+            Button("Cancel", action: app.finishPlanting).keyboardShortcut(.cancelAction)
+            Spacer()
+            if draft.step != .place {
+                Button("Back") { back(draft) }
+            }
+            switch draft.step {
+            case .place, .crop:
+                EmptyView()
+            case .advice:
+                Button(advice(draft)?.fit == .poor ? "Plant It Anyway" : "Plant It") { draft.step = .record }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(advice(draft) == nil)
+            case .record:
+                Button("Plant") { save(draft) }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(facts == nil || draft.crop == nil)
+            }
+        }
+        .padding(16)
+    }
+
+    private func back(_ draft: PlantDraft) {
+        switch draft.step {
+        case .place: break
+        case .crop: draft.step = .place
+        case .advice: draft.step = .crop
+        case .record: draft.step = .advice
+        }
+    }
+
+    // MARK: Step 1, where
+
+    private func placeStep(_ draft: PlantDraft) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Button(action: app.pickSpotInYard) {
+                    HStack(spacing: 14) {
+                        Image(systemName: "cube.transparent").font(.title).foregroundStyle(Color.accentColor).frame(width: 36).accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Pick a Spot in the 3D Yard").font(.headline)
+                            Text(scans.loaded == nil ? "Add a 3D scan of the yard first (Yard → 3D Yard)."
+                                                     : "This window steps aside. Click a bed, or any patch of ground, and Garden OS judges that exact spot.")
+                                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").foregroundStyle(.secondary).accessibilityHidden(true)
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Theme.shape)
+                }
+                .buttonStyle(.plain)
+                .background(.fill.quaternary, in: Theme.shape)
+                .overlay(Theme.shape.strokeBorder(.separator.opacity(0.35), lineWidth: 0.5))
+                .disabled(scans.loaded == nil)
+                .help("Hide this window and click where you want to plant in the 3D Yard")
+
+                Text("Or choose a bed").font(.headline)
+                if beds.isEmpty {
+                    Text("No beds yet. Pick a spot in the yard, and Garden OS makes a bed there when you plant.")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+                ForEach(beds) { bed in
+                    Button { draft.spot = .bed(bed.persistentModelID); draft.step = .crop } label: { bedRow(bed) }
+                        .buttonStyle(.plain)
+                        .background(.fill.quaternary, in: Theme.shape)
+                        .overlay(Theme.shape.strokeBorder(.separator.opacity(0.35), lineWidth: 0.5))
+                        .help("Plant in \(bed.name)")
+                }
+            }
+            .padding(20)
+        }
+    }
+
+    private func bedRow(_ bed: GardenBed) -> some View {
+        let growing = Array(Set(bed.activePlantings.compactMap { $0.crop?.name })).sorted()
+        let sunText: String
+        if let z = bed.sunZone {
+            sunText = "“\(z.name)”: \(z.sunThisMonth())"
+        } else {
+            let h = SunExposure.monthlyModelHours(bed, month: month, frame: frame, casters: casters)
+            sunText = "\(SunExposure.label(hours: h)), about \(h.oneDecimal) h a day this month (estimated)"
+        }
+        let size = "\(bed.widthFt.formatted()) × \(bed.lengthFt.formatted()) ft"
+        return HStack(spacing: 14) {
+            Image(systemName: "square.dashed.inset.filled").font(.title2).foregroundStyle(.secondary).frame(width: 36).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(bed.name).font(.headline)
+                Text(sunText).font(.callout).foregroundStyle(.secondary)
+                Text(growing.isEmpty ? "Nothing growing · \(size)" : "Growing: \(growing.formatted(.list(type: .and))) · \(size)")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").foregroundStyle(.secondary).accessibilityHidden(true)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Theme.shape)
+    }
+
+    // MARK: Step 2, what
+
+    private func cropStep(_ draft: PlantDraft) -> some View {
+        let terms = filter.trimmingCharacters(in: .whitespaces).lowercased()
+        let matches: (Crop) -> Bool = { terms.isEmpty || $0.name.lowercased().contains(terms) || $0.id.contains(terms) }
+        let inVault = Set(seeds.filter { $0.quantity > 0 }.map(\.cropID))
+        let vaultCrops = CropDatabase.sorted.filter { inVault.contains($0.id) && matches($0) }
+        let others = CropDatabase.sorted.filter { !inVault.contains($0.id) && matches($0) }
+        return VStack(spacing: 0) {
+            FilterField(prompt: "Find a crop", text: $filter).padding(.horizontal, 20).padding(.vertical, 10)
+            List {
+                if !vaultCrops.isEmpty {
+                    Section("In your seed vault") { ForEach(vaultCrops) { cropRow($0, draft) } }
+                }
+                Section(vaultCrops.isEmpty ? "Crops" : "Everything else") { ForEach(others) { cropRow($0, draft) } }
+                if vaultCrops.isEmpty && others.isEmpty {
+                    Text("Nothing matches “\(filter)”.").foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private func cropRow(_ crop: Crop, _ draft: PlantDraft) -> some View {
+        Button { draft.cropID = crop.id; draft.step = .advice } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(crop.name)
+                    Text("\(crop.method.rawValue) · \(crop.season.rawValue.lowercased())").font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                seasonBadge(crop)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("See how \(crop.name.lowercased()) would do \(placeWords(withZone: false))")
+    }
+
+    private func seasonBadge(_ crop: Crop) -> some View {
+        if crop.isPlantable(month: month) { return Badge(text: "In season", color: .green) }
+        if let next = RecommendationEngine.nextPlantingMonth(crop) {
+            return Badge(text: "Opens \(Calendar.current.shortMonthSymbols[next - 1])", color: .orange)
+        }
+        return Badge(text: "Out of season", color: .gray)
+    }
+
+    // MARK: Step 3, how it would do
+
+    private func adviceStep(_ draft: PlantDraft) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    if let facts, let crop = draft.crop, let a = advice(draft) {
+                        verdict(a)
+                        ForEach(a.tips) { tipRow($0) }
+                        if !a.cautions.isEmpty {
+                            Card("Weather in the next two weeks", symbol: "cloud.sun.rain.fill", tint: .orange) { bullets(a.cautions) }
+                        }
+                        storeLine(for: crop)
+                        if a.fit != .good { alternatives(for: crop, at: facts, draft) }
+                    } else {
+                        ProgressView("Working out the sun at this spot…").frame(maxWidth: .infinity).padding(.top, 40)
+                    }
+                    Color.clear.frame(height: 1).id("end")
+                }
+                .padding(20)
+            }
+            #if DEBUG
+            // `-uiPlantScroll YES` photographs the bottom of the advice instead of the top.
+            .task(id: facts == nil) {
+                guard facts != nil, UserDefaults.standard.bool(forKey: "uiPlantScroll") else { return }
+                try? await Task.sleep(for: .milliseconds(600))
+                proxy.scrollTo("end", anchor: .bottom)
+            }
+            #endif
+        }
+    }
+
+    private func verdict(_ a: PlantAdvice) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label {
+                Text(a.headline).font(.headline)
+            } icon: {
+                Image(systemName: a.fit.symbol).foregroundStyle(a.fit.tint).accessibilityHidden(true)
+            }
+            if !a.problems.isEmpty { bullets(a.problems).padding(.leading, 26) }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(a.fit.tint.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
+    private func bullets(_ items: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(items, id: \.self) { item in
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("•").accessibilityHidden(true)
+                    Text(item).fixedSize(horizontal: false, vertical: true)
+                }
+                .font(.callout)
+            }
+        }
+    }
+
+    private func tipRow(_ tip: PlantTip) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: tip.symbol).foregroundStyle(Color.accentColor).frame(width: 20).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(tip.topic).font(.subheadline.weight(.semibold))
+                Text(tip.text).font(.callout).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    @ViewBuilder private func storeLine(for crop: Crop) -> some View {
+        if PlantingAdvisor.gardenCenterCrops.contains(crop.id) {
+            HStack(spacing: 10) {
+                Text("Find \(PlantingAdvisor.shortName(crop).lowercased()) plants:").font(.callout).foregroundStyle(.secondary)
+                ForEach(PlantingAdvisor.storeLinks(for: crop)) { link in
+                    Button(link.name) { openURL(link.url) }.buttonStyle(.link).font(.callout)
+                        .help("Search \(link.name)'s website. Garden OS can't see what's in stock.")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func alternatives(for crop: Crop, at facts: PlaceFacts, _ draft: PlantDraft) -> some View {
+        let alts = PlantingAdvisor.alternatives(at: facts, date: .now, seeds: seeds, insteadOf: crop)
+        let vault = Array(alts.filter { !$0.seeds.isEmpty }.prefix(5))
+        let store = Array(alts.filter { $0.seeds.isEmpty && $0.atGardenCenters }.prefix(5))
+        Divider().padding(.vertical, 4)
+        Text("Better bets for \(facts.name) right now").font(.headline)
+        if vault.isEmpty && store.isEmpty {
+            Text("Nothing else Garden OS knows suits this spot this month.").font(.callout).foregroundStyle(.secondary)
+        }
+        if !vault.isEmpty {
+            Card("From your seed vault", symbol: "archivebox") {
+                ForEach(vault) { altRow($0, draft) }
+            }
+        }
+        if !store.isEmpty {
+            Card("From a garden center (Lowe's, Home Depot, Ace)", symbol: "cart") {
+                Text("Sold as starter plants most years at this time. Garden OS can't see what's on the shelf today.")
+                    .font(.caption).foregroundStyle(.secondary)
+                ForEach(store) { altRow($0, draft) }
+            }
+        }
+    }
+
+    private func altRow(_ alt: PlantAlternative, _ draft: PlantDraft) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(alt.crop.name).font(.subheadline.weight(.semibold))
+                Text(alt.why).font(.caption).foregroundStyle(.secondary)
+                if !alt.seeds.isEmpty {
+                    Text(alt.seeds.map { "\($0.variety.isEmpty ? $0.displayName : $0.variety) (\(String($0.packedForYear)))" }.joined(separator: ", "))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            if alt.atGardenCenters {
+                Menu("Find It") {
+                    ForEach(PlantingAdvisor.storeLinks(for: alt.crop)) { link in Button(link.name) { openURL(link.url) } }
+                }
+                .fixedSize()
+                .help("Search a store's website for \(alt.crop.name.lowercased()) plants")
+            }
+            Button("Plant This Instead") { draft.cropID = alt.crop.id }
+                .help("Switch to \(alt.crop.name.lowercased()) and see how it would do here")
+        }
+        .padding(.vertical, 4)
+    }
+
+    // MARK: Step 4, write it down
+
+    private func recordStep(_ draft: PlantDraft) -> some View {
+        @Bindable var draft = draft
+        return Form {
+            if let crop = draft.crop {
+                Section {
+                    if facts?.bed == nil {
+                        TextField("New bed name", text: $draft.newBedName, prompt: Text("Bed \(beds.count + 1)"))
+                    }
+                    LabeledContent("Crop", value: crop.name)
+                    TextField("Variety", text: $draft.variety, prompt: Text("Optional"))
+                    DatePicker("Date planted", selection: $draft.date, in: ...Date.now, displayedComponents: .date)
+                    HStack {
+                        NumberField("Plants or Row-Feet", count: $draft.quantity, in: 1...10_000)
+                        Stepper("Plants or row-feet", value: $draft.quantity, in: 1...10_000).labelsHidden()
+                    }
+                } header: {
+                    Text(facts?.bed.map { "New planting in \($0.name)" } ?? "New planting at the spot you picked")
+                } footer: {
+                    if facts?.bed == nil {
+                        Text("Garden OS adds a 4 × 8 ft bed at that spot. Rename, resize or move it later on the Beds screen or in the 3D Yard.")
+                    }
+                }
+                let matching = seeds.filter { $0.cropID == crop.id }
+                if !matching.isEmpty {
+                    Section("Seed vault") {
+                        Picker("Take seed from", selection: $draft.seedPacketID) {
+                            Text("Don't deduct").tag(PersistentIdentifier?.none)
+                            ForEach(matching) { s in
+                                Text("\(s.variety.isEmpty ? s.displayName : s.variety) (\(String(s.packedForYear)))").tag(Optional(s.persistentModelID))
+                            }
+                        }
+                        if let s = matching.first(where: { $0.persistentModelID == draft.seedPacketID }) {
+                            NumberField("Amount Used (\(s.unit.label))", optional: $draft.seedsUsed, in: 0...max(s.quantity, 0), prompt: "of \(s.quantity.formatted())")
+                        }
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    // MARK: Work
+
+    private func loadFacts(_ draft: PlantDraft) async {
+        facts = nil
+        guard let spot = draft.spot else { return }
+        // Let the window draw before the sun numbers are worked out.
+        try? await Task.sleep(for: .milliseconds(50))
+        guard !Task.isCancelled else { return }
+        facts = PlantingAdvisor.facts(for: spot, beds: beds, zones: zones, soils: soils, frame: frame, casters: casters)
+    }
+
+    private func save(_ draft: PlantDraft) {
+        guard let crop = draft.crop, let facts else { return }
+        let bed: GardenBed
+        if let b = facts.bed {
+            bed = b
+        } else {
+            // Open ground: make a bed there so the planting has a home (same as "Add Bed" in the 3D Yard).
+            let c = frame.toCoord(facts.point)
+            let name = draft.newBedName.trimmingCharacters(in: .whitespaces)
+            let b = GardenBed(name: name.isEmpty ? "Bed \(beds.count + 1)" : name, latitude: c.latitude, longitude: c.longitude)
+            b.soil = soils.first
+            b.rotationDeg = houseDeg.truncatingRemainder(dividingBy: 180)
+            context.insert(b)
+            ZonePlacement.assign(b, zones: zones, frame: frame)
+            bed = b
+        }
+        let packet = seeds.first { $0.persistentModelID == draft.seedPacketID }
+        let p = Planting(cropID: crop.id, variety: draft.variety.isEmpty ? (packet?.variety ?? "") : draft.variety,
+                         datePlanted: draft.date, quantity: draft.quantity, bed: bed)
+        context.insert(p)
+        if let s = packet, let used = draft.seedsUsed, used > 0 { s.quantity = max(0, s.quantity - used) }
+        try? context.save()
+        app.finishPlanting()
+        app.open(.bed(bed.persistentModelID))
+    }
+
+    #if DEBUG
+    /// `-uiPlant advice -uiPlantCrop kale`: jump to a step using the first bed, for screen captures.
+    /// `-uiPlantSpot "12,-6"` uses a spot on the ground instead (meters east, north of the house).
+    private func debugJump(_ draft: PlantDraft) {
+        guard let s = draft.debugStep else { return }
+        draft.debugStep = nil
+        if s != "place", draft.spot == nil {
+            let parts = UserDefaults.standard.string(forKey: "uiPlantSpot")?.split(separator: ",").compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }
+            if let p = parts, p.count == 2 { draft.spot = .ground(SIMD2(p[0], p[1])) }
+            else if let b = beds.first { draft.spot = .bed(b.persistentModelID) }
+        }
+        if s == "advice" || s == "record", draft.cropID == nil {
+            draft.cropID = UserDefaults.standard.string(forKey: "uiPlantCrop") ?? "tomato"
+        }
+        draft.step = switch s { case "crop": .crop; case "advice": .advice; case "record": .record; default: .place }
+    }
+    #endif
+}

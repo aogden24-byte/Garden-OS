@@ -41,6 +41,15 @@ enum UISnapshots {
             app.showOnboarding = false
             try? await Task.sleep(for: .seconds(1))
         }
+        // `-uiPlant advice -uiPlantCrop kale` opens the planting window at a step (place, crop, advice, record) for the first bed.
+        if let step = UserDefaults.standard.string(forKey: "uiPlant") {
+            app.startPlanting()
+            app.planting?.debugStep = step
+            try? await Task.sleep(for: .seconds(step == "place" || step == "crop" ? 2 : 5))
+            capture(mainWindow?.attachedSheet, "00 Plant - \(step)")
+            app.finishPlanting()
+            try? await Task.sleep(for: .seconds(1))
+        }
         mainWindow?.setContentSize(NSSize(width: 1320, height: 860))
         var n = 1
         // `-uiOnly "3D Yard"` captures a single screen.

@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftData
 
 /// App-wide UI state: lets any screen open guided setup at a given step.
 @Observable
@@ -64,6 +65,76 @@ final class AppState {
         onboardingStep = step
         showOnboarding = true
     }
+
+    // MARK: Planting
+
+    /// The guided "Plant…" flow, while it's open or waiting for a spot to be clicked in the 3D Yard.
+    var planting: PlantDraft?
+    /// Whether the planting window is showing. It steps aside while a spot is picked in the yard.
+    var showPlantSheet = false
+    /// True while the 3D Yard is waiting for a click that says where to plant.
+    var pickingSpot = false
+
+    /// Opens the planting flow, optionally already pointed at a bed.
+    func startPlanting(in bed: PersistentIdentifier? = nil) {
+        let draft = planting ?? PlantDraft()
+        if let bed { draft.spot = .bed(bed); draft.step = .crop }
+        planting = draft
+        pickingSpot = false
+        showPlantSheet = true
+    }
+
+    /// Hides the planting window and sends the 3D Yard into pick mode. The yard answers with `pickedSpot`.
+    func pickSpotInYard() {
+        pickingSpot = true
+        showPlantSheet = false
+        section = .yard3D
+    }
+
+    func pickedSpot(_ spot: PlantSpot) {
+        let draft = planting ?? PlantDraft()
+        draft.spot = spot
+        draft.step = .crop
+        planting = draft
+        pickingSpot = false
+        showPlantSheet = true
+    }
+
+    /// Cancel in the yard: back to the planting window where it was.
+    func cancelPickingSpot() {
+        pickingSpot = false
+        showPlantSheet = planting != nil
+    }
+
+    func finishPlanting() {
+        showPlantSheet = false
+        pickingSpot = false
+        planting = nil
+    }
+}
+
+/// What's been chosen so far in the guided "Plant…" flow. It lives on `AppState` so it survives the window
+/// stepping aside while a spot is clicked in the 3D Yard.
+@Observable
+@MainActor
+final class PlantDraft {
+    enum Step: Int { case place, crop, advice, record }
+    var step = Step.place
+    var spot: PlantSpot?
+    var cropID: String?
+    var variety = ""
+    var date = Date.now
+    var quantity = 1
+    var seedPacketID: PersistentIdentifier?
+    var seedsUsed: Double?
+    /// Name for the bed Garden OS makes when the spot is open ground.
+    var newBedName = ""
+    #if DEBUG
+    /// `-uiPlant advice`: the step to jump to once the window has beds to work with.
+    var debugStep: String?
+    #endif
+
+    var crop: Crop? { cropID.flatMap(CropDatabase.crop) }
 }
 
 enum OnboardingStep: Int, CaseIterable {

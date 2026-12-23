@@ -19,6 +19,7 @@ struct Yard3DView: View {
     /// Lets the Today panel jump to other screens.
     @Binding var appSection: AppSection?
     @Environment(ScanStore.self) private var scans
+    @Environment(AppState.self) private var app
     @Environment(\.modelContext) private var context
     @Environment(\.undoManager) private var undo
     @Query(sort: \GardenBed.name) private var beds: [GardenBed]
@@ -103,7 +104,7 @@ struct Yard3DView: View {
                                      selected: z.persistentModelID == selectedZone)
             }
         }
-        c.arranging = !placingBed
+        c.arranging = !placingBed && !app.pickingSpot
         c.houseDeg = houseDeg
         if showTraced {
             c.obstacles = obstructions.map {
@@ -126,7 +127,7 @@ struct Yard3DView: View {
                 ToolbarItemGroup {
                     Toggle(isOn: $placingBed) { Label("Add Bed", systemImage: "square.dashed") }
                         .help("Add a bed: turn this on, then click the ground where the bed goes")
-                        .disabled(scans.loaded == nil || aligning)
+                        .disabled(scans.loaded == nil || aligning || app.pickingSpot)
                     Button { moveCamera(.wholeYard) } label: { Label("Whole Yard", systemImage: "view.3d") }
                         .help("Show the whole yard, looking north")
                         .disabled(scans.loaded == nil)
@@ -178,6 +179,7 @@ struct Yard3DView: View {
                 if d.bool(forKey: "uiYardTop") { moveCamera(.straightDown) }
                 if d.bool(forKey: "uiYardAlign") { aligning = true }
                 if d.bool(forKey: "uiYardPlace") { placingBed = true }
+                if d.bool(forKey: "uiYardPick") { app.pickingSpot = true }
             }
             #endif
     }
@@ -224,22 +226,16 @@ struct Yard3DView: View {
                 .overlay(alignment: .top) { hint }
                 .overlay(alignment: .bottom) { if aligning { alignPanel.padding(16).transition(.move(edge: .bottom).combined(with: .opacity)) } }
                 .animation(.easeOut(duration: 0.15), value: placingBed)
+                .animation(.easeOut(duration: 0.15), value: app.pickingSpot)
                 .animation(.easeOut(duration: 0.2), value: aligning)
         }
     }
 
     @ViewBuilder private var hint: some View {
-        if placingBed {
-            HStack(spacing: 10) {
-                Label("Click the ground to place a bed", systemImage: "hand.tap")
-                Button("Cancel") { placingBed = false }.controlSize(.small).keyboardShortcut(.cancelAction)
-            }
-            .font(.callout.weight(.medium))
-            .padding(.horizontal, 14).padding(.vertical, 8)
-            .background(.regularMaterial, in: Capsule())
-            .shadow(color: .black.opacity(0.2), radius: 8, y: 2)
-            .padding(12)
-            .transition(.move(edge: .top).combined(with: .opacity))
+        if app.pickingSpot {
+            hintCapsule("Click a bed, or the ground where you want to plant", cancel: app.cancelPickingSpot)
+        } else if placingBed {
+            hintCapsule("Click the ground to place a bed") { placingBed = false }
         } else if !scans.alignment.linedUp && !aligning {
             HStack(spacing: 10) {
                 Label {
@@ -506,8 +502,23 @@ struct Yard3DView: View {
 
     // MARK: Actions
 
+    /// The instruction shown at the top while the yard waits for a click.
+    private func hintCapsule(_ text: String, cancel: @escaping () -> Void) -> some View {
+        HStack(spacing: 10) {
+            Label(text, systemImage: "hand.tap")
+            Button("Cancel", action: cancel).controlSize(.small).keyboardShortcut(.cancelAction)
+        }
+        .font(.callout.weight(.medium))
+        .padding(.horizontal, 14).padding(.vertical, 8)
+        .background(.regularMaterial, in: Capsule())
+        .shadow(color: .black.opacity(0.2), radius: 8, y: 2)
+        .padding(12)
+        .transition(.move(edge: .top).combined(with: .opacity))
+    }
+
     private func clicked(_ hit: YardHit) {
         guard !aligning else { return }
+        if app.pickingSpot { pickSpot(hit); return }
         switch hit {
         case .bed(let i):
             guard !placingBed, beds.indices.contains(i) else { return }
@@ -525,6 +536,24 @@ struct Yard3DView: View {
             addBed(at: p)
         case .nothing:
             if !placingBed { selectedBed = nil; selectedZone = nil }
+        }
+    }
+
+    /// The "Plant…" window asked where: a bed is that bed, and anywhere else is a spot on the ground.
+    private func pickSpot(_ hit: YardHit) {
+        switch hit {
+        case .bed(let i):
+            guard beds.indices.contains(i) else { return }
+            app.pickedSpot(.bed(beds[i].persistentModelID))
+        case .zone(_, let p), .ground(let p):
+            // A click inside a bed's outline that missed its box still means that bed.
+            if let bed = beds.first(where: { ZonePlacement.rect($0, frame: frame).contains(p) }) {
+                app.pickedSpot(.bed(bed.persistentModelID))
+            } else {
+                app.pickedSpot(.ground(p))
+            }
+        case .nothing:
+            break
         }
     }
 
