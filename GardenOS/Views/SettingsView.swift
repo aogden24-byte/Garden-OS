@@ -22,7 +22,7 @@ struct SettingsView: View {
                 .help("Go back to \(Home.defaultAddress)")
             }
             Section("Where the Numbers Come From") {
-                LabeledContent("Weather and rain", value: "Open-Meteo, a free weather service, for this exact spot")
+                LabeledContent("Weather and rain", value: weather.sourceNote)
                 LabeledContent("Planting dates", value: "University of Florida's Central Florida guide and the Old Farmer's Almanac")
                 LabeledContent("Sun and shade", value: "The sun's path over this spot, plus the trees and buildings you traced")
             }

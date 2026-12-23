@@ -26,6 +26,7 @@ struct Yard3DView: View {
     @Query(sort: \SunZone.sortOrder) private var zones: [SunZone]
     @Query private var obstructions: [Obstruction]
     @Query private var soils: [SoilProfile]
+    @Query(sort: \YardPlant.name) private var plants: [YardPlant]
 
     @AppStorage("yard3D.look") private var look = YardLook.photo
     @AppStorage("yard3D.showSun") private var showSun = true
@@ -37,6 +38,12 @@ struct Yard3DView: View {
     @State private var period: SunExposure.Period = .coolSeason
     @State private var selectedBed: PersistentIdentifier?
     @State private var selectedZone: PersistentIdentifier?
+    @State private var selectedPlant: PersistentIdentifier?
+    /// Drawing a loop around something that is already growing in the yard.
+    @State private var marking = false
+    /// A loop or a drop waiting to be named.
+    @State private var identifying: PlantArea?
+    @State private var confirmingPlantDelete = false
     @State private var live = YardLiveDrag()
     /// What the last drop did, in a sentence. Fades after a few seconds.
     @State private var notice: String?
@@ -59,9 +66,12 @@ struct Yard3DView: View {
 
     private static let scanType = UTType(filenameExtension: "glb") ?? .data
     private var frame: LocalFrame { Home.frame }
-    private var casters: [ShadeCaster] { obstructions.map { ShadeCaster($0, frame: frame) } }
+    private var casters: [ShadeCaster] { ShadeCaster.all(obstructions, plants, frame: frame) }
     private var bed: GardenBed? { beds.first { $0.persistentModelID == selectedBed } }
     private var zone: SunZone? { zones.first { $0.persistentModelID == selectedZone } }
+    private var plant: YardPlant? { plants.first { $0.persistentModelID == selectedPlant } }
+    /// The plants drawn in the yard, in the order the 3D view numbers them.
+    private var shownPlants: [YardPlant] { plants.filter(\.isActive) }
     /// The zones drawn in the yard, in the order the 3D view numbers them.
     private var shownZones: [SunZone] { showZones ? zones.filter { $0.footprint != nil } : [] }
     /// The direction the house's walls run. Beds being turned click into line with it.
@@ -104,7 +114,13 @@ struct Yard3DView: View {
                                      selected: z.persistentModelID == selectedZone)
             }
         }
-        c.arranging = !placingBed && !app.pickingSpot
+        c.plants = shownPlants.map {
+            YardPlantShape(name: $0.name, position: frame.toXY($0.coordinate), heightM: $0.heightFt * 0.3048, spreadM: $0.spreadFt * 0.3048,
+                           lengthM: $0.lengthFt * 0.3048, rotationDeg: $0.rotationDeg, kind: $0.kind, isRun: $0.isRun,
+                           selected: $0.persistentModelID == selectedPlant)
+        }
+        c.arranging = !placingBed && !app.pickingSpot && !marking
+        c.marking = marking
         c.houseDeg = houseDeg
         if showTraced {
             c.obstacles = obstructions.map {
@@ -127,7 +143,10 @@ struct Yard3DView: View {
                 ToolbarItemGroup {
                     Toggle(isOn: $placingBed) { Label("Add Bed", systemImage: "square.dashed") }
                         .help("Add a bed: turn this on, then click the ground where the bed goes")
-                        .disabled(scans.loaded == nil || aligning || app.pickingSpot)
+                        .disabled(scans.loaded == nil || aligning || app.pickingSpot || marking)
+                    Toggle(isOn: $marking) { Label("Mark a Plant", systemImage: "lasso") }
+                        .help("Mark something already growing here: turn this on, then drag a loop around it on the ground")
+                        .disabled(scans.loaded == nil || aligning || app.pickingSpot || placingBed)
                     Button { moveCamera(.wholeYard) } label: { Label("Reset View", systemImage: "arrow.counterclockwise") }
                         .help("Go back to the starting view: the whole yard from the south, looking north")
                         .disabled(scans.loaded == nil)
@@ -158,11 +177,21 @@ struct Yard3DView: View {
                 Text(importProblem ?? "")
             }
             .confirmDelete("Delete \(bed?.name ?? "this bed")?", message: deleteMessage, isPresented: $confirmingDelete, action: deleteBed)
+            .confirmDelete("Delete \(plant?.name ?? "this plant")?", message: "It comes off the map and stops casting shade. This can't be undone.",
+                           isPresented: $confirmingPlantDelete, action: deletePlant)
+            .sheet(item: $identifying) { area in
+                IdentifyPlantSheet(area: area) { p in
+                    selectedBed = nil; selectedZone = nil
+                    selectedPlant = p.persistentModelID
+                    inspectorShown = true
+                    notice = "\(p.name) is on the map and counts toward shade now."
+                }
+            }
             .confirmDelete("Remove this scan?", message: "The scan file is removed from Garden OS. The copy you added it from isn't touched.",
                            isPresented: $confirmingRemoveScan) {
                 if let s = scans.selected { scans.remove(s) }
             }
-            .onChange(of: scans.selectedID) { aligning = false; placingBed = false }
+            .onChange(of: scans.selectedID) { aligning = false; placingBed = false; marking = false }
             .task(id: notice) {
                 guard notice != nil else { return }
                 try? await Task.sleep(for: .seconds(8))
@@ -180,6 +209,21 @@ struct Yard3DView: View {
                 if d.bool(forKey: "uiYardAlign") { aligning = true }
                 if d.bool(forKey: "uiYardPlace") { placingBed = true }
                 if d.bool(forKey: "uiYardPick") { app.pickingSpot = true }
+                if d.bool(forKey: "uiYardMark") { marking = true }
+                // `-uiYardSeedPlant YES` puts a sample tree and hedge in the garden for screen captures; `-uiYardPlant 0` selects one.
+                // Only ever on the throwaway copy that `-uiSnapshots` works on, never on the real garden.
+                if d.bool(forKey: "uiYardSeedPlant"), UISnapshots.requested, plants.isEmpty {
+                    let t = frame.toCoord(SIMD2(14, -12)), h = frame.toCoord(SIMD2(9, 3))
+                    context.insert(YardPlant(name: "Tangelo", catalogID: "tangelo", kind: .tree, latitude: t.latitude, longitude: t.longitude, heightFt: 12, spreadFt: 10, variety: "Minneola"))
+                    context.insert(YardPlant(name: "Podocarpus", catalogID: "podocarpus", kind: .hedge, latitude: h.latitude, longitude: h.longitude, heightFt: 6, spreadFt: 3,
+                                             lengthFt: 20, rotationDeg: houseDeg.truncatingRemainder(dividingBy: 180)))
+                    try? context.save()
+                }
+                if d.object(forKey: "uiYardPlant") != nil {
+                    try? await Task.sleep(for: .seconds(1))
+                    let i = d.integer(forKey: "uiYardPlant")
+                    if shownPlants.indices.contains(i) { clicked(.plant(i)) }
+                }
             }
             #endif
     }
@@ -209,7 +253,7 @@ struct Yard3DView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .ready:
             YardSceneView(config: config, scan: scans.loaded, onHit: clicked, onDrag: { [live] in live.move = $0 }, onMoved: moved,
-                          onHeading: { [heading] in heading.degrees = $0 }, onPreparing: { preparing = $0 })
+                          onHeading: { [heading] in heading.degrees = $0 }, onPreparing: { preparing = $0 }, onMarked: marked, onDrop: dropped)
                 .onDeleteCommand { if selectedBed != nil { confirmingDelete = true } }
                 .overlay { if preparing { ProgressView("Building the 3D view…").padding(18).floatingPanel() } }
                 .overlay(alignment: .topLeading) { if !aligning { controls.padding(12) } }
@@ -225,8 +269,12 @@ struct Yard3DView: View {
                 }
                 .overlay(alignment: .top) { hint }
                 .overlay(alignment: .bottom) { if aligning { alignPanel.padding(16).transition(.move(edge: .bottom).combined(with: .opacity)) } }
+                .overlay(alignment: .bottomTrailing) {
+                    if !aligning && !marking && !app.pickingSpot { palette.padding(12).transition(.move(edge: .bottom).combined(with: .opacity)) }
+                }
                 .animation(.easeOut(duration: 0.15), value: placingBed)
                 .animation(.easeOut(duration: 0.15), value: app.pickingSpot)
+                .animation(.easeOut(duration: 0.15), value: marking)
                 .animation(.easeOut(duration: 0.2), value: aligning)
         }
     }
@@ -234,6 +282,8 @@ struct Yard3DView: View {
     @ViewBuilder private var hint: some View {
         if app.pickingSpot {
             hintCapsule("Click a bed, or the ground where you want to plant", cancel: app.cancelPickingSpot)
+        } else if marking {
+            hintCapsule("Drag a loop around the plant or hedge on the ground, then let go") { marking = false }
         } else if placingBed {
             hintCapsule("Click the ground to place a bed") { placingBed = false }
         } else if !scans.alignment.linedUp && !aligning {
@@ -399,6 +449,9 @@ struct Yard3DView: View {
         if let bed {
             BedInspector(bed: bed, soils: soils, frame: frame, casters: casters, onDone: { selectedBed = nil }) { confirmingDelete = true }
                 .id(bed.persistentModelID)
+        } else if let plant {
+            PlantInspector(plant: plant, frame: frame, casters: casters, onDone: { selectedPlant = nil }) { confirmingPlantDelete = true }
+                .id(plant.persistentModelID)
         } else if let zone {
             ZoneYardInspector(zone: zone, onDone: { selectedZone = nil }, onChange: { refit(zone) }, openZones: { appSection = .zones })
                 .id(zone.persistentModelID)
@@ -411,6 +464,28 @@ struct Yard3DView: View {
         @Bindable var scans = scans
         return Form {
             YardTodaySections(selection: $appSection)
+            Section {
+                if shownPlants.isEmpty {
+                    Text("Nothing on record yet. Turn on Mark a Plant in the toolbar and drag a loop around a tree or hedge, or drag one in from the strip at the bottom.")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(shownPlants) { p in
+                    Button { clicked(.plant(shownPlants.firstIndex { $0.persistentModelID == p.persistentModelID } ?? 0)) } label: {
+                        HStack {
+                            Image(systemName: p.kind.symbol).foregroundStyle(.green).frame(width: 16).accessibilityHidden(true)
+                            Text(p.displayName)
+                            Spacer()
+                            Text(p.plantedAt == nil ? "Already here" : p.ageText).foregroundStyle(.secondary).font(.callout)
+                            Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(.tertiary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("Show \(p.name) up close")
+                }
+            } header: {
+                Text("Plants in the yard")
+            }
             Section("Beds by sun") {
                 Picker("Sun for", selection: $period) {
                     ForEach(SunExposure.Period.allCases) { Text($0.rawValue).tag($0) }
@@ -502,6 +577,29 @@ struct Yard3DView: View {
 
     // MARK: Actions
 
+    /// Things to drag onto the yard.
+    private var palette: some View {
+        HStack(spacing: 12) {
+            Text("Drag onto the yard:").font(.callout).foregroundStyle(.secondary)
+            paletteChip("Bed", "square.dashed", item: "bed", help: "Drop a new 4 × 8 ft bed where it goes")
+            paletteChip("Tree or Shrub", "tree.fill", item: "plant", help: "Drop a plant where it goes, then say what it is")
+            paletteChip("Solar Panels", "rectangle.grid.3x2.fill", item: "panel", help: "Drop a panel array where it stands. It casts shade like a fence")
+        }
+        .padding(.horizontal, 14).padding(.vertical, 8)
+        .background(.regularMaterial, in: Capsule())
+        .shadow(color: .black.opacity(0.2), radius: 8, y: 2)
+    }
+
+    private func paletteChip(_ title: String, _ symbol: String, item: String, help: String) -> some View {
+        Label(title, systemImage: symbol)
+            .font(.callout.weight(.medium))
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .background(.fill.tertiary, in: Capsule())
+            .contentShape(Capsule())
+            .onDrag { NSItemProvider(object: (YardSCNView.palettePrefix + item) as NSString) }
+            .help(help)
+    }
+
     /// The instruction shown at the top while the yard waits for a click.
     private func hintCapsule(_ text: String, cancel: @escaping () -> Void) -> some View {
         HStack(spacing: 10) {
@@ -517,26 +615,68 @@ struct Yard3DView: View {
     }
 
     private func clicked(_ hit: YardHit) {
-        guard !aligning else { return }
+        guard !aligning, !marking else { return }
         if app.pickingSpot { pickSpot(hit); return }
         switch hit {
         case .bed(let i):
             guard !placingBed, beds.indices.contains(i) else { return }
-            selectedZone = nil
-            selectedBed = beds[i].persistentModelID
+            let bed = beds[i]
+            selectedZone = nil; selectedPlant = nil
+            selectedBed = bed.persistentModelID
             inspectorShown = true
+            moveCamera(.focus(frame.toXY(bed.coordinate), max(bed.widthFt, bed.lengthFt) * 0.3048))
+        case .plant(let i):
+            guard !placingBed, shownPlants.indices.contains(i) else { return }
+            let p = shownPlants[i]
+            selectedBed = nil; selectedZone = nil
+            selectedPlant = p.persistentModelID
+            inspectorShown = true
+            moveCamera(.focus(frame.toXY(p.coordinate), max(p.spreadFt, p.lengthFt, p.heightFt) * 0.3048))
         case .zone(let i, let p):
             if placingBed { addBed(at: p); return }
             guard shownZones.indices.contains(i) else { return }
-            selectedBed = nil
+            selectedBed = nil; selectedPlant = nil
             selectedZone = shownZones[i].persistentModelID
             inspectorShown = true
         case .ground(let p):
-            guard placingBed else { selectedBed = nil; selectedZone = nil; return }
+            guard placingBed else { selectedBed = nil; selectedZone = nil; selectedPlant = nil; return }
             addBed(at: p)
         case .nothing:
-            if !placingBed { selectedBed = nil; selectedZone = nil }
+            if !placingBed { selectedBed = nil; selectedZone = nil; selectedPlant = nil }
         }
+    }
+
+    /// A loop was drawn around something in the yard: ask what it is.
+    private func marked(_ pts: [SIMD2<Double>]) {
+        marking = false
+        identifying = PlantArea.fitting(pts)
+    }
+
+    /// Something from the palette landed on the ground.
+    private func dropped(_ item: String, at p: SIMD2<Double>) {
+        switch item {
+        case "bed": addBed(at: p)
+        case "plant": identifying = PlantArea(center: p, lengthFt: 5, spreadFt: 5, rotationDeg: houseDeg.truncatingRemainder(dividingBy: 180), fromLoop: false)
+        case "panel": addPanels(at: p)
+        default: break
+        }
+    }
+
+    /// A ground-mounted panel array, the size of the one in the side yard, lined up with the house.
+    private func addPanels(at p: SIMD2<Double>) {
+        let c = frame.toCoord(p)
+        let o = Obstruction(name: "Solar panels", kind: .solarPanel, latitude: c.latitude, longitude: c.longitude, heightFt: 7,
+                            radiusFt: 4, widthFt: 7.5, lengthFt: 50, rotationDeg: houseDeg.truncatingRemainder(dividingBy: 180))
+        context.insert(o)
+        try? context.save()
+        notice = "Solar panels added. Resize or turn them on the Sun Map; plants near them should stay under the low edge."
+    }
+
+    private func deletePlant() {
+        guard let plant else { return }
+        context.delete(plant)
+        try? context.save()
+        selectedPlant = nil
     }
 
     /// The "Plant…" window asked where: a bed is that bed, and anywhere else is a spot on the ground.
@@ -552,7 +692,7 @@ struct Yard3DView: View {
             } else {
                 app.pickedSpot(.ground(p))
             }
-        case .nothing:
+        case .plant, .nothing:
             break
         }
     }

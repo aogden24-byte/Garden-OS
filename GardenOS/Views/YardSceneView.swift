@@ -8,10 +8,14 @@ enum YardLook: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
-enum YardCamera: Equatable { case wholeYard, straightDown }
+enum YardCamera: Equatable {
+    case wholeYard, straightDown
+    /// Fly in close to one thing: its spot (meters east, north) and roughly how big it is (meters).
+    case focus(SIMD2<Double>, Double)
+}
 
 /// What a click in the 3D yard landed on. A zone also says where on the ground the click was.
-enum YardHit { case bed(Int), zone(Int, SIMD2<Double>), ground(SIMD2<Double>), nothing }
+enum YardHit { case bed(Int), plant(Int), zone(Int, SIMD2<Double>), ground(SIMD2<Double>), nothing }
 
 /// Something in the 3D yard that can be dragged to a new spot.
 enum YardItem: Equatable { case bed(Int), zone(Int) }
@@ -57,6 +61,18 @@ struct YardObstacleShape: Equatable {
     var rotationDeg: Double
 }
 
+/// A tree, shrub or hedge on record, as the 3D view draws it.
+struct YardPlantShape: Equatable {
+    var name: String
+    var position: SIMD2<Double>
+    var heightM: Double
+    var spreadM: Double, lengthM: Double
+    var rotationDeg: Double
+    var kind: PlantKind
+    var isRun: Bool
+    var selected: Bool
+}
+
 /// Everything the 3D view shows. SwiftUI hands over a new one whenever something changes.
 struct YardSceneConfig: Equatable {
     var scanID: String?
@@ -69,6 +85,9 @@ struct YardSceneConfig: Equatable {
     var beds: [YardBedShape] = []
     var zones: [YardZoneShape] = []
     var obstacles: [YardObstacleShape] = []
+    var plants: [YardPlantShape] = []
+    /// True while a loop is being drawn around a plant that is already in the yard.
+    var marking = false
     /// Whether beds and zones can be dragged right now (not while a new bed is being placed).
     var arranging = true
     /// The direction the house's walls run, in degrees clockwise from north. Beds being turned click into line with it.
@@ -88,6 +107,10 @@ struct YardSceneView: NSViewRepresentable {
     var onMoved: (YardMove) -> Void
     var onHeading: (Double) -> Void
     var onPreparing: (Bool) -> Void
+    /// Called with the loop drawn around something in the yard while marking, as points on the ground.
+    var onMarked: ([SIMD2<Double>]) -> Void = { _ in }
+    /// Called when something from the palette is dropped on the ground: what it was, and where.
+    var onDrop: (String, SIMD2<Double>) -> Void = { _, _ in }
 
     func makeCoordinator() -> YardSceneController { YardSceneController() }
     func makeNSView(context: Context) -> SCNView { context.coordinator.view }
@@ -99,6 +122,8 @@ struct YardSceneView: NSViewRepresentable {
         c.onMoved = onMoved
         c.onHeading = onHeading
         c.onPreparing = onPreparing
+        c.onMarked = onMarked
+        c.onDrop = onDrop
         c.apply(config, scan: scan)
     }
 }
@@ -111,7 +136,8 @@ final class YardSCNView: SCNView {
     override var acceptsFirstResponder: Bool { true }
 
     override func mouseDown(with event: NSEvent) {
-        if yard?.press(at: convert(event.locationInWindow, from: nil)) == true {
+        let p = convert(event.locationInWindow, from: nil)
+        if yard?.beginMark(at: p) == true || yard?.press(at: p) == true {
             window?.makeFirstResponder(self)
         } else {
             super.mouseDown(with: event)
@@ -119,11 +145,33 @@ final class YardSCNView: SCNView {
     }
 
     override func mouseDragged(with event: NSEvent) {
-        if yard?.isDragging == true { yard?.drag(to: convert(event.locationInWindow, from: nil)) } else { super.mouseDragged(with: event) }
+        let p = convert(event.locationInWindow, from: nil)
+        if yard?.isMarking == true { yard?.extendMark(to: p) }
+        else if yard?.isDragging == true { yard?.drag(to: p) }
+        else { super.mouseDragged(with: event) }
     }
 
     override func mouseUp(with event: NSEvent) {
-        if yard?.isDragging == true { yard?.release() } else { super.mouseUp(with: event) }
+        if yard?.isMarking == true { yard?.endMark() }
+        else if yard?.isDragging == true { yard?.release() }
+        else { super.mouseUp(with: event) }
+    }
+
+    // MARK: Drops from the palette
+
+    static let palettePrefix = "gardenos-palette:"
+
+    private static func paletteItem(_ sender: NSDraggingInfo) -> String? {
+        guard let s = sender.draggingPasteboard.string(forType: .string), s.hasPrefix(palettePrefix) else { return nil }
+        return String(s.dropFirst(palettePrefix.count))
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { Self.paletteItem(sender) == nil ? [] : .copy }
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation { Self.paletteItem(sender) == nil ? [] : .copy }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        guard let item = Self.paletteItem(sender) else { return false }
+        return yard?.drop(item, at: convert(sender.draggingLocation, from: nil)) == true
     }
 
     override func mouseMoved(with event: NSEvent) {
@@ -155,6 +203,8 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
     var onMoved: ((YardMove) -> Void)?
     var onHeading: ((Double) -> Void)?
     var onPreparing: ((Bool) -> Void)?
+    var onMarked: (([SIMD2<Double>]) -> Void)?
+    var onDrop: ((String, SIMD2<Double>) -> Void)?
 
     private let scene = SCNScene()
     /// Turned and slid so the scan matches the map.
@@ -163,6 +213,9 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
     private let bedsNode = SCNNode()
     private let zonesNode = SCNNode()
     private let obstaclesNode = SCNNode()
+    private let plantsNode = SCNNode()
+    /// The loop being drawn around a plant while marking.
+    private let markNode = SCNNode()
     private let sunPathNode = SCNNode()
     private let sunBall = SCNNode()
     private let sunNode = SCNNode()
@@ -177,7 +230,11 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
     /// One node per bed and per zone, in the order the config lists them. Sliding one moves everything drawn for it.
     private var bedHolders: [SCNNode] = []
     private var zoneHolders: [SCNNode] = []
+    private var plantHolders: [SCNNode] = []
     private var drag: Drag?
+    /// Points of the loop being drawn while marking, on the ground (meters east, north).
+    private var mark: [SIMD2<Double>]?
+    private var markHeight = 0.0
     nonisolated(unsafe) private var lastHeading = Double.nan
 
     /// Middle of the scan on the map, and how far its corners reach. Sets how the camera frames the yard.
@@ -205,6 +262,7 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
         view.defaultCameraController.minimumVerticalAngle = 4
         view.defaultCameraController.maximumVerticalAngle = 89
         view.setAccessibilityLabel("3D view of the yard")
+        view.registerForDraggedTypes([.string])
 
         let click = NSClickGestureRecognizer(target: self, action: #selector(clicked(_:)))
         click.delaysPrimaryMouseButtonEvents = false
@@ -238,7 +296,7 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
         groundNode.eulerAngles.x = -.pi / 2
         groundNode.name = "ground"
 
-        for n in [groundNode, scanHolder, zonesNode, bedsNode, obstaclesNode, sunPathNode, sunBall, sunNode, ambientNode] { scene.rootNode.addChildNode(n) }
+        for n in [groundNode, scanHolder, zonesNode, bedsNode, obstaclesNode, plantsNode, markNode, sunPathNode, sunBall, sunNode, ambientNode] { scene.rootNode.addChildNode(n) }
         updateSun()
         moveCamera(.wholeYard, animated: false)
     }
@@ -266,6 +324,8 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
         if new.zones != old.zones || new.alignment != old.alignment || new.arranging != old.arranging { rebuildZones() }
         if !new.arranging || new.aligning, drag != nil { drag = nil; onDrag?(nil) }
         if new.obstacles != old.obstacles { rebuildObstacles() }
+        if new.plants != old.plants || new.alignment != old.alignment { rebuildPlants() }
+        if !new.marking, mark != nil { cancelMark() }
         if new.cameraMoves != old.cameraMoves { moveCamera(new.camera, animated: true) }
     }
 
@@ -740,6 +800,7 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
         node.camera = camera
         node.name = "camera"
         let distance = reach * 2.15
+        var lookAt = center
         switch preset {
         case .wholeYard:
             // From the south looking north, so east is on the right, like the map.
@@ -749,6 +810,13 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
         case .straightDown:
             node.position = SCNVector3(center.x, center.y + distance * 1.25, center.z + 0.01)
             node.look(at: center, up: SCNVector3(0, 0, -1), localFront: SCNVector3(0, 0, -1))
+        case .focus(let spot, let size):
+            // Fly in close to one thing, from the south like the whole-yard view.
+            lookAt = SCNVector3(spot.x, groundHeight(spot) + 0.4, -spot.y)
+            let d = max(10.0, size * 5)
+            let tilt = 50.0 * .pi / 180
+            node.position = SCNVector3(lookAt.x, lookAt.y + d * sin(tilt), lookAt.z + d * cos(tilt))
+            node.look(at: lookAt)
         }
         scene.rootNode.childNodes.filter { $0.name == "camera" }.forEach { $0.removeFromParentNode() }
         scene.rootNode.addChildNode(node)
@@ -756,7 +824,125 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
         SCNTransaction.animationDuration = animated ? 0.6 : 0
         view.pointOfView = node
         SCNTransaction.commit()
-        view.defaultCameraController.target = center
+        view.defaultCameraController.target = lookAt
+    }
+
+    // MARK: Plants on record
+
+    private func rebuildPlants() {
+        plantsNode.childNodes.forEach { $0.removeFromParentNode() }
+        plantHolders = []
+        for (i, p) in config.plants.enumerated() {
+            let holder = SCNNode()
+            holder.name = "plant:\(i)"
+            holder.position = SCNVector3(p.position.x, groundHeight(p.position), -p.position.y)
+            let leaf = SCNMaterial()
+            leaf.lightingModel = .lambert
+            leaf.diffuse.contents = p.selected ? NSColor(calibratedRed: 0.55, green: 0.85, blue: 0.45, alpha: 1)
+                                               : NSColor(calibratedRed: 0.22, green: 0.52, blue: 0.26, alpha: 1)
+            let wood = SCNMaterial()
+            wood.lightingModel = .lambert
+            wood.diffuse.contents = NSColor(calibratedRed: 0.42, green: 0.3, blue: 0.2, alpha: 1)
+            if p.isRun {
+                // A hedge: a long rounded box along its run.
+                let box = SCNBox(width: p.spreadM, height: p.heightM, length: p.lengthM, chamferRadius: min(0.3, p.spreadM / 4))
+                box.materials = [leaf]
+                let body = SCNNode(geometry: box)
+                body.name = holder.name
+                body.position.y = p.heightM / 2
+                holder.addChildNode(body)
+                holder.eulerAngles.y = -p.rotationDeg * .pi / 180
+            } else {
+                // A crown on a trunk: the crown's top is the plant's height. Palms get a small crown on a tall trunk.
+                let r = max(0.3, p.spreadM / 2)
+                let crownHeight = p.kind == .palm ? min(p.heightM * 0.4, r * 1.2) : min(p.heightM, r * 2)
+                let crown = SCNSphere(radius: r)
+                crown.materials = [leaf]
+                let ball = SCNNode(geometry: crown)
+                ball.name = holder.name
+                ball.scale = SCNVector3(1, crownHeight / (2 * r), 1)
+                ball.position.y = p.heightM - crownHeight / 2
+                let trunkHeight = max(0.05, p.heightM - crownHeight)
+                let trunk = SCNNode(geometry: SCNCylinder(radius: p.kind == .palm ? 0.15 : min(0.3, r * 0.15), height: trunkHeight))
+                trunk.geometry?.materials = [wood]
+                trunk.name = holder.name
+                trunk.position.y = trunkHeight / 2
+                holder.addChildNode(ball)
+                holder.addChildNode(trunk)
+            }
+            let label = YardLabel.node(p.name, height: 0.6, fill: p.selected ? .white : NSColor(calibratedRed: 0.16, green: 0.42, blue: 0.2, alpha: 1),
+                                       ink: p.selected ? NSColor(calibratedRed: 0.16, green: 0.42, blue: 0.2, alpha: 1) : .white)
+            label.name = holder.name
+            label.position.y = p.heightM + 0.7
+            holder.addChildNode(label)
+            plantsNode.addChildNode(holder)
+            plantHolders.append(holder)
+        }
+    }
+
+    // MARK: Marking what's already in the yard
+
+    var isMarking: Bool { mark != nil }
+
+    /// Starts a loop around something, when marking is on and the press landed on the ground.
+    func beginMark(at point: CGPoint) -> Bool {
+        guard config.marking, let spot = groundSpot(at: point) else { return false }
+        mark = [spot]
+        markHeight = groundHeight(spot)
+        drawMark([spot])
+        return true
+    }
+
+    func extendMark(to point: CGPoint) {
+        guard var pts = mark, let spot = groundSpot(at: point) else { return }
+        if let last = pts.last, simd_distance(last, spot) < 0.15 { return }
+        pts.append(spot)
+        mark = pts
+        drawMark(pts)
+    }
+
+    func endMark() {
+        guard let pts = mark else { return }
+        cancelMark()
+        if pts.count >= 3 { onMarked?(pts) }
+    }
+
+    private func cancelMark() {
+        mark = nil
+        markNode.childNodes.forEach { $0.removeFromParentNode() }
+    }
+
+    /// The loop as a yellow line laid on the ground.
+    private func drawMark(_ pts: [SIMD2<Double>]) {
+        markNode.childNodes.forEach { $0.removeFromParentNode() }
+        guard pts.count >= 2 else { return }
+        var verts = pts.map { SCNVector3($0.x, groundHeight($0) + 0.08, -$0.y) }
+        verts.append(verts[0])
+        var indices: [UInt32] = []
+        for i in 0..<(verts.count - 1) { indices += [UInt32(i), UInt32(i + 1)] }
+        let geometry = SCNGeometry(sources: [SCNGeometrySource(vertices: verts)], elements: [SCNGeometryElement(indices: indices, primitiveType: .line)])
+        let m = SCNMaterial()
+        m.lightingModel = .constant
+        m.diffuse.contents = NSColor.systemYellow
+        geometry.materials = [m]
+        let line = SCNNode(geometry: geometry)
+        line.name = "traced"   // hit-tests skip it
+        markNode.addChildNode(line)
+    }
+
+    /// Where on the ground the pointer is: the scan or map under it, or else flat ground at the height the loop started.
+    private func groundSpot(at point: CGPoint) -> SIMD2<Double>? {
+        switch target(at: point) {
+        case .ground(let s), .zone(_, let s): return s
+        default: return groundPoint(at: point, height: markHeight)
+        }
+    }
+
+    /// Something from the palette was dropped on the yard.
+    func drop(_ item: String, at point: CGPoint) -> Bool {
+        guard let spot = groundSpot(at: point) else { return false }
+        onDrop?(item, spot)
+        return true
     }
 
     // MARK: Clicks
@@ -765,7 +951,7 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
         hit(at: gesture.location(in: view))
     }
 
-    private enum Target { case bed(Int), turnHandle, zone(Int, SIMD2<Double>), ground(SIMD2<Double>) }
+    private enum Target { case bed(Int), plant(Int), turnHandle, zone(Int, SIMD2<Double>), ground(SIMD2<Double>) }
 
     /// The nearest thing under the pointer that Garden OS drew or scanned, skipping the see-through traced shapes.
     private func target(at point: CGPoint) -> Target? {
@@ -773,6 +959,7 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
         guard let hit = hits.first(where: { $0.node.name != nil && $0.node.name != "traced" }), let name = hit.node.name else { return nil }
         let spot = SIMD2(Double(hit.worldCoordinates.x), -Double(hit.worldCoordinates.z))
         if name.hasPrefix("bed:"), let i = Int(name.dropFirst(4)) { return .bed(i) }
+        if name.hasPrefix("plant:"), let i = Int(name.dropFirst(6)) { return .plant(i) }
         if name == "turn" { return .turnHandle }
         if name.hasPrefix("zone:"), let i = Int(name.dropFirst(5)) { return .zone(i, spot) }
         guard name == "scan" || name == "ground" else { return nil }
@@ -789,6 +976,7 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
     private func hit(at point: CGPoint) {
         switch target(at: point) {
         case .bed(let i): onHit?(.bed(i))
+        case .plant(let i): onHit?(.plant(i))
         case .turnHandle: onHit?(config.beds.firstIndex(where: \.selected).map { .bed($0) } ?? .nothing)
         case .zone(let i, let spot): onHit?(.zone(i, spot))
         case .ground(let spot): onHit?(.ground(spot))
@@ -837,7 +1025,7 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
         case .bed(let i): return (.bed(i), false)
         case .turnHandle: return selectedItem.map { ($0, true) }
         case .zone(let i, _): return config.zones.indices.contains(i) && config.zones[i].selected ? (.zone(i), false) : nil
-        case .ground, nil: return nil
+        case .plant, .ground, nil: return nil
         }
     }
 

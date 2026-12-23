@@ -21,13 +21,14 @@ struct PlantSheet: View {
     @Query(sort: \SunZone.sortOrder) private var zones: [SunZone]
     @Query private var obstructions: [Obstruction]
     @Query private var soils: [SoilProfile]
+    @Query private var plants: [YardPlant]
     @Query(sort: \SeedPacket.packedForYear) private var seeds: [SeedPacket]
     @State private var filter = ""
     /// Sun, soil and zone for the chosen place. Worked out once per place, after the first draw.
     @State private var facts: PlaceFacts?
 
     private var frame: LocalFrame { Home.frame }
-    private var casters: [ShadeCaster] { obstructions.map { ShadeCaster($0, frame: frame) } }
+    private var casters: [ShadeCaster] { ShadeCaster.all(obstructions, plants, frame: frame) }
     private var month: Int { Calendar.current.component(.month, from: .now) }
     /// The direction the house's walls run, so a new bed starts out lined up with the house.
     private var houseDeg: Double {

@@ -69,7 +69,7 @@ final class HASync {
 
     // MARK: Token (Keychain item created with: security add-generic-password -a garden-os -s home-assistant -w)
 
-    static func token() -> String? {
+    nonisolated static func token() -> String? {
         let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: "garden-os",
                                 kSecAttrService as String: "home-assistant", kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
         var out: CFTypeRef?
@@ -104,18 +104,24 @@ final class HASync {
     }
 
     func connect() {
-        guard socket == nil else { return }
-        guard let token = Self.token() else { state = .error("No Home Assistant token is saved. Paste one in Settings → Home Assistant."); return }
+        guard socket == nil, !openingSocket else { return }
         guard let wsURL = Self.socketURL(from: url) else {
             state = .error(url.trimmingCharacters(in: .whitespaces).isEmpty ? "Enter your Home Assistant address in Settings → Home Assistant." : "That Home Assistant address isn't a valid web address.")
             return
         }
         state = .connecting
-        let task = URLSession.shared.webSocketTask(with: wsURL)
-        task.maximumMessageSize = 64 << 20
-        socket = task
-        task.resume()
+        openingSocket = true
         Task {
+            // Reading the Keychain can sit behind a macOS permission dialog. Never hold up the app's launch for it:
+            // the window opens, and the Home Assistant link waits until the dialog is answered.
+            let token = await Task.detached(priority: .userInitiated) { Self.token() }.value
+            openingSocket = false
+            guard socket == nil, enabled else { return }   // switched off or restarted meanwhile
+            guard let token else { state = .error("No Home Assistant token is saved. Paste one in Settings → Home Assistant."); return }
+            let task = URLSession.shared.webSocketTask(with: wsURL)
+            task.maximumMessageSize = 64 << 20
+            socket = task
+            task.resume()
             do {
                 try await authenticate(token, on: task)
                 try await start()
@@ -126,6 +132,7 @@ final class HASync {
             }
         }
     }
+    private var openingSocket = false
 
     func disconnect() {
         closeSocket(throwing: URLError(.cancelled))

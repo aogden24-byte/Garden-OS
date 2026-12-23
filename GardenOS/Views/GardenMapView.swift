@@ -44,6 +44,7 @@ struct GardenMapView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \GardenBed.name) private var beds: [GardenBed]
     @Query private var obstructions: [Obstruction]
+    @Query private var plants: [YardPlant]
     @Query private var soils: [SoilProfile]
 
     @AppStorage("yardRadiusM") private var yardRadiusM = 35.0
@@ -68,7 +69,7 @@ struct GardenMapView: View {
     init(selection: Binding<AppSection?>) { _appSection = selection }
 
     private var frame: LocalFrame { Home.frame }
-    private var casters: [ShadeCaster] { obstructions.map { ShadeCaster($0, frame: frame) } }
+    private var casters: [ShadeCaster] { ShadeCaster.all(obstructions, plants, frame: frame) }
     private var highlightCrop: Crop? { CropDatabase.crop(highlightCropID) }
     /// Changes whenever anything the Sun Hours colors depend on changes, to trigger a recompute.
     private var geometryKey: String {
@@ -739,6 +740,7 @@ struct ObstructionInspector: View {
         case .evergreenTree: "Live oaks run 40–60 ft, slash and longleaf pines 50–80 ft. Match the circle to the edge of the leaves in the photo."
         case .deciduousTree: "Counted as bare (30% shade) December–February and full shade the rest of the year."
         case .palm: "Sabal (cabbage) palms run 30–50 ft with thin fronds, counted as about 50% shade."
+        case .solarPanel: "A ground-mounted array: set the length and width to its footprint and the height to its high edge. The one in the side yard is 50 × 7.5 ft, low edge 1.7 ft, high edge 6.7 ft."
         }
     }
 }

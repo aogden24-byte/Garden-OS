@@ -6,6 +6,7 @@ struct PlannerView: View {
     @Query(sort: \GardenBed.name) private var beds: [GardenBed]
     @Query private var seeds: [SeedPacket]
     @Query private var obstructions: [Obstruction]
+    @Query private var plants: [YardPlant]
     @State private var planDate = Date()
     @State private var onlyMySeeds = false
 
@@ -13,7 +14,7 @@ struct PlannerView: View {
 
     private var recommendations: some View {
         let recs = RecommendationEngine.recommendations(date: planDate, beds: beds, seeds: seeds, frame: Home.frame,
-                                                        casters: obstructions.map { ShadeCaster($0, frame: Home.frame) }, weather: weather)
+                                                        casters: ShadeCaster.all(obstructions, plants, frame: Home.frame), weather: weather)
             .filter { !onlyMySeeds || !$0.seeds.isEmpty }
         return Page {
             PageHeader("What to Plant", subtitle: "Crops in their planting window, best fits first. Each one names the best bed for it.") {

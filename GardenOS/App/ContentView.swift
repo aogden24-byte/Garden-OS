@@ -121,6 +121,7 @@ struct ContentView: View {
     @Environment(WeatherService.self) private var weather
     @Environment(AppState.self) private var app
     @Environment(ScanStore.self) private var scans
+    @Environment(HASync.self) private var haSync
     @Environment(\.modelContext) private var context
     @Query private var soils: [SoilProfile]
     @State private var showStorageProblem = false
@@ -163,6 +164,10 @@ struct ContentView: View {
             .onChange(of: searchFocused) { _, on in if on, hasSearch { app.searchOpen = true } }
             .onChange(of: app.searchFocusRequests) { searchFocused = true }
             .onChange(of: app.section) { app.searchOpen = false }
+            // Once Home Assistant is on the line, take the weather from your station there instead of the internet.
+            .onChange(of: haSync.state) { _, s in
+                if s == .connected { Task { await weather.refresh(latitude: Home.latitude, longitude: Home.longitude) } }
+            }
             .navigationTitle("Garden OS")
             .navigationSubtitle(app.tab.sections.count > 1 ? "\(app.tab.rawValue) – \(app.section.tabTitle)" : app.tab.rawValue)
             .toolbar {

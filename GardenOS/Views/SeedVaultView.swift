@@ -7,6 +7,7 @@ struct SeedVaultView: View {
     @Query(sort: \SeedPacket.packedForYear) private var seeds: [SeedPacket]
     @Query(sort: \GardenBed.name) private var beds: [GardenBed]
     @Query private var obstructions: [Obstruction]
+    @Query private var plants: [YardPlant]
     @State private var selection: SeedPacket.ID?
     @State private var editing: SeedPacket?
     @State private var search = ""
@@ -64,7 +65,7 @@ struct SeedVaultView: View {
 
             Group {
                 if let id = selection, let s = seeds.first(where: { $0.id == id }) {
-                    SeedDetail(seed: s, beds: beds, casters: obstructions.map { ShadeCaster($0, frame: Home.frame) }) { editing = s }
+                    SeedDetail(seed: s, beds: beds, casters: ShadeCaster.all(obstructions, plants, frame: Home.frame)) { editing = s }
                         .id(id)
                 } else { summary }
             }

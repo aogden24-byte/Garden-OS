@@ -58,6 +58,7 @@ struct GardenOSApp: App {
             HASyncCodec.assignIDs(container.mainContext)
             bridge.attach(container: container, weather: weather)
             haSync.attach(container)
+            weather.haSync = haSync
         }
         let w = weather
         Task {

@@ -38,6 +38,18 @@ final class WeatherService {
 
     private let cacheKey = "weatherCache.v1"
 
+    /// The Home Assistant link, when the app has one. Weather then comes from the Garden OS integration there, which
+    /// uses your own weather station's readings for past days, and the internet is only asked when Home Assistant
+    /// can't be reached.
+    weak var haSync: HASync?
+
+    /// Where the current numbers came from, in plain words.
+    private(set) var sourceNote: String = UserDefaults.standard.string(forKey: "weatherSource") ?? WeatherService.internetNote {
+        didSet { UserDefaults.standard.set(sourceNote, forKey: "weatherSource") }
+    }
+    var fromStation: Bool { sourceNote.hasPrefix("Your weather station") }
+    private static let internetNote = "Open-Meteo, a free weather service, for this exact spot"
+
     init() { loadCache() }
 
     var past: [DailyWeather] { days.filter { !$0.isForecast } }
@@ -59,6 +71,22 @@ final class WeatherService {
     func refresh(latitude: Double, longitude: Double) async {
         isLoading = true
         defer { isLoading = false }
+        if let ha = haSync, ha.state == .connected || ha.state == .needsUpload {
+            do {
+                let got = try Self.parseHomeAssistant(try await ha.call("weather"))
+                guard !got.days.isEmpty else { throw URLError(.cannotParseResponse) }
+                days = got.days
+                sourceNote = got.station ? "Your weather station, through Home Assistant (forecast days from Open-Meteo)"
+                                         : "Open-Meteo, through Home Assistant (no station readings yet)"
+                lastUpdated = .now
+                error = nil
+                saveCache()
+                return
+            } catch {
+                // Ask the internet directly instead.
+                NSLog("Weather from Home Assistant failed: %@", error.localizedDescription)
+            }
+        }
         var c = URLComponents(string: "https://api.open-meteo.com/v1/forecast")!
         c.queryItems = [
             .init(name: "latitude", value: String(latitude)),
@@ -74,12 +102,39 @@ final class WeatherService {
             let (data, resp) = try await URLSession.shared.data(from: c.url!)
             guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
             days = try Self.parse(data)
+            sourceNote = Self.internetNote
             lastUpdated = .now
             error = nil
             saveCache()
         } catch {
             self.error = "Weather unavailable (\(error.localizedDescription)). Showing cached data."
         }
+    }
+
+    /// The integration's `weather` action: one entry per day with rain, water loss (ET0), highs and lows, and where
+    /// each came from ("station" for your own readings).
+    static func parseHomeAssistant(_ raw: Any) throws -> (days: [DailyWeather], station: Bool) {
+        // `{"past": [...], "forecast": [...], "sources": {...}}`, or a plain list of days.
+        let dict = raw as? [String: Any]
+        let rows = (dict.map { ($0["past"] as? [[String: Any]] ?? []) + ($0["forecast"] as? [[String: Any]] ?? []) }) ?? (raw as? [[String: Any]])
+        guard let rows, !rows.isEmpty else { throw URLError(.cannotParseResponse) }
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        f.timeZone = TimeZone(identifier: "America/New_York")
+        let sources = dict?["sources"] as? [String: Any]
+        var station = (sources?["et0"] as? String)?.contains("station") == true || (sources?["rain"] as? String)?.hasPrefix("sensor.") == true
+        let days: [DailyWeather] = rows.compactMap { r in
+            guard let s = r["date"] as? String, let date = f.date(from: s),
+                  let high = (r["high_f"] as? NSNumber)?.doubleValue, let low = (r["low_f"] as? NSNumber)?.doubleValue else { return nil }
+            let rain = (r["rain_in"] as? NSNumber)?.doubleValue ?? 0
+            if r["rain_source"] as? String == "station" || r["et0_source"] as? String == "station" { station = true }
+            let chance = (r["rain_chance_pct"] as? NSNumber)?.doubleValue
+            // The integration doesn't send a sky condition; show rain where it rained or is likely.
+            let code: Int? = rain >= 0.5 ? 63 : rain >= 0.05 ? 61 : (chance ?? 0) >= 50 ? 80 : nil
+            return DailyWeather(date: date, rainIn: rain, et0In: (r["et0_in"] as? NSNumber)?.doubleValue ?? 0,
+                                highF: high, lowF: low, rainChance: chance, code: code)
+        }
+        return (days.sorted { $0.date < $1.date }, station)
     }
 
     private struct Response: Decodable {

@@ -7,6 +7,7 @@ struct BedsView: View {
     @Query(sort: \GardenBed.name) private var beds: [GardenBed]
     @Query private var soils: [SoilProfile]
     @Query private var obstructions: [Obstruction]
+    @Query private var plants: [YardPlant]
     @State private var selectedID: PersistentIdentifier?
     @State private var pendingDelete: GardenBed?
     @State private var confirmingDelete = false
@@ -30,7 +31,7 @@ struct BedsView: View {
             }
         } detail: {
             if let bed = selected {
-                BedDetail(bed: bed, soils: soils, casters: obstructions.map { ShadeCaster($0, frame: Home.frame) }) { askDelete(bed) }
+                BedDetail(bed: bed, soils: soils, casters: ShadeCaster.all(obstructions, plants, frame: Home.frame)) { askDelete(bed) }
                     .id(bed.persistentModelID)
             } else {
                 EmptyHint(title: beds.isEmpty ? "Beds and plantings" : "Select a bed", symbol: "square.grid.2x2",

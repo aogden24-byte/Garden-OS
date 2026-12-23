@@ -120,7 +120,7 @@ def day_summary(d: date, lat: float, lon: float) -> dict:
 
 # --- Shade -----------------------------------------------------------------------
 
-OPACITY = {"building": 1.0, "fence": 1.0, "evergreenTree": 0.85, "deciduousTree": 0.85, "palm": 0.5}
+OPACITY = {"building": 1.0, "fence": 1.0, "solarPanel": 1.0, "evergreenTree": 0.85, "deciduousTree": 0.85, "palm": 0.5}
 
 
 def opacity(kind: str, month: int) -> float:
@@ -148,7 +148,7 @@ class Caster:
     def from_obstruction(o: dict, frame: LocalFrame) -> "Caster":
         cx, cy = frame.to_xy(o["latitude"], o["longitude"])
         kind = o.get("kind", "evergreenTree")
-        if kind in ("building", "fence"):
+        if kind in ("building", "fence", "solarPanel"):
             return Caster(cx, cy, o["height_ft"] * 0.3048, kind, half_w=o["width_ft"] * 0.3048 / 2,
                           half_l=o["length_ft"] * 0.3048 / 2, rot=o.get("rotation_deg", 0) * RAD)
         return Caster(cx, cy, o["height_ft"] * 0.3048, kind, radius=o["radius_ft"] * 0.3048)

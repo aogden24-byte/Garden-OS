@@ -65,6 +65,8 @@ enum UISnapshots {
                     capture(mainWindow, String(format: "%02d search opened - %@", n, app.section.tabTitle))
                 } else {
                     capture(mainWindow, String(format: "%02d %@ - %@", n, tab.rawValue, section.tabTitle))
+                    // A window that opened on top (a sheet) gets its own picture.
+                    if let sheet = mainWindow?.attachedSheet { capture(sheet, String(format: "%02d sheet", n)) }
                 }
                 n += 1
             }
@@ -128,15 +130,20 @@ enum UISnapshots {
     /// translucent materials and satellite imagery).
     @MainActor private static func capture(_ window: NSWindow?, _ name: String) {
         guard let window else { return }
-        let url = folder.appendingPathComponent(name + ".png")
+        var png: Data?
         if let image = onScreenImage(of: window) {
-            try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: url)
-            return
+            png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
+        } else if let view = window.contentView?.superview ?? window.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+            view.cacheDisplay(in: view.bounds, to: rep)
+            png = rep.representation(using: .png, properties: [:])
         }
-        guard let view = window.contentView?.superview ?? window.contentView,
-              let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
-        view.cacheDisplay(in: view.bounds, to: rep)
-        try? rep.representation(using: .png, properties: [:])?.write(to: url)
+        guard let png else { return }
+        try? png.write(to: folder.appendingPathComponent(name + ".png"))
+        // `-uiSnapshotsToStderr YES`: also hand the picture out through the app's error output, for when the app's
+        // private folder can't be read from outside (macOS protects it once the app has had a real signature).
+        if UserDefaults.standard.bool(forKey: "uiSnapshotsToStderr") {
+            FileHandle.standardError.write(Data("SNAPSHOT-BEGIN \(name)\n\(png.base64EncodedString())\nSNAPSHOT-END\n".utf8))
+        }
     }
 
     /// The system call for "a picture of this one window" is hidden from Swift in current SDKs, so look it up by name.

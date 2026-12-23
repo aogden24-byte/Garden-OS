@@ -9,6 +9,9 @@ settings:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
+    # Signed to run locally only. A real (Apple Development) signature would stop the Keychain asking about the
+    # Home Assistant token after every install, but it also locks the app's private folder away from the Terminal,
+    # which the screen-capture tools in ~/GardenOS-handoff depend on. The app no longer waits on that dialog to open.
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
     CODE_SIGN_IDENTITY: "-"

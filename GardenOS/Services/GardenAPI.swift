@@ -209,7 +209,7 @@ final class GardenAPI {
                      plantings: fetch(Planting.self), gauge: fetch(RainGaugeReading.self), expenses: fetch(Expense.self))
     }
 
-    private var casters: [ShadeCaster] { fetch(Obstruction.self).map { ShadeCaster($0, frame: Home.frame) } }
+    private var casters: [ShadeCaster] { ShadeCaster.all(fetch(Obstruction.self), fetch(YardPlant.self), frame: Home.frame) }
 
     // MARK: Read views
 
@@ -279,7 +279,8 @@ final class GardenAPI {
     }
 
     private func weatherJSON() -> JSON {
-        ["past": weather.past.map(dayJSON), "forecast": weather.forecast.map(dayJSON), "rain_last_7_days_in": r(weather.rain(lastDays: 7)), "alerts": weather.alerts]
+        ["past": weather.past.map(dayJSON), "forecast": weather.forecast.map(dayJSON), "rain_last_7_days_in": r(weather.rain(lastDays: 7)),
+         "alerts": weather.alerts, "source": weather.sourceNote]
     }
 
     private func waterJSON(_ b: GardenBed) -> JSON {

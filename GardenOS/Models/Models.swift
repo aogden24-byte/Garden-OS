@@ -81,7 +81,7 @@ final class Planting {
 // MARK: - Shade-casting obstructions (trees, house, fences)
 
 enum ObstructionKind: String, CaseIterable, Identifiable, Codable {
-    case building, fence, evergreenTree, deciduousTree, palm
+    case building, fence, evergreenTree, deciduousTree, palm, solarPanel
     var id: String { rawValue }
     var label: String {
         switch self {
@@ -90,13 +90,14 @@ enum ObstructionKind: String, CaseIterable, Identifiable, Codable {
         case .evergreenTree: "Evergreen tree (live oak, pine)"
         case .deciduousTree: "Deciduous tree"
         case .palm: "Palm"
+        case .solarPanel: "Solar panels"
         }
     }
-    var isRectangular: Bool { self == .building || self == .fence }
+    var isRectangular: Bool { self == .building || self == .fence || self == .solarPanel }
     /// Fraction of direct light blocked when the sun is behind it.
     func opacity(month: Int) -> Double {
         switch self {
-        case .building, .fence: 1.0
+        case .building, .fence, .solarPanel: 1.0
         case .evergreenTree: 0.85
         case .deciduousTree: (month == 12 || month <= 2) ? 0.3 : 0.85
         case .palm: 0.5
@@ -108,6 +109,7 @@ enum ObstructionKind: String, CaseIterable, Identifiable, Codable {
         case .fence: "rectangle.split.3x1"
         case .evergreenTree, .deciduousTree: "tree.fill"
         case .palm: "leaf.fill"
+        case .solarPanel: "rectangle.grid.3x2.fill"
         }
     }
 }
@@ -541,5 +543,6 @@ enum ModelSchema {
     static let all: [any PersistentModel.Type] = [
         GardenBed.self, Planting.self, Obstruction.self, SoilProfile.self, CompostBatch.self,
         WaterLog.self, RainGaugeReading.self, SeedPacket.self, SunZone.self, ActionCompletion.self, HarvestLog.self, Expense.self,
+        YardPlant.self,
     ]
 }

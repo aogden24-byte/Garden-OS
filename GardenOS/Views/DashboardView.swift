@@ -7,6 +7,7 @@ struct DashboardView: View {
     @Query(sort: \GardenBed.name) private var beds: [GardenBed]
     @Query private var seeds: [SeedPacket]
     @Query private var obstructions: [Obstruction]
+    @Query private var plants: [YardPlant]
     @Query private var gauge: [RainGaugeReading]
     @Query private var plantings: [Planting]
     @AppStorage("homeAddress") private var address = Home.defaultAddress
@@ -107,7 +108,8 @@ struct DashboardView: View {
                     }
                 }
                 if let u = weather.lastUpdated {
-                    Text("Updated \(u.formatted(date: .omitted, time: .shortened))").font(.caption).foregroundStyle(.tertiary)
+                    Text("Updated \(u.formatted(date: .omitted, time: .shortened)) · \(weather.fromStation ? "your weather station" : "Open-Meteo")")
+                        .font(.caption).foregroundStyle(.tertiary)
                 }
             }
         }
@@ -138,7 +140,7 @@ struct DashboardView: View {
     private var plantNowCard: some View {
         Card("Plant now", symbol: "leaf.fill", tint: .green) {
             let recs = RecommendationEngine.recommendations(date: .now, beds: beds, seeds: seeds, frame: Home.frame,
-                                                            casters: obstructions.map { ShadeCaster($0, frame: Home.frame) }, weather: weather)
+                                                            casters: ShadeCaster.all(obstructions, plants, frame: Home.frame), weather: weather)
             if recs.isEmpty { Text("Nothing is in its planting window today.").foregroundStyle(.secondary) }
             ForEach(recs.prefix(7)) { r in
                 HStack {

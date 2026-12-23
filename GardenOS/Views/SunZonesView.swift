@@ -7,6 +7,7 @@ struct SunZonesView: View {
     @Environment(AppState.self) private var app
     @Query(sort: \SunZone.sortOrder) private var zones: [SunZone]
     @Query private var obstructions: [Obstruction]
+    @Query private var plants: [YardPlant]
     @State private var selectedID: PersistentIdentifier?
     @State private var confirmingDelete = false
 
@@ -28,7 +29,7 @@ struct SunZonesView: View {
             .onDeleteCommand { if selected != nil { confirmingDelete = true } }
         } detail: {
             if let z = selected {
-                ZoneDetail(zone: z, casters: obstructions.map { ShadeCaster($0, frame: Home.frame) }) { confirmingDelete = true }
+                ZoneDetail(zone: z, casters: ShadeCaster.all(obstructions, plants, frame: Home.frame)) { confirmingDelete = true }
                     .id(z.persistentModelID)
             } else {
                 overview
