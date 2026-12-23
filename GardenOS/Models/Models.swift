@@ -319,6 +319,18 @@ enum SeedUnit: String, CaseIterable, Identifiable, Codable {
         case .slipsOrSets: "slips / sets / cloves"
         }
     }
+
+    /// An amount in words: "1 packet", "250 seeds".
+    func amount(_ quantity: Double) -> String {
+        let one = quantity == 1
+        let word = switch self {
+        case .seeds: one ? "seed" : "seeds"
+        case .packets: one ? "packet" : "packets"
+        case .grams: one ? "gram" : "grams"
+        default: label
+        }
+        return "\(quantity.formatted()) \(word)"
+    }
 }
 
 @Model
@@ -384,6 +396,13 @@ final class SunZone {
     var maxPlantHeightFt: Double?
     var notes: String
     var sortOrder: Int
+    /// Where the zone sits in the yard, described like a bed. Nil until the zone has been placed.
+    /// A bed moved into this rectangle is linked to the zone.
+    var latitude: Double?
+    var longitude: Double?
+    var widthFt: Double?
+    var lengthFt: Double?
+    var rotationDeg: Double?
     @Relationship(deleteRule: .nullify, inverse: \GardenBed.sunZone) var beds: [GardenBed] = []
 
     init(name: String, area: String, monthlyHours: [Double], sunWindows: [String], measuredMonths: [Int] = [],

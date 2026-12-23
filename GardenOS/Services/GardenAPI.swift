@@ -21,7 +21,7 @@ final class GardenAPI {
     /// Catalog served to the MCP bridge: name → (description, parameters).
     static let catalog: [(name: String, description: String, params: [String: String], required: [String])] = [
         ("status", "Today's dashboard: weather, alerts, per-bed water needs, top actions, moon, Almanac, setup progress. Start here.", [:], []),
-        ("actions", "The full ordered 'What to Do Next' list with ids.", ["include_done": "boolean"], []),
+        ("actions", "The full ordered To-Do List with ids.", ["include_done": "boolean"], []),
         ("complete_action", "Mark a What-to-Do-Next action done by id (watering actions also log the water).", ["id": "string"], ["id"]),
         ("uncomplete_action", "Un-mark an action.", ["id": "string"], ["id"]),
         ("recommendations", "What to plant now (or on a date), ranked, with best bed, moon dates, seed on hand, cautions.", ["date": "string YYYY-MM-DD", "limit": "integer"], []),
@@ -65,12 +65,18 @@ final class GardenAPI {
     // MARK: Dispatch
 
     func handle(_ action: String, _ p: JSON) throws -> Any {
-        defer { try? context.save() }
+        let result = try dispatch(action, p)
+        // If the change can't be written to disk, say so instead of reporting success.
+        do { try context.save() } catch { throw APIError(message: "Garden OS couldn't save that change (\(error.localizedDescription)). Nothing was recorded.") }
+        return result
+    }
+
+    private func dispatch(_ action: String, _ p: JSON) throws -> Any {
         switch action {
         case "status": return status()
         case "actions": return actions(includeDone: bool(p, "include_done") ?? false)
         case "complete_action", "uncomplete_action": return try setAction(try str(p, "id"), done: action == "complete_action")
-        case "recommendations": return recommendations(date: date(p, "date") ?? .now, limit: int(p, "limit") ?? 10)
+        case "recommendations": return recommendations(date: try date(p, "date") ?? .now, limit: try count(p, "limit", 1...100) ?? 10)
         case "weather": return weatherJSON()
         case "water_status": return fetch(GardenBed.self).map(waterJSON)
         case "log_water": return try logWater(p)
@@ -93,7 +99,7 @@ final class GardenAPI {
         case "update_seed": return try updateSeed(p)
         case "crop_guide": return cropGuide(try crop(try str(p, "crop")))
         case "crops": return CropDatabase.sorted.map { ["id": $0.id, "name": $0.name, "plant_months": $0.plantMonthsText, "season": $0.season.rawValue] }
-        case "pests": return pests(p)
+        case "pests": return try pests(p)
         case "pest_guide": return pestJSON(try pest(try str(p, "pest")), full: true)
         case "critters": return PestDatabase.critters.map { ["name": $0.name, "targets": $0.targets, "signs": $0.signs, "exclude": $0.exclusion, "habitat": $0.habitat, "control": $0.control, "avoid": $0.avoid] }
         case "soils": return fetch(SoilProfile.self).map(soilJSON)
@@ -101,9 +107,9 @@ final class GardenAPI {
         case "compost": return fetch(CompostBatch.self).map(compostJSON)
         case "update_compost": return try updateCompost(p)
         case "add_expense": return try addExpense(p)
-        case "finance": return finance(year: int(p, "year") ?? Calendar.current.component(.year, from: .now))
-        case "crop_values": return cropValues(limit: int(p, "limit") ?? 15)
-        case "moon": return moon(days: int(p, "days") ?? 14)
+        case "finance": return finance(year: try count(p, "year", 2000...2200) ?? Calendar.current.component(.year, from: .now))
+        case "crop_values": return cropValues(limit: try count(p, "limit", 1...200) ?? 15)
+        case "moon": return moon(days: try count(p, "days", 1...60) ?? 14)
         case "almanac": return almanac()
         case "add_almanac_note": return addNote(try str(p, "text"))
         case "zones": return fetch(SunZone.self).sorted { $0.sortOrder < $1.sortOrder }.map(zoneJSON)
@@ -124,24 +130,56 @@ final class GardenAPI {
         return v
     }
     private func optStr(_ p: JSON, _ k: String) -> String? { (p[k] as? String).flatMap { $0.isEmpty ? nil : $0 } }
-    private func dbl(_ p: JSON, _ k: String) -> Double? { (p[k] as? NSNumber)?.doubleValue ?? (p[k] as? String).flatMap(Double.init) }
-    private func int(_ p: JSON, _ k: String) -> Int? { dbl(p, k).map { Int($0) } }
+    /// A real, finite number. "nan" and "inf" are refused: stored in a record they would later crash saving and sync.
+    private func dbl(_ p: JSON, _ k: String) -> Double? {
+        let v = (p[k] as? NSNumber)?.doubleValue ?? (p[k] as? String).flatMap { Double($0.trimmingCharacters(in: .whitespaces)) }
+        return v.flatMap { $0.isFinite ? $0 : nil }
+    }
+    private func given(_ p: JSON, _ k: String) -> Bool { p[k] != nil && !(p[k] is NSNull) && (p[k] as? String) != "" }
+    /// An optional number that, when given, must fall inside a sensible range.
+    private func num(_ p: JSON, _ k: String, _ range: ClosedRange<Double>) throws -> Double? {
+        guard given(p, k) else { return nil }
+        guard let v = dbl(p, k), range.contains(v) else {
+            throw APIError(message: "'\(k)' must be a number from \(range.lowerBound.formatted()) to \(range.upperBound.formatted()).")
+        }
+        return v
+    }
+    /// An optional whole number inside a range.
+    private func count(_ p: JSON, _ k: String, _ range: ClosedRange<Int>) throws -> Int? {
+        guard given(p, k) else { return nil }
+        guard let v = dbl(p, k).flatMap({ Int(exactly: $0.rounded()) }), range.contains(v) else {
+            throw APIError(message: "'\(k)' must be a whole number from \(range.lowerBound) to \(range.upperBound).")
+        }
+        return v
+    }
     private func bool(_ p: JSON, _ k: String) -> Bool? {
         if let b = p[k] as? Bool { return b }
         if let s = p[k] as? String { return ["true", "yes", "1"].contains(s.lowercased()) }
         return nil
     }
-    private func date(_ p: JSON, _ k: String) -> Date? {
-        guard let s = p[k] as? String else { return nil }
-        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
-        return f.date(from: s)
+    /// An optional date. A date that can't be read is an error, not "today": a harvest logged for
+    /// "last Tuesday" must never be filed under the wrong day without anyone noticing.
+    private func date(_ p: JSON, _ k: String) throws -> Date? {
+        guard given(p, k) else { return nil }
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX")
+        guard let s = p[k] as? String, let d = f.date(from: String(s.trimmingCharacters(in: .whitespaces).prefix(10))) else {
+            throw APIError(message: "'\(k)' must be a date written like \(day(.now)).")
+        }
+        return d
     }
     private func day(_ d: Date) -> String { let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; return f.string(from: d) }
     private func r(_ v: Double, _ places: Int = 2) -> Double { (v * pow(10, Double(places))).rounded() / pow(10, Double(places)) }
 
-    private func match<T>(_ items: [T], _ query: String, _ names: (T) -> [String], kind: String) throws -> T {
+    /// Finds the item a loosely typed name refers to. `exact` is how many of the leading names count as the
+    /// item's real name; the rest are single words that only count as a partial match. Without that split,
+    /// "spinach" would settle on "Malabar spinach" just because it shares a word.
+    private func match<T>(_ items: [T], _ query: String, _ names: (T) -> [String], exact: Int = .max, kind: String) throws -> T {
         let q = query.lowercased().trimmingCharacters(in: .whitespaces)
-        if let exact = items.first(where: { names($0).contains { $0.lowercased() == q } }) { return exact }
+        let singular = q.hasSuffix("es") ? String(q.dropLast(2)) : q.hasSuffix("s") ? String(q.dropLast()) : q
+        for candidate in Set([q, singular, String(q.dropLast(q.hasSuffix("s") ? 1 : 0))]).sorted(by: { $0.count > $1.count }) {
+            let hits = items.filter { names($0).prefix(exact).contains { $0.lowercased() == candidate } }
+            if hits.count == 1 { return hits[0] }
+        }
         let partial = items.filter { names($0).contains { $0.lowercased().contains(q) || q.contains($0.lowercased()) } }
         if partial.count == 1 { return partial[0] }
         if partial.count > 1 { throw APIError(message: "'\(query)' matches several \(kind)s: \(partial.map { names($0)[0] }.joined(separator: ", ")). Be more specific.") }
@@ -149,7 +187,7 @@ final class GardenAPI {
     }
 
     func crop(_ q: String) throws -> Crop {
-        try match(CropDatabase.all, q, { [$0.name, $0.id] + $0.name.components(separatedBy: CharacterSet(charactersIn: " /()")).filter { $0.count > 3 } }, kind: "crop")
+        try match(CropDatabase.all, q, { [$0.name, $0.id] + $0.name.components(separatedBy: CharacterSet(charactersIn: " /()")).filter { $0.count > 3 } }, exact: 2, kind: "crop")
     }
     private func bed(_ q: String) throws -> GardenBed { try match(fetch(GardenBed.self), q, { [$0.name] }, kind: "bed") }
     private func pest(_ q: String) throws -> Pest { try match(PestDatabase.all, q, { [$0.name, $0.id] }, kind: "pest") }
@@ -225,7 +263,7 @@ final class GardenAPI {
     private func recommendations(date: Date, limit: Int) -> [JSON] {
         let i = inputs()
         return RecommendationEngine.recommendations(date: date, beds: i.beds, seeds: i.seeds, frame: Home.frame, casters: casters, weather: weather)
-            .prefix(limit).map { r in
+            .prefix(max(0, limit)).map { r in
                 ["crop": r.crop.name, "crop_id": r.crop.id, "method": r.crop.method.rawValue, "plant_out_now": r.canPlantOutNow,
                  "uf_ifas_window": r.ufInWindow, "almanac": r.almanacWindowText as Any, "almanac_now_or_next": r.almanacUpcoming as Any,
                  "moon_dates": r.moonDates.map(MoonCalculator.format),
@@ -307,8 +345,8 @@ final class GardenAPI {
         return j
     }
 
-    private func pests(_ p: JSON) -> [JSON] {
-        let month = int(p, "month") ?? Calendar.current.component(.month, from: .now)
+    private func pests(_ p: JSON) throws -> [JSON] {
+        let month = try count(p, "month", 1...12) ?? Calendar.current.component(.month, from: .now)
         var list = PestDatabase.active(month: month).filter { $0.kind != .beneficial }
         if let q = optStr(p, "crop"), let c = try? crop(q) { list = list.filter { $0.crops.contains(c) } }
         else {
@@ -341,21 +379,21 @@ final class GardenAPI {
                 "projected_roi": s.projectedROI.map { r($0 * 100, 0) } as Any, "projected_remaining_value_usd": r(s.projectedValue),
                 "year": year, "year_amortized_cost_usd": r(s.yearCost), "year_harvest_value_usd": r(s.yearValue),
                 "year_roi": s.yearROI.map { r($0 * 100, 0) } as Any,
-                "spend_by_category": Dictionary(uniqueKeysWithValues: byCat.map { ($0.key.label, $0.value) }),
-                "value_by_crop": Dictionary(uniqueKeysWithValues: byCrop.map { (CropDatabase.crop($0.key)?.name ?? $0.key, $0.value) }),
+                "spend_by_category": Dictionary(byCat.map { ($0.key.label, $0.value) }, uniquingKeysWith: +),
+                "value_by_crop": Dictionary(byCrop.map { (CropDatabase.crop($0.key)?.name ?? $0.key, $0.value) }, uniquingKeysWith: +),
                 "note": "ROI values are percentages. Harvest value uses editable grocery-price estimates."]
     }
 
     private func cropValues(limit: Int) -> [JSON] {
         CropDatabase.all.map { c -> (Crop, (perSqFt: Double, perSqFtMonth: Double)) in (c, Finance.valueDensity(c)) }
-            .sorted { $0.1.perSqFtMonth > $1.1.perSqFtMonth }.prefix(limit)
+            .sorted { $0.1.perSqFtMonth > $1.1.perSqFtMonth }.prefix(max(0, limit))
             .map { ["crop": $0.0.name, "usd_per_sqft_month": r($0.1.perSqFtMonth), "usd_per_sqft_season": r($0.1.perSqFt), "price_per_lb": Finance.price($0.0.id)] }
     }
 
     private func moon(days: Int) -> JSON {
-        ["days": MoonCalculator.days(from: .now, count: min(days, 60)).map { m in ["date": day(m.date), "phase": m.phaseName, "sign": m.sign.name, "fertility": m.sign.fertility.rawValue,
+        ["days": MoonCalculator.days(from: .now, count: max(1, min(days, 60))).map { m in ["date": day(m.date), "phase": m.phaseName, "sign": m.sign.name, "fertility": m.sign.fertility.rawValue,
                                                                          "good_for": AlmanacActivity.allCases.filter { $0.isFavorable(m) }.map(\.rawValue)] },
-         "rules": Dictionary(uniqueKeysWithValues: AlmanacActivity.allCases.map { ($0.rawValue, $0.rule) })]
+         "rules": Dictionary(AlmanacActivity.allCases.map { ($0.rawValue, $0.rule) }, uniquingKeysWith: { a, _ in a })]
     }
 
     private func almanac() -> JSON {
@@ -368,7 +406,7 @@ final class GardenAPI {
     private func zoneJSON(_ z: SunZone) -> JSON {
         ["name": z.name, "area": z.area, "panel_shade_risk": z.panelShadeRisk, "max_plant_height_ft": z.maxPlantHeightFt as Any,
          "months": (1...12).map { m in ["month": Calendar.current.shortMonthSymbols[m - 1], "hours": z.hours(month: m) as Any, "window": z.window(month: m) as Any, "basis": z.confidence(month: m)] },
-         "beds": z.beds.map(\.name), "notes": z.notes]
+         "beds": z.beds.map(\.name), "notes": z.notes, "placed_in_yard": z.footprint != nil]
     }
 
     private func profileJSON() -> JSON {
@@ -384,13 +422,13 @@ final class GardenAPI {
     private func logWater(_ p: JSON) throws -> JSON {
         let b = try bed(try str(p, "bed"))
         guard let inches = dbl(p, "inches"), inches > 0, inches < 6 else { throw APIError(message: "'inches' must be between 0 and 6") }
-        context.insert(WaterLog(date: date(p, "date") ?? .now, inches: inches, note: "Logged via Claude", bed: b))
+        context.insert(WaterLog(date: try date(p, "date") ?? .now, inches: inches, note: "Logged via Claude", bed: b))
         return ["ok": true, "bed": b.name, "inches": inches, "now": waterJSON(b)]
     }
 
     private func logRain(_ p: JSON) throws -> JSON {
         guard let inches = dbl(p, "inches"), inches >= 0, inches < 20 else { throw APIError(message: "'inches' must be 0–20") }
-        let d = date(p, "date") ?? .now
+        let d = try date(p, "date") ?? .now
         fetch(RainGaugeReading.self).filter { Calendar.current.isDate($0.date, inSameDayAs: d) }.forEach(context.delete)
         context.insert(RainGaugeReading(date: d, inches: inches))
         return ["ok": true, "date": day(d), "inches": inches]
@@ -403,12 +441,14 @@ final class GardenAPI {
         let idx = fetch(GardenBed.self).filter { $0.notes.contains(loc.label) }.count
         let (c, rot) = GardenProfile.current.placement(for: loc, index: idx)
         let raised = bool(p, "raised") ?? true
-        let b = GardenBed(name: name, latitude: c.latitude, longitude: c.longitude, widthFt: dbl(p, "width_ft") ?? 4, lengthFt: dbl(p, "length_ft") ?? 8,
+        let b = GardenBed(name: name, latitude: c.latitude, longitude: c.longitude, widthFt: try num(p, "width_ft", 0.5...200) ?? 4, lengthFt: try num(p, "length_ft", 0.5...200) ?? 8,
                           rotationDeg: rot, isRaised: raised, notes: "Added via Claude (\(loc.label)). Adjust position on the Sun Map.")
         let soils = fetch(SoilProfile.self)
         b.soil = raised ? (soils.first { $0.source == .raisedBedMix } ?? soils.first { $0.source == .native }) : soils.first { $0.source == .native }
         if let zn = loc.zoneName { b.sunZone = fetch(SunZone.self).first { $0.name == zn } }
         context.insert(b)
+        // Where the zones have a place in the yard, the spot the bed landed on decides its zone.
+        if b.sunZone == nil { ZonePlacement.assign(b, zones: fetch(SunZone.self), frame: Home.frame) }
         return ["ok": true, "bed": bedJSON(b)]
     }
 
@@ -416,8 +456,8 @@ final class GardenAPI {
         let b = try bed(try str(p, "bed"))
         if let s = optStr(p, "soil") { b.soil = try match(fetch(SoilProfile.self), s, { [$0.name] }, kind: "soil profile") }
         if let z = optStr(p, "zone") { b.sunZone = z.lowercased() == "none" ? nil : try match(fetch(SunZone.self), z, { [$0.name] }, kind: "sun zone") }
-        if let w = dbl(p, "width_ft") { b.widthFt = w }
-        if let l = dbl(p, "length_ft") { b.lengthFt = l }
+        if let w = try num(p, "width_ft", 0.5...200) { b.widthFt = w }
+        if let l = try num(p, "length_ft", 0.5...200) { b.lengthFt = l }
         if let r = bool(p, "raised") { b.isRaised = r }
         if let n = optStr(p, "notes") { b.notes = n }
         return ["ok": true, "bed": bedJSON(b)]
@@ -425,11 +465,13 @@ final class GardenAPI {
 
     private func addPlanting(_ p: JSON) throws -> JSON {
         let c = try crop(try str(p, "crop")), b = try bed(try str(p, "bed"))
-        let when = date(p, "date") ?? .now
-        let pl = Planting(cropID: c.id, variety: optStr(p, "variety") ?? "", datePlanted: when, quantity: int(p, "quantity") ?? 1, bed: b)
+        let when = try date(p, "date") ?? .now
+        let quantity = try count(p, "quantity", 1...10_000) ?? 1
+        let seedUsed = try num(p, "seed_used", 0...100_000)
+        let pl = Planting(cropID: c.id, variety: optStr(p, "variety") ?? "", datePlanted: when, quantity: quantity, bed: b)
         context.insert(pl)
         var notes: [String] = []
-        if let used = dbl(p, "seed_used"), used > 0 {
+        if let used = seedUsed, used > 0 {
             let lots = fetch(SeedPacket.self).filter { $0.cropID == c.id && $0.quantity > 0 }.sorted { $0.packedForYear < $1.packedForYear }
             if let lot = lots.first(where: { pl.variety.isEmpty || $0.variety.lowercased() == pl.variety.lowercased() }) ?? lots.first {
                 lot.quantity = max(0, lot.quantity - used)
@@ -444,8 +486,9 @@ final class GardenAPI {
     private func logHarvest(_ p: JSON) throws -> JSON {
         let pl = try planting(crop: try str(p, "crop"), bed: optStr(p, "bed"))
         guard let lbs = dbl(p, "lbs"), lbs > 0, lbs < 500 else { throw APIError(message: "'lbs' must be between 0 and 500") }
+        let when = try date(p, "date") ?? .now
         pl.yieldLbs += lbs
-        context.insert(HarvestLog(date: date(p, "date") ?? .now, lbs: lbs, planting: pl))
+        context.insert(HarvestLog(date: when, lbs: lbs, planting: pl))
         return ["ok": true, "logged_lbs": lbs, "value_usd": r(lbs * Finance.price(pl.cropID)), "planting": plantingJSON(pl)]
     }
 
@@ -459,9 +502,10 @@ final class GardenAPI {
     private func addSeed(_ p: JSON) throws -> JSON {
         let q = try str(p, "crop")
         let c = try? crop(q)
-        let s = SeedPacket(cropID: c?.id ?? "custom", variety: optStr(p, "variety") ?? "", quantity: dbl(p, "quantity") ?? 1,
+        let thisYear = Calendar.current.component(.year, from: .now)
+        let s = SeedPacket(cropID: c?.id ?? "custom", variety: optStr(p, "variety") ?? "", quantity: try num(p, "quantity", 0...1_000_000) ?? 1,
                            unit: optStr(p, "unit").flatMap { SeedUnit(rawValue: $0) } ?? .packets,
-                           packedForYear: int(p, "year") ?? Calendar.current.component(.year, from: .now))
+                           packedForYear: try count(p, "year", 1990...(thisYear + 1)) ?? thisYear)
         if c == nil { s.customName = q }
         s.source = optStr(p, "source") ?? ""
         s.storageLocation = optStr(p, "storage") ?? ""
@@ -477,49 +521,65 @@ final class GardenAPI {
         guard lots.count == 1, let s = lots.first else {
             throw APIError(message: lots.isEmpty ? "No \(c.name) seed in the vault." : "Several \(c.name) lots: \(lots.map { "\($0.variety) \($0.packedForYear)" }.joined(separator: ", ")). Give 'variety'.")
         }
-        if let q = dbl(p, "quantity") { s.quantity = q }
-        if let g = dbl(p, "germ_test_percent") { s.germTestPercent = g }
+        let quantity = try num(p, "quantity", 0...1_000_000), germ = try num(p, "germ_test_percent", 0...100)
+        if let quantity { s.quantity = quantity }
+        if let germ { s.germTestPercent = germ }
         return ["ok": true, "seed": seedJSON(s)]
     }
 
     private func updateSoil(_ p: JSON) throws -> JSON {
         let name = try str(p, "name")
-        let s = fetch(SoilProfile.self).first { $0.name.lowercased().contains(name.lowercased()) } ?? {
-            let n = SoilProfile(name: name, source: optStr(p, "source").flatMap { SoilSource(rawValue: $0) } ?? .native)
-            context.insert(n); return n
-        }()
-        if let v = dbl(p, "ph") { s.pH = v }
-        if let v = dbl(p, "organic_matter_pct") { s.organicMatterPct = v }
-        if let v = dbl(p, "sand_pct") { s.sandPct = v }
-        if let v = dbl(p, "silt_pct") { s.siltPct = v }
-        if let v = dbl(p, "clay_pct") { s.clayPct = v }
-        if let v = dbl(p, "n_ppm") { s.nitrogenPPM = v }
-        if let v = dbl(p, "p_ppm") { s.phosphorusPPM = v }
-        if let v = dbl(p, "k_ppm") { s.potassiumPPM = v }
+        // Check every number before touching anything, so a bad value can't leave a half-updated soil test.
+        let ph = try num(p, "ph", 3...10), om = try num(p, "organic_matter_pct", 0...100)
+        let sand = try num(p, "sand_pct", 0...100), silt = try num(p, "silt_pct", 0...100), clay = try num(p, "clay_pct", 0...100)
+        let nP = try num(p, "n_ppm", 0...100_000), pP = try num(p, "p_ppm", 0...100_000), kP = try num(p, "k_ppm", 0...100_000)
+        let all = fetch(SoilProfile.self)
+        let q = name.lowercased().trimmingCharacters(in: .whitespaces)
+        let s: SoilProfile
+        if let hit = all.first(where: { $0.name.lowercased() == q }) {
+            s = hit
+        } else {
+            let partial = all.filter { $0.name.lowercased().contains(q) }
+            if partial.count > 1 { throw APIError(message: "'\(name)' matches several soil profiles: \(partial.map(\.name).joined(separator: ", ")). Use the full name.") }
+            s = partial.first ?? {
+                let n = SoilProfile(name: name, source: optStr(p, "source").flatMap { SoilSource(rawValue: $0) } ?? .native)
+                context.insert(n); return n
+            }()
+        }
+        if let ph { s.pH = ph }
+        if let om { s.organicMatterPct = om }
+        if let sand { s.sandPct = sand }
+        if let silt { s.siltPct = silt }
+        if let clay { s.clayPct = clay }
+        if let nP { s.nitrogenPPM = nP }
+        if let pP { s.phosphorusPPM = pP }
+        if let kP { s.potassiumPPM = kP }
         if let v = bool(p, "lab_tested") { s.labTested = v }
         return ["ok": true, "soil": soilJSON(s)]
     }
 
     private func updateCompost(_ p: JSON) throws -> JSON {
         let name = try str(p, "name")
+        let temp = try num(p, "temp_f", 0...212), greens = try num(p, "greens_parts", 0...1000), browns = try num(p, "browns_parts", 0...1000)
         let b = fetch(CompostBatch.self).first { $0.name.lowercased() == name.lowercased() } ?? {
             let n = CompostBatch(name: name); context.insert(n); return n
         }()
         if bool(p, "turned") == true { b.lastTurned = .now }
-        if let t = dbl(p, "temp_f") { b.lastTempF = t }
+        if let temp { b.lastTempF = temp }
         if let s = optStr(p, "status"), let st = CompostStatus(rawValue: s.lowercased()) { b.status = st }
-        if let g = dbl(p, "greens_parts") { b.greensParts = g }
-        if let br = dbl(p, "browns_parts") { b.brownsParts = br }
+        if let greens { b.greensParts = greens }
+        if let browns { b.brownsParts = browns }
         if let i = optStr(p, "ingredients") { b.ingredients = i }
         return ["ok": true, "compost": compostJSON(b)]
     }
 
     private func addExpense(_ p: JSON) throws -> JSON {
-        guard let amt = dbl(p, "amount"), amt > 0 else { throw APIError(message: "'amount' must be > 0") }
+        guard let amt = dbl(p, "amount"), amt > 0, amt <= 1_000_000 else { throw APIError(message: "'amount' must be more than 0 dollars") }
+        let when = try date(p, "date") ?? .now, lifespan = try count(p, "lifespan_years", 1...100)
         let cat = optStr(p, "category").flatMap { s in ExpenseCategory.allCases.first { $0.rawValue.lowercased() == s.lowercased() || $0.label.lowercased().contains(s.lowercased()) } } ?? .other
-        let e = Expense(date: date(p, "date") ?? .now, category: cat, item: optStr(p, "item") ?? cat.label, amount: amt)
+        let e = Expense(date: when, category: cat, item: optStr(p, "item") ?? cat.label, amount: amt)
         e.vendor = optStr(p, "vendor") ?? ""
-        if let l = int(p, "lifespan_years") { e.lifespanYears = max(1, l) }
+        if let lifespan { e.lifespanYears = lifespan }
         e.notes = "Logged via Claude"
         context.insert(e)
         return ["ok": true, "expense": ["category": cat.label, "item": e.item, "amount": amt, "lifespan_years": e.lifespanYears, "date": day(e.date)]]
@@ -534,12 +594,13 @@ final class GardenAPI {
 
     private func updateZone(_ p: JSON) throws -> JSON {
         let z = try match(fetch(SunZone.self), try str(p, "zone"), { [$0.name, "\($0.area) \($0.name)"] }, kind: "sun zone")
-        if let h = dbl(p, "max_plant_height_ft") { z.maxPlantHeightFt = h > 0 ? h : nil }
-        if let m = int(p, "month"), (1...12).contains(m) {
+        let height = try num(p, "max_plant_height_ft", 0...100), month = try count(p, "month", 1...12), hours = try num(p, "hours", 0...16)
+        if let h = height { z.maxPlantHeightFt = h > 0 ? h : nil }
+        if let m = month {
             var hrs = z.monthlyHours, win = z.sunWindows
             while hrs.count < 12 { hrs.append(-1) }
             while win.count < 12 { win.append("") }
-            if let h = dbl(p, "hours") { hrs[m - 1] = h }
+            if let h = hours { hrs[m - 1] = h }
             if let w = optStr(p, "window") { win[m - 1] = w }
             z.monthlyHours = hrs; z.sunWindows = win
             if bool(p, "measured") ?? true { z.measuredMonths = Array(Set(z.measuredMonths + [m])).sorted() }
@@ -556,7 +617,7 @@ final class GardenAPI {
         func ids(_ s: String) throws -> [String] { try s.split(separator: ",").map { try crop(String($0)).id } }
         if let f = optStr(p, "favorites") { prof.favoriteCrops = try ids(f); prof.goalsAnswered = true }
         if let a = optStr(p, "avoid") { prof.avoidCrops = try ids(a) }
-        if let h = dbl(p, "panel_lower_edge_ft") {
+        if let h = try num(p, "panel_lower_edge_ft", 0...100) {
             prof.panelLowerEdgeFt = h; prof.panelHeightUnknown = false
             for z in fetch(SunZone.self) where z.panelShadeRisk { z.maxPlantHeightFt = h }
         }

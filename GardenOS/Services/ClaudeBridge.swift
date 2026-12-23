@@ -140,7 +140,8 @@ final class ClaudeBridge {
             requestCount += 1
             lastRequest = "\(Date.now.formatted(date: .omitted, time: .shortened)) · \(action)"
             do {
-                body = ["ok": true, "result": try api!.handle(action, params)]
+                guard let api else { throw APIError(message: "Garden OS is still starting. Try again in a moment.") }
+                body = ["ok": true, "result": try api.handle(action, params)]
             } catch let e as APIError {
                 status = 400; body = ["ok": false, "error": e.message]
             } catch {
@@ -190,7 +191,8 @@ struct HTTPRequest {
                 h[line[..<i].lowercased().trimmingCharacters(in: .whitespaces)] = line[line.index(after: i)...].trimmingCharacters(in: .whitespaces)
             }
         }
-        let len = Int(h["content-length"] ?? "0") ?? 0
+        // A negative or absurd length would otherwise crash the slice below, before the token is even checked.
+        let len = min(max(Int(h["content-length"] ?? "0") ?? 0, 0), 4 << 20)
         let bodyStart = sep.upperBound
         guard data.count - bodyStart >= len else { return nil }
         method = String(parts[0])

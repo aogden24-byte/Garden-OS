@@ -1,4 +1,4 @@
-"""'Garden actions' to-do list: the ordered What to Do Next plan. Checking an item off completes it in Garden OS."""
+"""'Garden actions' to-do list: the ordered To-Do List. Checking an item off completes it in Garden OS."""
 from __future__ import annotations
 
 from homeassistant.components.todo import TodoItem, TodoItemStatus, TodoListEntity, TodoListEntityFeature

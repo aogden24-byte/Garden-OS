@@ -22,6 +22,8 @@ enum HASyncCodec {
         return iso.date(from: s) ?? dayFmt.date(from: String(s.prefix(10)))
     }
     private static func n(_ v: Any?) -> Double? { (v as? NSNumber)?.doubleValue }
+    /// Whole number from a JSON value. Anything that isn't a sensible whole number is treated as missing.
+    private static func whole(_ v: Any?) -> Int? { n(v).flatMap { Int(exactly: $0.rounded()) } }
     private static func opt(_ v: Double?) -> Any { v ?? NSNull() }
     private static func opt(_ v: String?) -> Any { v ?? NSNull() }
 
@@ -98,7 +100,8 @@ enum HASyncCodec {
         d["zones"] = keyed(all(SunZone.self), { $0.syncID }) { z in
             ["name": z.name, "area": z.area, "monthly_hours": z.monthlyHours, "sun_windows": z.sunWindows, "measured_months": z.measuredMonths,
              "source": z.source, "panel_shade_risk": z.panelShadeRisk, "max_plant_height_ft": opt(z.maxPlantHeightFt), "notes": z.notes,
-             "sort_order": z.sortOrder]
+             "sort_order": z.sortOrder, "latitude": opt(z.latitude), "longitude": opt(z.longitude), "width_ft": opt(z.widthFt),
+             "length_ft": opt(z.lengthFt), "rotation_deg": opt(z.rotationDeg)]
         }
         d["obstructions"] = keyed(all(Obstruction.self), { $0.syncID }) { o in
             ["name": o.name, "kind": o.kindRaw, "latitude": o.latitude, "longitude": o.longitude, "height_ft": o.heightFt,
@@ -169,8 +172,9 @@ enum HASyncCodec {
             var byID: [String: T] = [:]
             for m in existing { if let i = id(m) { byID[i] = m } }
             let remote = recs(c)
-            // Anything HA doesn't have (or that never got a sync id) is removed: HA is the source of truth here.
-            for m in existing where id(m).map({ remote[$0] == nil }) ?? true { ctx.delete(m) }
+            // Anything HA no longer has is removed: HA is the source of truth here. A record with no sync id
+            // was created on this Mac a moment ago and hasn't been sent yet, so it is kept.
+            for m in existing where id(m).map({ remote[$0] == nil }) ?? false { ctx.delete(m) }
             var out: [String: T] = [:]
             for (rid, r) in remote {
                 let m = byID[rid] ?? { let x = make(); ctx.insert(x); return x }()
@@ -191,9 +195,14 @@ enum HASyncCodec {
         let zones = sync("zones", SunZone.self, id: { $0.syncID }, make: { SunZone(name: "", area: "", monthlyHours: [], sunWindows: []) }) { m, r in
             m.syncID = r["id"] as? String; m.name = s(r, "name"); m.area = s(r, "area")
             m.monthlyHours = (r["monthly_hours"] as? [Any] ?? []).map { n($0) ?? -1 }; m.sunWindows = r["sun_windows"] as? [String] ?? []
-            m.measuredMonths = (r["measured_months"] as? [Any] ?? []).compactMap { n($0).map(Int.init) }; m.source = s(r, "source")
+            m.measuredMonths = (r["measured_months"] as? [Any] ?? []).compactMap { whole($0) }; m.source = s(r, "source")
             m.panelShadeRisk = r["panel_shade_risk"] as? Bool ?? false; m.maxPlantHeightFt = n(r["max_plant_height_ft"]); m.notes = s(r, "notes")
-            m.sortOrder = n(r["sort_order"]).map(Int.init) ?? 0
+            m.sortOrder = whole(r["sort_order"]) ?? 0
+            // Records saved before zones had a place in the yard don't mention one; keep what this Mac has.
+            if let lat = n(r["latitude"]), let lon = n(r["longitude"]) {
+                m.latitude = lat; m.longitude = lon; m.widthFt = n(r["width_ft"])
+                m.lengthFt = n(r["length_ft"]); m.rotationDeg = n(r["rotation_deg"])
+            }
         }
         let beds = sync("beds", GardenBed.self, id: { $0.syncID }, make: { GardenBed(name: "", latitude: 0, longitude: 0) }) { m, r in
             m.syncID = r["id"] as? String; m.name = s(r, "name"); m.latitude = n(r["latitude"]) ?? Home.latitude; m.longitude = n(r["longitude"]) ?? Home.longitude
@@ -204,7 +213,7 @@ enum HASyncCodec {
         }
         let plantings = sync("plantings", Planting.self, id: { $0.syncID }, make: { Planting(cropID: "") }) { m, r in
             m.syncID = r["id"] as? String; m.cropID = s(r, "crop_id"); m.variety = s(r, "variety"); m.datePlanted = date(r["date_planted"]) ?? .now
-            m.quantity = n(r["quantity"]).map(Int.init) ?? 1; m.isActive = r["is_active"] as? Bool ?? true; m.harvestEnded = date(r["harvest_ended"])
+            m.quantity = whole(r["quantity"]) ?? 1; m.isActive = r["is_active"] as? Bool ?? true; m.harvestEnded = date(r["harvest_ended"])
             m.yieldLbs = n(r["yield_lbs"]) ?? 0; m.notes = s(r, "notes"); m.bed = (r["bed_id"] as? String).flatMap { beds[$0] }
         }
         _ = sync("harvests", HarvestLog.self, id: { $0.syncID }, make: { HarvestLog(lbs: 0) }) { m, r in
@@ -220,7 +229,7 @@ enum HASyncCodec {
         }
         _ = sync("seeds", SeedPacket.self, id: { $0.syncID }, make: { SeedPacket(cropID: "") }) { m, r in
             m.syncID = r["id"] as? String; m.cropID = s(r, "crop_id"); m.customName = s(r, "custom_name"); m.variety = s(r, "variety")
-            m.quantity = n(r["quantity"]) ?? 0; m.unitRaw = r["unit"] as? String ?? "packets"; m.packedForYear = n(r["packed_for_year"]).map(Int.init) ?? 2026
+            m.quantity = n(r["quantity"]) ?? 0; m.unitRaw = r["unit"] as? String ?? "packets"; m.packedForYear = whole(r["packed_for_year"]) ?? Calendar.current.component(.year, from: .now)
             m.source = s(r, "source"); m.storageLocation = s(r, "storage_location"); m.germTestPercent = n(r["germ_test_percent"])
             m.isOpenPollinated = r["is_open_pollinated"] as? Bool ?? false; m.savedMyself = r["saved_myself"] as? Bool ?? false; m.notes = s(r, "notes")
             m.dateAdded = date(r["date_added"]) ?? m.dateAdded
@@ -233,7 +242,7 @@ enum HASyncCodec {
         }
         _ = sync("expenses", Expense.self, id: { $0.syncID }, make: { Expense() }) { m, r in
             m.syncID = r["id"] as? String; m.date = date(r["date"]) ?? .now; m.categoryRaw = r["category"] as? String ?? "other"; m.item = s(r, "item")
-            m.vendor = s(r, "vendor"); m.amount = n(r["amount"]) ?? 0; m.lifespanYears = n(r["lifespan_years"]).map(Int.init) ?? 1; m.notes = s(r, "notes")
+            m.vendor = s(r, "vendor"); m.amount = n(r["amount"]) ?? 0; m.lifespanYears = whole(r["lifespan_years"]) ?? 1; m.notes = s(r, "notes")
         }
         _ = sync("obstructions", Obstruction.self, id: { $0.syncID }, make: { Obstruction(name: "", kind: .evergreenTree, latitude: 0, longitude: 0, heightFt: 0) }) { m, r in
             m.syncID = r["id"] as? String; m.name = s(r, "name"); m.kindRaw = r["kind"] as? String ?? "evergreenTree"

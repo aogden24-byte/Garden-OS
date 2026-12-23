@@ -1,0 +1,831 @@
+import SwiftUI
+import SwiftData
+import UniformTypeIdentifiers
+
+/// Which way the 3D view is facing. Kept apart from the screen's own state so turning the view only redraws the compass.
+@Observable @MainActor
+final class YardHeading {
+    var degrees = 0.0
+}
+
+/// The bed or zone being dragged right now. Kept apart from the screen's own state so a drag only redraws its readout.
+@Observable @MainActor
+final class YardLiveDrag {
+    var move: YardMove?
+}
+
+/// The yard in 3D, built from an iPhone scan: turn it, move the sun, and drag beds around on the real ground.
+struct Yard3DView: View {
+    /// Lets the Today panel jump to other screens.
+    @Binding var appSection: AppSection?
+    @Environment(ScanStore.self) private var scans
+    @Environment(\.modelContext) private var context
+    @Environment(\.undoManager) private var undo
+    @Query(sort: \GardenBed.name) private var beds: [GardenBed]
+    @Query(sort: \SunZone.sortOrder) private var zones: [SunZone]
+    @Query private var obstructions: [Obstruction]
+    @Query private var soils: [SoilProfile]
+
+    @AppStorage("yard3D.look") private var look = YardLook.photo
+    @AppStorage("yard3D.showSun") private var showSun = true
+    @AppStorage("yard3D.showSunPath") private var showSunPath = true
+    @AppStorage("yard3D.showTraced") private var showTraced = true
+    @AppStorage("yard3D.showZones") private var showZones = true
+    @State private var day = Date.now
+    @State private var hour = Yard3DView.startingHour
+    @State private var period: SunExposure.Period = .coolSeason
+    @State private var selectedBed: PersistentIdentifier?
+    @State private var selectedZone: PersistentIdentifier?
+    @State private var live = YardLiveDrag()
+    /// What the last drop did, in a sentence. Fades after a few seconds.
+    @State private var notice: String?
+    @State private var placingBed = false
+    @State private var aligning = false
+    @State private var slideStepFt = 1.0
+    @State private var cameraMoves = 0
+    @State private var camera = YardCamera.wholeYard
+    @State private var heading = YardHeading()
+    @State private var preparing = false
+    @State private var inspectorShown = true
+    @State private var showControls = true
+    @State private var showHelp = false
+    @State private var confirmingDelete = false
+    @State private var confirmingRemoveScan = false
+    @State private var importing = false
+    @State private var importProblem: String?
+
+    init(selection: Binding<AppSection?>) { _appSection = selection }
+
+    private static let scanType = UTType(filenameExtension: "glb") ?? .data
+    private var frame: LocalFrame { Home.frame }
+    private var casters: [ShadeCaster] { obstructions.map { ShadeCaster($0, frame: frame) } }
+    private var bed: GardenBed? { beds.first { $0.persistentModelID == selectedBed } }
+    private var zone: SunZone? { zones.first { $0.persistentModelID == selectedZone } }
+    /// The zones drawn in the yard, in the order the 3D view numbers them.
+    private var shownZones: [SunZone] { showZones ? zones.filter { $0.footprint != nil } : [] }
+    /// The direction the house's walls run. Beds being turned click into line with it.
+    private var houseDeg: Double {
+        obstructions.first { $0.kind == .building && $0.name.hasPrefix("House") }?.rotationDeg ?? GardenProfile.current.houseRotationDeg
+    }
+
+    /// Now if the sun is up, otherwise midday, so the yard doesn't open in the dark.
+    private static var startingHour: Double {
+        let up = SolarCalculator.position(at: .now, latitude: Home.latitude, longitude: Home.longitude).elevation > 5
+        guard up else { return 12 }
+        var calendar = Calendar.current
+        calendar.timeZone = SolarCalculator.tz
+        let parts = calendar.dateComponents([.hour, .minute], from: .now)
+        return Double(parts.hour ?? 12) + (Double(parts.minute ?? 0) / 15).rounded() / 4
+    }
+
+    private var sunDate: Date { SolarCalculator.startOfLocalDay(day).addingTimeInterval(hour * 3600) }
+    private var sun: SunPosition { SolarCalculator.position(at: sunDate, latitude: Home.latitude, longitude: Home.longitude) }
+
+    private var config: YardSceneConfig {
+        var c = YardSceneConfig()
+        c.scanID = scans.loaded?.file.id
+        c.alignment = scans.alignment
+        c.look = look
+        c.sunDate = sunDate
+        c.showSun = showSun
+        c.showSunPath = showSunPath
+        c.aligning = aligning
+        c.cameraMoves = cameraMoves
+        c.camera = camera
+        c.beds = beds.map {
+            YardBedShape(name: $0.name, position: frame.toXY($0.coordinate), widthM: $0.widthFt * 0.3048, lengthM: $0.lengthFt * 0.3048,
+                         rotationDeg: $0.rotationDeg, selected: $0.persistentModelID == selectedBed)
+        }
+        c.zones = shownZones.compactMap { z in
+            z.footprint.map {
+                let r = ZonePlacement.rect($0, frame: frame)
+                return YardZoneShape(name: z.name, position: r.center, widthM: r.widthM, lengthM: r.lengthM, rotationDeg: r.rotationDeg,
+                                     selected: z.persistentModelID == selectedZone)
+            }
+        }
+        c.arranging = !placingBed
+        c.houseDeg = houseDeg
+        if showTraced {
+            c.obstacles = obstructions.map {
+                YardObstacleShape(position: frame.toXY($0.coordinate), heightM: $0.heightFt * 0.3048, isTree: !$0.kind.isRectangular,
+                                  radiusM: $0.radiusFt * 0.3048, widthM: $0.widthFt * 0.3048, lengthM: $0.lengthFt * 0.3048, rotationDeg: $0.rotationDeg)
+            }
+        }
+        return c
+    }
+
+    var body: some View {
+        content
+            .inspector(isPresented: $inspectorShown) {
+                inspector
+                    .scrollContentBackground(.hidden)
+                    .background(Color(nsColor: .windowBackgroundColor))
+                    .inspectorColumnWidth(min: 290, ideal: 330, max: 420)
+            }
+            .toolbar {
+                ToolbarItemGroup {
+                    Toggle(isOn: $placingBed) { Label("Add Bed", systemImage: "square.dashed") }
+                        .help("Add a bed: turn this on, then click the ground where the bed goes")
+                        .disabled(scans.loaded == nil || aligning)
+                    Button { moveCamera(.wholeYard) } label: { Label("Whole Yard", systemImage: "view.3d") }
+                        .help("Show the whole yard, looking north")
+                        .disabled(scans.loaded == nil)
+                    Button { moveCamera(.straightDown) } label: { Label("Top View", systemImage: "map") }
+                        .help("Look straight down, like a map")
+                        .disabled(scans.loaded == nil)
+                    Button { undo?.undo() } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
+                        .help(undo?.canUndo == true ? (undo?.undoMenuItemTitle ?? "Undo") + " (⌘Z)" : "Nothing to undo yet. Moving or turning a bed can be undone here.")
+                        .disabled(undo?.canUndo != true)
+                    Button { showHelp.toggle() } label: { Label("How to Use the 3D Yard", systemImage: "questionmark.circle") }
+                        .help("How to use the 3D yard")
+                        .popover(isPresented: $showHelp, arrowEdge: .bottom) { help }
+                    Button { inspectorShown.toggle() } label: { Label("Side Panel", systemImage: "sidebar.right") }
+                        .help(inspectorShown ? "Hide the side panel" : "Show the side panel")
+                }
+            }
+            .fileImporter(isPresented: $importing, allowedContentTypes: [Self.scanType]) { result in
+                if case .success(let url) = result { add(url) }
+            }
+            .dropDestination(for: URL.self) { urls, _ in
+                guard let url = urls.first(where: { $0.pathExtension.lowercased() == "glb" }) else { return false }
+                add(url)
+                return true
+            }
+            .alert("Garden OS couldn't use that file", isPresented: Binding(get: { importProblem != nil }, set: { if !$0 { importProblem = nil } })) {
+                Button("OK") {}
+            } message: {
+                Text(importProblem ?? "")
+            }
+            .confirmDelete("Delete \(bed?.name ?? "this bed")?", message: deleteMessage, isPresented: $confirmingDelete, action: deleteBed)
+            .confirmDelete("Remove this scan?", message: "The scan file is removed from Garden OS. The copy you added it from isn't touched.",
+                           isPresented: $confirmingRemoveScan) {
+                if let s = scans.selected { scans.remove(s) }
+            }
+            .onChange(of: scans.selectedID) { aligning = false; placingBed = false }
+            .task(id: notice) {
+                guard notice != nil else { return }
+                try? await Task.sleep(for: .seconds(8))
+                if !Task.isCancelled { withAnimation { notice = nil } }
+            }
+            #if DEBUG
+            .task {
+                // Capture aids for `-uiSnapshots`: `-uiYardHour 16.5`, `-uiYardTop YES`, `-uiYardAlign YES`,
+                // `-uiYardBed 0` and `-uiYardZone 1` (select the first bed, the second zone).
+                let d = UserDefaults.standard
+                if d.object(forKey: "uiYardBed") != nil, beds.indices.contains(d.integer(forKey: "uiYardBed")) { selectedBed = beds[d.integer(forKey: "uiYardBed")].persistentModelID }
+                if d.object(forKey: "uiYardZone") != nil, zones.indices.contains(d.integer(forKey: "uiYardZone")) { selectedZone = zones[d.integer(forKey: "uiYardZone")].persistentModelID }
+                if d.object(forKey: "uiYardHour") != nil { hour = d.double(forKey: "uiYardHour") }
+                if d.bool(forKey: "uiYardTop") { moveCamera(.straightDown) }
+                if d.bool(forKey: "uiYardAlign") { aligning = true }
+                if d.bool(forKey: "uiYardPlace") { placingBed = true }
+            }
+            #endif
+    }
+
+    // MARK: The 3D view
+
+    @ViewBuilder private var content: some View {
+        switch scans.status {
+        case .empty:
+            ContentUnavailableView {
+                Label("No 3D scan of your yard yet", systemImage: "cube.transparent")
+            } description: {
+                Text("Scan the yard with a scanning app on an iPhone Pro, export the scan as a GLB file, and add it here. Garden OS then shows the yard in 3D and uses the scan to work out shade.")
+            } actions: {
+                Button("Add Scan…") { importing = true }
+            }
+        case .failed(let why):
+            ContentUnavailableView {
+                Label("This scan couldn't be opened", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(why)
+            } actions: {
+                Button("Add Scan…") { importing = true }
+            }
+        case .loading:
+            ProgressView("Reading the scan…")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .ready:
+            YardSceneView(config: config, scan: scans.loaded, onHit: clicked, onDrag: { [live] in live.move = $0 }, onMoved: moved,
+                          onHeading: { [heading] in heading.degrees = $0 }, onPreparing: { preparing = $0 })
+                .onDeleteCommand { if selectedBed != nil { confirmingDelete = true } }
+                .overlay { if preparing { ProgressView("Building the 3D view…").padding(18).floatingPanel() } }
+                .overlay(alignment: .topLeading) { if !aligning { controls.padding(12) } }
+                .overlay(alignment: .topTrailing) { YardCompass(heading: heading).padding(12) }
+                .overlay(alignment: .bottomLeading) {
+                    if !aligning {
+                        VStack(alignment: .leading, spacing: 8) {
+                            YardDragReadout(live: live, notice: notice, beds: beds, zones: shownZones, frame: frame, houseDeg: houseDeg)
+                            sunLine
+                        }
+                        .padding(12)
+                    }
+                }
+                .overlay(alignment: .top) { hint }
+                .overlay(alignment: .bottom) { if aligning { alignPanel.padding(16).transition(.move(edge: .bottom).combined(with: .opacity)) } }
+                .animation(.easeOut(duration: 0.15), value: placingBed)
+                .animation(.easeOut(duration: 0.2), value: aligning)
+        }
+    }
+
+    @ViewBuilder private var hint: some View {
+        if placingBed {
+            HStack(spacing: 10) {
+                Label("Click the ground to place a bed", systemImage: "hand.tap")
+                Button("Cancel") { placingBed = false }.controlSize(.small).keyboardShortcut(.cancelAction)
+            }
+            .font(.callout.weight(.medium))
+            .padding(.horizontal, 14).padding(.vertical, 8)
+            .background(.regularMaterial, in: Capsule())
+            .shadow(color: .black.opacity(0.2), radius: 8, y: 2)
+            .padding(12)
+            .transition(.move(edge: .top).combined(with: .opacity))
+        } else if !scans.alignment.linedUp && !aligning {
+            HStack(spacing: 10) {
+                Label {
+                    Text("This scan isn't lined up with the map yet, so beds may sit in the wrong place and its shade isn't counted.")
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).accessibilityHidden(true)
+                }
+                Button("Line Up With Map…") { startAligning() }.controlSize(.small)
+            }
+            .font(.callout)
+            .padding(.horizontal, 14).padding(.vertical, 9)
+            .frame(maxWidth: 560)
+            .floatingPanel()
+            .padding(12)
+        }
+    }
+
+    private var controls: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button { withAnimation(.easeOut(duration: 0.15)) { showControls.toggle() } } label: {
+                HStack {
+                    Label("Sun and Shade", systemImage: "sun.max").font(.headline)
+                    Spacer()
+                    Image(systemName: "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(showControls ? 0 : -90))
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(showControls ? "Collapses the sun controls" : "Expands the sun controls")
+            if showControls {
+                Toggle("Sunlight and Shadows", isOn: $showSun)
+                    .help("Light the yard the way the sun does at the time you pick, shadows included")
+                if showSun {
+                    HStack {
+                        Text("Time")
+                        Slider(value: $hour, in: 5...21, step: 0.25) { Text("Time of day") }.labelsHidden()
+                            .accessibilityValue(clock(hour))
+                        Text(clock(hour)).monospacedDigit().frame(width: 66, alignment: .trailing)
+                    }
+                    HStack {
+                        DatePicker("Date", selection: $day, displayedComponents: .date)
+                        Button("Now") { day = .now; hour = Self.startingHour }
+                            .help("Jump to today (to this moment if the sun is up, otherwise to midday)")
+                    }
+                    Toggle("Sun's Path Across the Sky", isOn: $showSunPath)
+                        .help("Yellow dots show where the sun is through the day you picked")
+                }
+                Divider()
+                Picker("Look", selection: $look) {
+                    ForEach(YardLook.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .help("Photo shows the scan's own colors. Shape hides them so shadows are easier to read.")
+                if zones.contains(where: { $0.footprint != nil }) {
+                    Toggle("Measured Sun Zones", isOn: $showZones)
+                        .help("Show the measured sun zones as blue patches on the ground. A bed dragged onto one takes on that zone's sun hours.")
+                }
+                if !obstructions.isEmpty {
+                    Toggle("Trees and Buildings You Traced", isOn: $showTraced)
+                        .help("Show the shapes traced on the Sun Map as see-through blocks")
+                }
+            }
+        }
+        .padding(14)
+        .frame(width: 300)
+        .floatingPanel()
+    }
+
+    /// One line in plain words about where the sun is at the picked time.
+    private var sunLine: some View {
+        let s = SolarCalculator.summary(date: sunDate, latitude: Home.latitude, longitude: Home.longitude)
+        let now = sun
+        return VStack(alignment: .leading, spacing: 4) {
+            if showSun {
+                Label(now.elevation > 0 ? "Sun is \(Int(now.elevation.rounded()))° above the horizon, to the \(Self.compassWords(now.azimuth))"
+                                        : "The sun is down at \(clock(hour))",
+                      systemImage: now.elevation > 0 ? "sun.max.fill" : "moon.fill")
+                    .font(.caption.weight(.semibold))
+            }
+            if let r = s.sunrise, let st = s.sunset {
+                Text("Sunrise \(r.formatted(date: .omitted, time: .shortened)) · Sunset \(st.formatted(date: .omitted, time: .shortened)) · \(s.daylightHours.oneDecimal) h of daylight")
+                    .font(.caption2).foregroundStyle(Color.primary.opacity(0.7))
+            }
+        }
+        .padding(10)
+        .floatingPanel()
+    }
+
+    private var alignPanel: some View {
+        let a = scans.alignment
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("Line up the scan with the satellite photo").font(.headline)
+            Text("The scan is see-through. Turn and slide it until its walls, driveway and pool sit on top of the same things in the photo underneath.")
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Text("Turn").frame(width: 40, alignment: .leading)
+                Slider(value: Binding(get: { a.turnDeg }, set: { turn(to: $0) }), in: -180...180) { Text("Turn the scan") }.labelsHidden()
+                Text("\(a.turnDeg.oneDecimal)°").monospacedDigit().frame(width: 58, alignment: .trailing)
+                Button { turn(to: a.turnDeg - 0.5) } label: { Label("Turn Left a Little", systemImage: "arrow.counterclockwise") }
+                    .help("Turn half a degree counter-clockwise")
+                Button { turn(to: a.turnDeg + 0.5) } label: { Label("Turn Right a Little", systemImage: "arrow.clockwise") }
+                    .help("Turn half a degree clockwise")
+            }
+            .labelStyle(.iconOnly)
+            HStack {
+                Text("Slide").frame(width: 40, alignment: .leading)
+                Group {
+                    Button { slide(east: -1, north: 0) } label: { Label("West", systemImage: "arrow.left") }.help("Slide the scan west")
+                    Button { slide(east: 1, north: 0) } label: { Label("East", systemImage: "arrow.right") }.help("Slide the scan east")
+                    Button { slide(east: 0, north: 1) } label: { Label("North", systemImage: "arrow.up") }.help("Slide the scan north")
+                    Button { slide(east: 0, north: -1) } label: { Label("South", systemImage: "arrow.down") }.help("Slide the scan south")
+                }
+                .labelStyle(.titleAndIcon)
+                .fixedSize()
+                Spacer()
+                Picker("Each click moves", selection: $slideStepFt) {
+                    Text("3 in").tag(0.25)
+                    Text("1 ft").tag(1.0)
+                    Text("5 ft").tag(5.0)
+                }
+                .fixedSize()
+            }
+            Divider()
+            HStack {
+                Button("Start Over") { scans.resetAlignment() }
+                    .help("Put the scan back where it was before anyone lined it up")
+                Spacer()
+                Button("Cancel") { scans.cancelAlignment(); aligning = false }.keyboardShortcut(.cancelAction)
+                Button("Done") { scans.commitAlignment(); aligning = false }.keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(16)
+        .frame(width: 640)
+        .floatingPanel()
+    }
+
+    private var help: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("How to use the 3D yard").font(.headline)
+            Text("This is your yard as the iPhone scanned it. Shade here comes from the real walls, fences and plants in the scan.")
+                .font(.callout).foregroundStyle(.secondary)
+            Label("**Drag open ground** to turn the yard. **Pinch** to zoom. **Scroll with two fingers** to slide it. **Whole Yard** and **Top View** in the toolbar bring you back.", systemImage: "rotate.3d")
+            Label("Move the **Time** slider and pick a **Date** to watch the shadows move across the beds.", systemImage: "sun.max")
+            Label("Turn on **Add Bed**, then click the ground. Click a bed to change it. Press Delete to remove it.", systemImage: "square.dashed")
+            Label("**Drag a bed** to move it. Click it and **drag its white ball** to turn it; it clicks into line with the house. The **arrow keys** slide it 3 inches (a foot with Shift). **Top View** is the most exact, and **⌘Z** undoes a move.", systemImage: "hand.draw")
+            Label("The **blue patches** are your measured sun zones. Drop a bed on one and it takes on that zone's sun hours, which planting advice then uses. Click a patch to move or resize the zone itself.", systemImage: "sun.max.trianglebadge.exclamationmark")
+            Label("The scan only reaches about 20 ft up. Trace taller trees and the roof peak on the **Sun Map** so their shade counts too.", systemImage: "tree")
+            Label("Took a new scan? Use **Add Scan…** in the side panel, then **Line Up With Map…** once.", systemImage: "cube.transparent")
+        }
+        .font(.callout)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(18)
+        .frame(width: 440)
+    }
+
+    // MARK: Side panel
+
+    @ViewBuilder private var inspector: some View {
+        if let bed {
+            BedInspector(bed: bed, soils: soils, frame: frame, casters: casters, onDone: { selectedBed = nil }) { confirmingDelete = true }
+                .id(bed.persistentModelID)
+        } else if let zone {
+            ZoneYardInspector(zone: zone, onDone: { selectedZone = nil }, onChange: { refit(zone) }, openZones: { appSection = .zones })
+                .id(zone.persistentModelID)
+        } else {
+            yardPanel
+        }
+    }
+
+    private var yardPanel: some View {
+        @Bindable var scans = scans
+        return Form {
+            YardTodaySections(selection: $appSection)
+            Section("Beds by sun") {
+                Picker("Sun for", selection: $period) {
+                    ForEach(SunExposure.Period.allCases) { Text($0.rawValue).tag($0) }
+                }
+                if beds.isEmpty {
+                    Text("No beds yet. Turn on Add Bed in the toolbar, then click the ground.").foregroundStyle(.secondary)
+                }
+                ForEach(beds) { bed in
+                    let h = SunExposure.bedSunHours(bed, frame: frame, period: period, casters: casters)
+                    Button { selectedZone = nil; selectedBed = bed.persistentModelID } label: {
+                        HStack {
+                            Circle().fill(SunColor.color(hours: h)).frame(width: 10).accessibilityHidden(true)
+                            Text(bed.name)
+                            Spacer()
+                            Text("\(h.oneDecimal) h · \(SunExposure.label(hours: h))").foregroundStyle(.secondary)
+                            Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(.tertiary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            if !zones.isEmpty {
+                Section {
+                    ForEach(zones) { z in
+                        if z.footprint != nil {
+                            Button { selectedBed = nil; showZones = true; selectedZone = z.persistentModelID } label: {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(z.name)
+                                        Text(z.beds.isEmpty ? "No beds in it" : z.beds.map(\.name).sorted().joined(separator: ", "))
+                                            .font(.caption).foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    Text(z.hours(month: Calendar.current.component(.month, from: .now)).map { "\($0.oneDecimal) h now" } ?? "No hours yet")
+                                        .foregroundStyle(.secondary)
+                                    Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(.tertiary)
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        } else {
+                            LabeledContent(z.name) {
+                                Button("Place in Yard") { placeInYard(z) }
+                                    .help("Put this zone in the middle of the yard as a blue patch, then drag it to where it belongs")
+                                    .disabled(scans.loaded == nil)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Measured sun zones")
+                } footer: {
+                    Text("Drag a bed onto a zone's blue patch and the bed takes on that zone's measured sun hours. Drag it off and it goes back to the shade worked out from the scan.")
+                }
+            }
+            Section {
+                if scans.scans.count > 1 {
+                    Picker("Showing", selection: $scans.selectedID) {
+                        ForEach(scans.scans) { Text($0.title).tag(Optional($0.id)) }
+                    }
+                } else if let s = scans.selected {
+                    LabeledContent("Showing", value: s.title)
+                }
+                if scans.selected != nil {
+                    LabeledContent("Position on the map", value: scans.alignment.linedUp ? "Lined up" : "Not lined up yet")
+                    Toggle("Use Scan for Shade", isOn: $scans.useForShade)
+                        .help("Count the walls, fences and plants in the scan when working out each bed's sun hours")
+                        .disabled(!scans.alignment.linedUp)
+                    Button("Line Up With Map…") { startAligning() }
+                        .help("Turn and slide the scan until it matches the satellite photo")
+                        .disabled(scans.loaded == nil || aligning)
+                }
+                HStack {
+                    Button("Add Scan…") { importing = true }
+                        .help("Add a newer scan (a GLB file). You can also drag the file onto the 3D view.")
+                    if let s = scans.selected, !s.builtIn {
+                        Button("Remove…") { confirmingRemoveScan = true }
+                            .help("Remove this scan from Garden OS")
+                    }
+                }
+            } header: {
+                Text("3D scan")
+            } footer: {
+                Text("The scan only reaches about 20 ft above the ground. Taller trees and the roof peak cast shade only once you trace them on the Sun Map.")
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    // MARK: Actions
+
+    private func clicked(_ hit: YardHit) {
+        guard !aligning else { return }
+        switch hit {
+        case .bed(let i):
+            guard !placingBed, beds.indices.contains(i) else { return }
+            selectedZone = nil
+            selectedBed = beds[i].persistentModelID
+            inspectorShown = true
+        case .zone(let i, let p):
+            if placingBed { addBed(at: p); return }
+            guard shownZones.indices.contains(i) else { return }
+            selectedBed = nil
+            selectedZone = shownZones[i].persistentModelID
+            inspectorShown = true
+        case .ground(let p):
+            guard placingBed else { selectedBed = nil; selectedZone = nil; return }
+            addBed(at: p)
+        case .nothing:
+            if !placingBed { selectedBed = nil; selectedZone = nil }
+        }
+    }
+
+    private func addBed(at p: SIMD2<Double>) {
+        let c = frame.toCoord(p)
+        let bed = GardenBed(name: "Bed \(beds.count + 1)", latitude: c.latitude, longitude: c.longitude)
+        bed.soil = soils.first
+        // Along the side yard, a new bed starts out lined up with the house instead of with north.
+        bed.rotationDeg = houseDeg.truncatingRemainder(dividingBy: 180)
+        context.insert(bed)
+        ZonePlacement.assign(bed, zones: zones, frame: frame)
+        try? context.save()
+        placingBed = false
+        selectedZone = nil
+        selectedBed = bed.persistentModelID
+        inspectorShown = true
+        if let z = bed.sunZone { notice = "\(bed.name) is in “\(z.name)”: \(z.sunThisMonth())." }
+    }
+
+    /// A bed or zone was dropped somewhere new (or slid with the arrow keys).
+    private func moved(_ m: YardMove) {
+        let c = frame.toCoord(m.position)
+        switch m.item {
+        case .bed(let i):
+            guard beds.indices.contains(i) else { return }
+            let bed = beds[i], was = bed.sunZone
+            let spot = YardEdits.BedSpot(latitude: c.latitude, longitude: c.longitude, rotationDeg: m.rotationDeg,
+                                         zone: ZonePlacement.zone(for: bed, at: m.position, zones: zones, frame: frame))
+            YardEdits.put(bed, at: spot, name: m.turning ? "Turn \(bed.name)" : "Move \(bed.name)", undo: undo, context: context)
+            selectedZone = nil
+            selectedBed = bed.persistentModelID
+            if let z = bed.sunZone, z.footprint != nil {
+                let limit = z.maxPlantHeightFt.map { " Keep plants under \($0.formatted()) ft here." } ?? ""
+                notice = "\(bed.name) is in “\(z.name)”: \(z.sunThisMonth()).\(limit)"
+            } else if was?.footprint != nil {
+                notice = "\(bed.name) is outside the measured sun zones now. Its sun hours come from \(ScanShade.current == nil ? "what's traced on the Sun Map" : "the 3D scan")."
+            } else {
+                notice = nil
+            }
+        case .zone(let i):
+            guard shownZones.indices.contains(i), var spot = shownZones[i].footprint else { return }
+            let zone = shownZones[i]
+            spot.latitude = c.latitude; spot.longitude = c.longitude; spot.rotationDeg = m.rotationDeg
+            YardEdits.put(zone, at: spot, name: "Move Sun Zone", undo: undo, context: context)
+            notice = zone.beds.isEmpty ? "No beds are inside “\(zone.name)” where it is now."
+                                       : "“\(zone.name)” now covers \(zone.beds.map(\.name).sorted().formatted(.list(type: .and)))."
+        }
+    }
+
+    /// After a zone's size or position is edited in the side panel: beds inside it join it, beds left outside leave it.
+    private func refit(_ zone: SunZone) {
+        ZonePlacement.refit(zone, beds: beds, zones: zones, frame: frame)
+        try? context.save()
+    }
+
+    /// Gives a zone with no place in the yard a starting patch in the middle of the scan, ready to be dragged.
+    private func placeInYard(_ zone: SunZone) {
+        var middle = SIMD2<Double>(0, 0)
+        if let mesh = scans.loaded?.mesh {
+            middle = scans.alignment.toMap(SIMD2(Double(mesh.min.x + mesh.max.x) / 2, Double(mesh.min.z + mesh.max.z) / 2))
+        }
+        let c = frame.toCoord(middle)
+        zone.footprint = ZoneFootprint(latitude: c.latitude, longitude: c.longitude, widthFt: 6, lengthFt: 12, rotationDeg: houseDeg.truncatingRemainder(dividingBy: 180))
+        refit(zone)
+        showZones = true
+        selectedBed = nil
+        selectedZone = zone.persistentModelID
+    }
+
+    private var deleteMessage: String {
+        guard let bed, !bed.plantings.isEmpty else { return "This can't be undone." }
+        return "Its \(bed.plantings.count) planting record\(bed.plantings.count == 1 ? "" : "s") and harvest history go with it. This can't be undone."
+    }
+
+    private func deleteBed() {
+        if let bed { undo?.removeAllActions(withTarget: bed) }
+        bed.map(context.delete)
+        selectedBed = nil
+        try? context.save()
+    }
+
+    private func moveCamera(_ to: YardCamera) {
+        camera = to
+        cameraMoves += 1
+    }
+
+    private func add(_ url: URL) {
+        do { try scans.add(from: url) } catch { importProblem = error.localizedDescription }
+    }
+
+    private func startAligning() {
+        placingBed = false
+        selectedBed = nil
+        selectedZone = nil
+        aligning = true
+    }
+
+    /// Turns the scan about its own middle, so it spins in place instead of swinging away.
+    private func turn(to degrees: Double) {
+        guard let mesh = scans.loaded?.mesh else { return }
+        let middle = SIMD2(Double(mesh.min.x + mesh.max.x) / 2, Double(mesh.min.z + mesh.max.z) / 2)
+        scans.nudge { a in
+            let before = a.toMap(middle)
+            a.turnDeg = min(180, max(-180, (degrees * 10).rounded() / 10))
+            let after = a.toMap(middle)
+            a.eastM += before.x - after.x
+            a.northM += before.y - after.y
+        }
+    }
+
+    private func slide(east: Double, north: Double) {
+        let step = slideStepFt * 0.3048
+        scans.nudge { $0.eastM += east * step; $0.northM += north * step }
+    }
+
+    private func clock(_ h: Double) -> String {
+        let hr = Int(h), min = Int(((h - Double(hr)) * 60).rounded())
+        return String(format: "%d:%02d %@", hr % 12 == 0 ? 12 : hr % 12, min, hr < 12 ? "AM" : "PM")
+    }
+
+    static func compassWords(_ bearing: Double) -> String {
+        let names = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
+        let b = (bearing.truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)
+        return names[Int((b / 45).rounded()) % 8]
+    }
+}
+
+/// Changes to where things sit in the yard. Each can be undone and redone from the Edit menu.
+@MainActor
+enum YardEdits {
+    struct BedSpot {
+        var latitude: Double, longitude: Double, rotationDeg: Double
+        var zone: SunZone?
+    }
+
+    static func put(_ bed: GardenBed, at spot: BedSpot, name: String, undo: UndoManager?, context: ModelContext) {
+        // A bed deleted since the move can't be put back.
+        guard bed.modelContext != nil, !bed.isDeleted else { return }
+        let before = BedSpot(latitude: bed.latitude, longitude: bed.longitude, rotationDeg: bed.rotationDeg, zone: bed.sunZone)
+        bed.latitude = spot.latitude; bed.longitude = spot.longitude; bed.rotationDeg = spot.rotationDeg
+        bed.sunZone = spot.zone?.modelContext == nil ? nil : spot.zone
+        try? context.save()
+        undo?.registerUndo(withTarget: bed) { [weak undo] bed in
+            MainActor.assumeIsolated { put(bed, at: before, name: name, undo: undo, context: context) }
+        }
+        undo?.setActionName(name)
+    }
+
+    /// Moves a zone, then links the beds now inside it and unlinks the ones left outside.
+    static func put(_ zone: SunZone, at spot: ZoneFootprint, name: String, undo: UndoManager?, context: ModelContext) {
+        guard zone.modelContext != nil, !zone.isDeleted, let before = zone.footprint else { return }
+        zone.footprint = spot
+        ZonePlacement.refit(zone, beds: (try? context.fetch(FetchDescriptor<GardenBed>())) ?? [],
+                            zones: (try? context.fetch(FetchDescriptor<SunZone>())) ?? [], frame: Home.frame)
+        try? context.save()
+        undo?.registerUndo(withTarget: zone) { [weak undo] zone in
+            MainActor.assumeIsolated { put(zone, at: before, name: name, undo: undo, context: context) }
+        }
+        undo?.setActionName(name)
+    }
+}
+
+/// The line at the bottom of the 3D view: what a bed being dragged is over and how close it is to its neighbors,
+/// or what the last drop did.
+private struct YardDragReadout: View {
+    let live: YardLiveDrag
+    let notice: String?
+    let beds: [GardenBed]
+    let zones: [SunZone]
+    let frame: LocalFrame
+    let houseDeg: Double
+
+    var body: some View {
+        if let text = live.move.flatMap(words) ?? notice {
+            Text(text)
+                .font(.callout.weight(.medium))
+                .monospacedDigit()
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(10)
+                .frame(maxWidth: 520, alignment: .leading)
+                .fixedSize(horizontal: true, vertical: false)
+                .floatingPanel()
+                .accessibilityAddTraits(.updatesFrequently)
+        }
+    }
+
+    private func words(_ m: YardMove) -> String? {
+        switch m.item {
+        case .bed(let i):
+            guard beds.indices.contains(i) else { return nil }
+            let bed = beds[i]
+            if m.turning {
+                let off = (m.rotationDeg - houseDeg).remainder(dividingBy: 90)
+                return "\(bed.name) · turned \(Int(m.rotationDeg.rounded()))° from north" + (abs(off) < 0.5 ? " · lined up with the house" : "")
+            }
+            let here = YardRect(center: m.position, widthM: bed.widthFt * 0.3048, lengthM: bed.lengthFt * 0.3048, rotationDeg: m.rotationDeg)
+            var parts = [bed.name]
+            if let z = ZonePlacement.zone(at: m.position, zones: zones, frame: frame) {
+                parts.append("in “\(z.name)”, \(z.sunThisMonth())")
+            } else if !zones.isEmpty {
+                parts.append("outside the measured sun zones")
+            }
+            let others = beds.indices.filter { $0 != i }.map { (beds[$0].name, here.gap(to: ZonePlacement.rect(beds[$0], frame: frame))) }
+            if let (name, gap) = others.min(by: { $0.1 < $1.1 }), gap < 6 {
+                parts.append(gap == 0 ? "overlaps \(name)" : "\(Self.distance(gap)) from \(name)")
+            }
+            return parts.joined(separator: " · ")
+        case .zone(let i):
+            guard zones.indices.contains(i), let f = zones[i].footprint else { return nil }
+            var rect = ZonePlacement.rect(f, frame: frame)
+            rect.center = m.position
+            let inside = beds.filter { rect.contains(frame.toXY($0.coordinate)) }.map(\.name)
+            return "“\(zones[i].name)” · " + (inside.isEmpty ? "no beds inside" : "covers \(inside.formatted(.list(type: .and)))")
+        }
+    }
+
+    /// "8 in" under a foot, "2.5 ft" above.
+    private static func distance(_ meters: Double) -> String {
+        let feet = meters / 0.3048
+        return feet < 1 ? "\(max(1, Int((feet * 12).rounded()))) in" : "\(feet.oneDecimal) ft"
+    }
+}
+
+/// The side panel for a measured sun zone picked in the 3D yard: what it measured, and where it sits.
+private struct ZoneYardInspector: View {
+    @Bindable var zone: SunZone
+    let onDone: () -> Void
+    /// Called after the zone's size or position changes, so beds can be linked afresh.
+    let onChange: () -> Void
+    let openZones: () -> Void
+
+    /// One of the zone's measurements in feet or degrees, calling `onChange` when edited.
+    private func value(_ path: WritableKeyPath<ZoneFootprint, Double>) -> Binding<Double> {
+        Binding(get: { zone.footprint?[keyPath: path] ?? 0 },
+                set: { new in
+                    guard var f = zone.footprint, f[keyPath: path] != new else { return }
+                    f[keyPath: path] = new
+                    zone.footprint = f
+                    onChange()
+                })
+    }
+
+    var body: some View {
+        Form {
+            InspectorHeader(title: "Sun zone", onDone: onDone)
+            Section {
+                LabeledContent("Name", value: zone.name)
+                LabeledContent("Part of the yard", value: zone.area)
+                LabeledContent("Sun this month", value: zone.sunThisMonth().prefix(1).uppercased() + zone.sunThisMonth().dropFirst())
+                if let limit = zone.maxPlantHeightFt {
+                    LabeledContent("Tallest plants", value: "\(limit.formatted()) ft")
+                }
+                Button("Open Sun Zones", action: openZones)
+                    .help("See and edit this zone's sun hours for every month")
+            }
+            Section {
+                NumberField("Width (ft)", value: value(\.widthFt), in: 1...200, decimals: 1)
+                NumberField("Length (ft)", value: value(\.lengthFt), in: 1...200, decimals: 1)
+                Slider(value: value(\.rotationDeg), in: 0...180, step: 1) { Text("Turn \(Int((zone.rotationDeg ?? 0).rounded()))°") }
+                NudgeControl(lat: value(\.latitude), lon: value(\.longitude))
+            } header: {
+                Text("Where it is in the yard")
+            } footer: {
+                Text("Garden OS can only guess where a zone is. Drag the blue patch, or use these controls, until it covers the ground the measurements were taken on.")
+            }
+            Section {
+                if zone.beds.isEmpty {
+                    Text("No beds here yet. Drag a bed onto the blue patch and it's linked to this zone.").foregroundStyle(.secondary)
+                }
+                ForEach(zone.beds.sorted { $0.name < $1.name }) { Text($0.name) }
+            } header: {
+                Text("Beds in this zone")
+            } footer: {
+                Text("Planting advice for these beds uses this zone's measured sun hours.")
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+/// A small compass in the corner of the 3D view: the red tip points north however the view is turned.
+private struct YardCompass: View {
+    let heading: YardHeading
+
+    var body: some View {
+        ZStack {
+            Circle().fill(.thickMaterial)
+            Circle().strokeBorder(.separator.opacity(0.5), lineWidth: 0.5)
+            VStack(spacing: 1) {
+                Image(systemName: "arrowtriangle.up.fill").font(.system(size: 9)).foregroundStyle(.red)
+                Text("N").font(.system(size: 11, weight: .bold))
+                Spacer(minLength: 0)
+            }
+            .padding(.top, 4)
+            .rotationEffect(.degrees(-heading.degrees))
+        }
+        .frame(width: 46, height: 46)
+        .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
+        .help("The red tip points north")
+        .accessibilityElement()
+        .accessibilityLabel("Compass")
+        .accessibilityValue("The view is facing \(Yard3DView.compassWords(heading.degrees))")
+    }
+}

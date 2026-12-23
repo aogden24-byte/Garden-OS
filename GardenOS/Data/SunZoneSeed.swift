@@ -52,6 +52,31 @@ enum SunZoneSeed {
     }
 }
 
+extension SunZoneSeed {
+    /// Where the four side-yard zones sit: three strips running along the house's north-east wall (beside the wall,
+    /// the middle, and along the fence), with the fence strip split into its north-west two-thirds and south-east end.
+    /// Worked out from the traced house if there is one, otherwise from the house size given in setup.
+    static func footprints(house: Obstruction?, profile p: GardenProfile, wallFt: Double? = nil) -> [String: ZoneFootprint] {
+        let center = house?.coordinate ?? Home.coordinate
+        let toWall = wallFt ?? (house?.lengthFt ?? p.houseFrontageFt) / 2
+        let depth = house?.widthFt ?? p.houseDepthFt
+        let ne = house?.rotationDeg ?? p.neBearing
+        let se = (ne + 90).truncatingRemainder(dividingBy: 360)
+        let strip = p.sideYardWidthFt / 3
+        func spot(_ row: Double, along: Double, length: Double) -> ZoneFootprint {
+            let out = GardenProfile.offset(center, bearing: ne, feet: toWall + strip * (row + 0.5))
+            let c = GardenProfile.offset(out, bearing: se, feet: along)
+            return ZoneFootprint(latitude: c.latitude, longitude: c.longitude, widthFt: strip, lengthFt: length, rotationDeg: se)
+        }
+        return [
+            "Beside house wall": spot(0, along: 0, length: depth),
+            "Middle of yard": spot(1, along: 0, length: depth),
+            "Fence panels (NW end & middle)": spot(2, along: -depth / 6, length: depth * 2 / 3),
+            "Fence SE end": spot(2, along: depth / 3, length: depth / 3),
+        ]
+    }
+}
+
 extension CropDatabase {
     /// Typical mature height in feet (staked or trellised where that's normal), for solar-panel clearance checks.
     static let matureHeightFt: [String: Double] = [
@@ -61,6 +86,8 @@ extension CropDatabase {
         "broccoli": 2.5, "cabbage": 1.5, "cauliflower": 2, "collards": 3, "kale": 2.5, "mustard": 1.5,
         "lettuce": 1, "spinach": 1, "chard": 2, "peas": 4, "beet": 1, "carrot": 1, "radish": 0.7, "turnip": 1,
         "onion": 1.5, "greenonion": 1.5, "garlic": 2, "potato": 2, "cilantro": 2, "dill": 3, "parsley": 1,
+        "celery": 2, "chives": 1, "mint": 2, "pennyroyal": 1, "lemonmint": 2.5, "anise": 2, "yarrow": 2.5, "rosemary": 4,
+        "thyme": 1, "sage": 2, "lavender": 2, "lemongrass": 4, "borage": 2.5, "calendula": 1.5, "echinacea": 2.5,
     ]
 
     /// Months a crop occupies the ground, starting with the planting month.

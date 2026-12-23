@@ -9,211 +9,230 @@ struct DashboardView: View {
     @Query private var obstructions: [Obstruction]
     @Query private var gauge: [RainGaugeReading]
     @Query private var plantings: [Planting]
+    @AppStorage("homeAddress") private var address = Home.defaultAddress
+    @AppStorage("almanacNotes") private var almanacNotes = ""
 
     private var month: Int { Calendar.current.component(.month, from: .now) }
     private var moon: MoonState { MoonCalculator.state(at: .now) }
 
+    private var waterStatuses: [BedWaterStatus] {
+        beds.map { WaterBalance.status(for: $0, weather: weather.days, gaugeReadings: gauge) }.filter { $0.action != .noCrops }
+    }
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                header
-                SetupBanner(selection: $selection)
-                if !weather.alerts.isEmpty {
-                    Card("Alerts", symbol: "exclamationmark.triangle.fill") {
-                        Bullets(items: weather.alerts)
-                    }
-                }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: 16, alignment: .top)], spacing: 16) {
-                    NextActionsCard(selection: $selection)
-                    weatherCard
-                    waterCard
-                    plantNowCard
-                    moonCard
-                    almanacCard
-                    pestsCard
-                    seasonCard
+        let statuses = waterStatuses
+        Page {
+            header
+            SetupBanner(selection: $selection)
+            if !weather.alerts.isEmpty {
+                Card("Alerts", symbol: "exclamationmark.triangle.fill", tint: .orange) {
+                    Bullets(items: weather.alerts)
                 }
             }
-            .padding(20)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 12)], spacing: 12) { tiles(statuses) }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: Theme.gap, alignment: .top)], spacing: Theme.gap) {
+                NextActionsCard(selection: $selection)
+                weatherCard
+                waterCard(statuses)
+                plantNowCard
+                moonCard
+                almanacCard
+                pestsCard
+                seasonCard
+            }
         }
-        .navigationTitle("Today")
         .toolbar {
             Button {
                 Task { await weather.refresh(latitude: Home.latitude, longitude: Home.longitude) }
-            } label: { Label("Refresh weather", systemImage: "arrow.clockwise") }
+            } label: { Label("Refresh Weather", systemImage: "arrow.clockwise") }
+                .help("Refresh weather (⌘R)")
+                .disabled(weather.isLoading)
         }
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(Date.now.formatted(date: .complete, time: .omitted)).font(.largeTitle.bold())
-            let s = SolarCalculator.summary(date: .now, latitude: Home.latitude, longitude: Home.longitude)
-            HStack(spacing: 14) {
-                Label(UserDefaults.standard.string(forKey: "homeAddress") ?? Home.defaultAddress, systemImage: "mappin.and.ellipse")
+        let s = SolarCalculator.summary(date: .now, latitude: Home.latitude, longitude: Home.longitude)
+        return VStack(alignment: .leading, spacing: 6) {
+            PageHeader(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+            HStack(spacing: 16) {
+                Label(address, systemImage: "mappin.and.ellipse")
+                Label("Central Florida planting calendar", systemImage: "calendar")
                 if let r = s.sunrise, let st = s.sunset {
-                    Label("\(r.formatted(date: .omitted, time: .shortened)) – \(st.formatted(date: .omitted, time: .shortened)) (\(s.daylightHours.oneDecimal) h)", systemImage: "sunrise.fill")
+                    Label("\(r.formatted(date: .omitted, time: .shortened)) – \(st.formatted(date: .omitted, time: .shortened))", systemImage: "sunrise")
                 }
-                Label("USDA zone 9b–10a · Central Florida", systemImage: "thermometer.sun")
             }
-            .foregroundStyle(.secondary)
-            if let e = weather.error { Text(e).font(.caption).foregroundStyle(.orange) }
+            .font(.callout).foregroundStyle(.secondary).lineLimit(1)
+            if let e = weather.error { Label(e, systemImage: "wifi.exclamationmark").font(.caption).foregroundStyle(.orange) }
         }
+    }
+
+    @ViewBuilder private func tiles(_ statuses: [BedWaterStatus]) -> some View {
+        let s = SolarCalculator.summary(date: .now, latitude: Home.latitude, longitude: Home.longitude)
+        if let t = weather.today {
+            StatTile(title: "Today", value: "\(Int(t.highF.rounded()))° / \(Int(t.lowF.rounded()))°",
+                     caption: t.rainIn > 0.01 ? "\(t.rainIn.inches) of rain" : (t.rainChance.map { "\(Int($0))% chance of rain" } ?? "No rain"),
+                     symbol: t.conditionSymbol)
+        } else {
+            StatTile(title: "Today", value: "—", caption: weather.isLoading ? "Loading weather…" : "No weather data yet", symbol: "cloud.sun")
+        }
+        StatTile(title: "Rain, last 7 days", value: weather.rain(lastDays: 7).inches,
+                 caption: "\(weather.rain(lastDays: 21).inches) over 21 days", symbol: "cloud.rain")
+        let thirsty = statuses.filter { $0.action == .waterNow || $0.action == .waterSoon }.count
+        StatTile(title: "Watering", value: statuses.isEmpty ? "—" : thirsty == 0 ? "All good" : "\(thirsty) bed\(thirsty == 1 ? "" : "s")",
+                 caption: statuses.isEmpty ? "Add beds and plantings" : thirsty == 0 ? "No bed needs water today" : "need\(thirsty == 1 ? "s" : "") water",
+                 symbol: "drop", tint: statuses.isEmpty ? .primary : thirsty == 0 ? .green : .orange)
+        StatTile(title: "Daylight", value: "\(s.daylightHours.oneDecimal) h", caption: "Sun peaks \(Int(s.maxElevation))° above the horizon", symbol: "sun.max")
+        StatTile(title: "Moon", value: moon.phaseName, caption: "In \(moon.sign.name), a \(moon.sign.fertility.rawValue.lowercased()) sign", symbol: moon.symbol)
     }
 
     private var weatherCard: some View {
-        Card("Weather", symbol: "cloud.sun.fill") {
-            if weather.days.isEmpty {
+        Card("Forecast", symbol: "cloud.sun.fill", tint: .blue) {
+            let today = Calendar.current.startOfDay(for: .now)
+            let upcoming = weather.days.filter { $0.date >= today }.prefix(5)
+            if upcoming.isEmpty {
                 Text(weather.isLoading ? "Loading…" : "No weather data yet.").foregroundStyle(.secondary)
             } else {
-                HStack(spacing: 18) {
-                    ForEach(weather.forecast.prefix(5)) { d in
-                        VStack(spacing: 4) {
-                            Text(d.date.formatted(.dateTime.weekday(.abbreviated))).font(.caption.bold())
-                            Image(systemName: d.conditionSymbol).symbolRenderingMode(.multicolor).font(.title2)
-                            Text("\(Int(d.highF))°/\(Int(d.lowF))°").font(.caption).monospacedDigit()
-                            Text(d.rainIn > 0.01 ? d.rainIn.inches : "—").font(.caption2).foregroundStyle(.blue)
+                HStack(spacing: 0) {
+                    ForEach(upcoming) { d in
+                        VStack(spacing: 5) {
+                            Text(Calendar.current.isDateInToday(d.date) ? "Today" : d.date.formatted(.dateTime.weekday(.abbreviated)))
+                                .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                            WeatherIcon(symbol: d.conditionSymbol).font(.title2).frame(height: 26)
+                            Text("\(Int(d.highF.rounded()))°").font(.callout.weight(.medium)).monospacedDigit()
+                            Text("\(Int(d.lowF.rounded()))°").font(.callout).monospacedDigit().foregroundStyle(.secondary)
+                            Text(d.rainIn > 0.01 ? d.rainIn.inches : " ").font(.caption2).foregroundStyle(.blue)
                         }
+                        .frame(maxWidth: .infinity)
+                        .accessibilityElement(children: .combine)
                     }
                 }
-                Divider()
-                HStack {
-                    LabeledContent("Rain, last 7 days", value: weather.rain(lastDays: 7).inches)
-                    Spacer()
-                    LabeledContent("Rain, last 21 days", value: weather.rain(lastDays: 21).inches)
+                if let u = weather.lastUpdated {
+                    Text("Updated \(u.formatted(date: .omitted, time: .shortened))").font(.caption).foregroundStyle(.tertiary)
                 }
-                .font(.callout)
             }
         }
     }
 
-    private var waterCard: some View {
-        Card("Water needs", symbol: "drop.fill") {
-            let statuses = beds.map { WaterBalance.status(for: $0, weather: weather.days, gaugeReadings: gauge) }.filter { $0.action != .noCrops }
+    private func waterCard(_ statuses: [BedWaterStatus]) -> some View {
+        Card("Watering", symbol: "drop.fill", tint: .blue) {
             if statuses.isEmpty {
-                Text("Add beds and plantings to get per-bed watering advice.").foregroundStyle(.secondary)
+                Text("Add beds and what's planted in them to get watering advice for each bed.").foregroundStyle(.secondary)
             } else {
                 ForEach(statuses) { s in
-                    HStack(alignment: .top) {
-                        Image(systemName: icon(s.action)).foregroundStyle(color(s.action))
-                        VStack(alignment: .leading) {
-                            Text(s.bedName).bold()
-                            Text(s.recommendation).font(.callout).foregroundStyle(.secondary)
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: s.action.symbol).foregroundStyle(s.action.color).frame(width: 18)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(s.bedName).fontWeight(.medium)
+                            Text(s.recommendation).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         }
-                        Spacer()
-                        Gauge(value: s.percentFull) { EmptyView() }
-                            .gaugeStyle(.accessoryCircularCapacity).tint(color(s.action)).scaleEffect(0.6).frame(width: 34, height: 34)
+                        Spacer(minLength: 8)
+                        Text("\(Int(s.percentFull * 100))%").font(.callout).monospacedDigit().foregroundStyle(.secondary)
+                            .help("How full the soil's water reserve is")
                     }
                 }
             }
-            Button("Open water planner →") { selection = .water }.buttonStyle(.link)
+            LinkButton("Open Water") { selection = .water }
         }
     }
 
     private var plantNowCard: some View {
-        Card("Plant now", symbol: "leaf.fill") {
+        Card("Plant now", symbol: "leaf.fill", tint: .green) {
             let recs = RecommendationEngine.recommendations(date: .now, beds: beds, seeds: seeds, frame: Home.frame,
                                                             casters: obstructions.map { ShadeCaster($0, frame: Home.frame) }, weather: weather)
+            if recs.isEmpty { Text("Nothing is in its planting window today.").foregroundStyle(.secondary) }
             ForEach(recs.prefix(7)) { r in
                 HStack {
-                    Text(r.crop.name).bold()
-                    if !r.seeds.isEmpty { Badge(text: "In vault", color: .green) }
-                    if r.almanacInWindow { Badge(text: "Almanac window", color: .purple) }
+                    Text(r.crop.name).fontWeight(.medium)
+                    if !r.seeds.isEmpty { Badge(text: "Have seed", color: .green) }
+                    if r.almanacInWindow { Badge(text: "Almanac", color: .purple) }
                     Spacer()
-                    if let b = r.bestBeds.first { Text("→ \(b.bedName)").foregroundStyle(.secondary) }
+                    if let b = r.bestBeds.first { Text(b.bedName).foregroundStyle(.secondary).lineLimit(1) }
                 }
                 .font(.callout)
             }
-            Button("Full planting plan →") { selection = .planner }.buttonStyle(.link)
+            LinkButton("Open What to Plant") { selection = .planner }
         }
     }
 
     private var moonCard: some View {
-        Card("Moon & Almanac timing", symbol: "moon.stars.fill") {
+        Card("Moon timing", symbol: "moon.stars.fill", tint: .indigo) {
             HStack(spacing: 14) {
-                Image(systemName: moon.symbol).font(.system(size: 40))
+                Image(systemName: moon.symbol).font(.system(size: 38)).foregroundStyle(.secondary)
                 VStack(alignment: .leading) {
-                    Text(moon.phaseName).font(.title3.bold())
-                    Text("Moon in \(moon.sign.name) \(moon.sign.symbol), \(moon.sign.fertility.rawValue.lowercased()) sign · \(Int(moon.illumination * 100))% lit")
-                        .foregroundStyle(.secondary)
+                    Text(moon.phaseName).font(.title3.weight(.semibold))
+                    Text("Moon in \(moon.sign.name), \(moon.sign.fertility.rawValue.lowercased()) sign · \(Int(moon.illumination * 100))% lit")
+                        .font(.callout).foregroundStyle(.secondary)
                 }
             }
+            Divider()
             ForEach(AlmanacActivity.allCases) { a in
                 let today = a.isFavorable(moon)
                 let next = MoonCalculator.favorableRanges(a, days: 30).first
                 HStack {
-                    Image(systemName: a.symbol).frame(width: 18)
+                    Image(systemName: a.symbol).frame(width: 18).foregroundStyle(.secondary)
                     Text(a.rawValue)
                     Spacer()
-                    Text(today ? "Today ✓" : next.map { MoonCalculator.format($0) } ?? "—")
-                        .foregroundStyle(today ? .green : .secondary)
+                    if today {
+                        Label("Today", systemImage: "checkmark").foregroundStyle(.green).fontWeight(.medium)
+                    } else {
+                        Text(next.map { MoonCalculator.format($0) } ?? "—").foregroundStyle(.secondary)
+                    }
                 }
                 .font(.callout)
             }
+            LinkButton("Open Almanac") { selection = .almanac }
         }
     }
 
     private var almanacCard: some View {
-        Card("Almanac forecast", symbol: "book.closed.fill") {
+        Card("Almanac forecast", symbol: "book.closed.fill", tint: .brown) {
             let upcoming = AlmanacData.forecast.filter { $0.end >= Calendar.current.startOfDay(for: .now) }.prefix(4)
             if upcoming.isEmpty {
-                Text("The forecast data has expired. Update it in Almanac → My Almanac Notes.").foregroundStyle(.secondary)
+                if almanacNotes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Text("The built-in Almanac forecast has run out. Paste the new one under Plant → Almanac → My Almanac Notes and it will show here.").foregroundStyle(.secondary)
+                } else {
+                    Text("From your Almanac notes").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    Text(almanacNotes).font(.callout).lineLimit(8).fixedSize(horizontal: false, vertical: true)
+                }
             }
             ForEach(Array(upcoming)) { f in
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(f.start.formatted(.dateTime.month().day()))–\(f.end.formatted(.dateTime.month().day())): \(f.summary)")
-                    Text(f.source).font(.caption).foregroundStyle(.secondary)
+                    Text("\(f.start.formatted(.dateTime.month().day()))–\(f.end.formatted(.dateTime.month().day()))").font(.callout.weight(.medium))
+                    Text(f.summary).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
-                .font(.callout)
             }
-            LabeledContent("Avg last spring frost", value: AlmanacData.lastSpringFrost.text)
-            LabeledContent("Avg first fall frost", value: AlmanacData.firstFallFrost.text)
+            Divider()
+            LabeledContent("Average last spring frost", value: AlmanacData.lastSpringFrost.text).font(.callout)
+            LabeledContent("Average first fall frost", value: AlmanacData.firstFallFrost.text).font(.callout)
         }
     }
 
     private var pestsCard: some View {
-        Card("Pest pressure this month", symbol: "ant.fill") {
+        Card("Pest pressure this month", symbol: "ant.fill", tint: .red) {
             let active = PestDatabase.active(month: month).filter { $0.kind != .beneficial }
             let growing = Set(plantings.filter(\.isActive).map(\.cropID))
             let relevant = active.filter { p in growing.isEmpty || p.crops.contains { growing.contains($0.id) } }
             Text((relevant.isEmpty ? active : relevant).prefix(8).map(\.name).joined(separator: " · ")).font(.callout)
-            Text("Always rodent-proof: roof rats and squirrels peak as fruit ripens.").font(.caption).foregroundStyle(.secondary)
-            Button("Scouting guide →") { selection = .pests }.buttonStyle(.link)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Rats and squirrels are worst as fruit ripens, so keep netting and traps ready all year.").font(.caption).foregroundStyle(.secondary)
+            LinkButton("Open Pests") { selection = .pests }
         }
     }
 
     private var seasonCard: some View {
-        Card("Season output", symbol: "chart.bar.fill") {
+        Card("Season output", symbol: "chart.bar.fill", tint: .green) {
             let year = Calendar.current.component(.year, from: .now)
             let thisYear = plantings.filter { Calendar.current.component(.year, from: $0.datePlanted) >= year - 1 }
             let total = thisYear.reduce(0) { $0 + $1.yieldLbs }
-            LabeledContent("Active plantings", value: "\(plantings.filter(\.isActive).count)")
-            LabeledContent("Harvested (since last year)", value: "\(total.oneDecimal) lb ≈ \(thisYear.reduce(0) { $0 + Finance.value(of: $1) }.currency)")
+            LabeledContent("Active plantings", value: "\(plantings.filter(\.isActive).count)").font(.callout)
+            LabeledContent("Harvested since last year", value: "\(total.oneDecimal) lb ≈ \(thisYear.reduce(0) { $0 + Finance.value(of: $1) }.currency)").font(.callout)
             let upcoming = plantings.filter(\.isActive).compactMap { p in p.expectedHarvest.map { (p, $0) } }
                 .filter { $0.1 > .now }.sorted { $0.1 < $1.1 }.prefix(3)
-            Button("Finances & ROI →") { selection = .finance }.buttonStyle(.link)
+            if !upcoming.isEmpty { Divider() }
             ForEach(Array(upcoming), id: \.0.persistentModelID) { p, d in
-                Text("\(p.crop?.name ?? p.cropID) (\(p.bed?.name ?? "—")): first harvest ≈ \(d.formatted(.dateTime.month().day()))").font(.callout)
+                LabeledContent("\(p.crop?.name ?? p.cropID) (\(p.bed?.name ?? "no bed"))", value: "first harvest ≈ \(d.formatted(.dateTime.month().day()))").font(.callout)
             }
-        }
-    }
-
-    private func icon(_ a: BedWaterStatus.Action) -> String {
-        switch a {
-        case .waterNow: "drop.fill"
-        case .waterSoon: "drop.halffull"
-        case .rainExpected: "cloud.rain.fill"
-        case .ok: "checkmark.circle.fill"
-        case .noCrops: "circle"
-        }
-    }
-
-    private func color(_ a: BedWaterStatus.Action) -> Color {
-        switch a {
-        case .waterNow: .red
-        case .waterSoon: .orange
-        case .rainExpected: .blue
-        case .ok: .green
-        case .noCrops: .gray
+            LinkButton("Open Money") { selection = .finance }
         }
     }
 }
@@ -231,17 +250,19 @@ struct SetupBanner: View {
         if done < steps.count {
             HStack(spacing: 14) {
                 Gauge(value: Double(done), in: 0...Double(steps.count)) { EmptyView() }
-                    .gaugeStyle(.accessoryCircularCapacity).frame(width: 44, height: 44)
-                VStack(alignment: .leading) {
-                    Text("Setup \(done) of \(steps.count) complete").bold()
-                    Text("Next: \(steps.first { !$0.done }?.title ?? ""). Answers make the advice specific to your yard.").font(.callout).foregroundStyle(.secondary)
+                    .gaugeStyle(.accessoryCircularCapacity).tint(.accentColor).scaleEffect(0.8).frame(width: 44, height: 44)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Setup: \(done) of \(steps.count) steps done").font(.headline)
+                    Text("Next: \(steps.first { !$0.done }?.title ?? ""). Your answers make the advice specific to your yard.").font(.callout).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("Continue setup") { app.openSetup(at: steps.first { !$0.done }?.step.rawValue ?? 0) }.buttonStyle(.borderedProminent)
-                Button("Details") { selection = .setup }
+                Button("See All Steps") { selection = .setup }
+                Button("Continue Setup") { app.openSetup(at: steps.first { !$0.done }?.step.rawValue ?? 0) }.buttonStyle(.borderedProminent)
             }
-            .padding(12)
-            .background(.blue.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+            .padding(14)
+            .background(Color.accentColor.opacity(0.10), in: Theme.shape)
+            .overlay(Theme.shape.strokeBorder(Color.accentColor.opacity(0.25), lineWidth: 0.5))
         }
     }
 }

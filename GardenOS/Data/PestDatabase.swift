@@ -42,10 +42,10 @@ enum PestDatabase {
     static func active(month: Int) -> [Pest] { all.filter { $0.peakMonths.contains(month) } }
 
     static let sprayRules = [
-        "Read and follow the product label. The label is the law, and it lists the crops, rates, and pre-harvest interval (PHI).",
+        "Read and follow the product label. The label is the law, and it lists which crops it is for, how much to use, and how many days to wait before picking.",
         "Spray at dusk, when bees aren't foraging, and never spray open blossoms with insecticide.",
         "Don't spray above 90°F with oils, soaps, or sulfur, because they burn leaves. Keep sulfur and oil at least 2 weeks apart.",
-        "Rotate between modes of action (Bt, then spinosad, then others) so pests don't become resistant. Diamondback moth in Florida is already resistant to many products.",
+        "Switch between different kinds of spray (Bt, then spinosad, then others) so pests don't become resistant. Diamondback moth in Florida is already resistant to many products.",
         "Spot-treat the problem plant first. Broad sprays kill the predators that were doing the work for free.",
     ]
 
@@ -103,7 +103,7 @@ enum PestDatabase {
              mechanical: ["Remove infected leaves; bag them, don't compost"],
              biological: ["Bacillus subtilis / amyloliquefaciens biofungicides as protectants"],
              organic: [Spray(product: "Copper fungicide", note: "Protectant; apply before wet spells. Copper builds up in soil, so use sparingly.")],
-             conventional: [Spray(product: "Chlorothalonil (where labeled)", note: "Protectant; note the pre-harvest interval")]),
+             conventional: [Spray(product: "Chlorothalonil (where labeled)", note: "Protects healthy leaves; check the label for days to wait before picking")]),
         Pest(id: "pepperweevil", name: "Pepper weevil", kind: .insect, peakMonths: [4, 5, 6, 7, 8, 9],
              signs: "Buds and small fruit drop; grubs inside fallen fruit; tiny dark weevils.",
              prevention: ["Break the cycle with a pepper-free period in summer", "Remove nightshade weeds (nightshade, horsenettle)"],

@@ -116,15 +116,21 @@ enum AlmanacData {
         .init(source: ofa, start: d(2027, 1, 26), end: d(2027, 1, 31), summary: "Showers, warm.", cold: false, wet: true),
     ]
 
+    /// The season the built-in outlook covers. Update together with `forecast`.
+    static let outlookSeason = "Winter 2026–27"
+    /// The last day the built-in forecast covers.
+    static var forecastEnd: Date { forecast.map(\.end).max() ?? .distantPast }
+    static var forecastHasEnded: Bool { forecastEnd < Calendar.current.startOfDay(for: .now) }
+
     static let monthlyOutlook: [(month: String, text: String)] = [
-        ("December 2026", "OFA: avg 66°F (1° above normal). 2.5\" rain (1\" above normal north FL, 1\" below south)."),
-        ("January 2027", "OFA: avg 62°F (1° above normal). 0.5\" rain (about normal). Coldest stretch Jan 1–16."),
+        ("December 2026", "Old Farmer's Almanac: average 66°F (1° above normal). 2.5\" rain (1\" above normal north FL, 1\" below south)."),
+        ("January 2027", "Old Farmer's Almanac: average 62°F (1° above normal). 0.5\" rain (about normal). Coldest stretch Jan 1–16."),
     ]
 
     static let seasonalSummary = [
         "Farmers' Almanac (updated Dec 11, 2026): El Niño should stay an important influence through mid-winter. Expect an active southern storm track along the Gulf Coast and Southeast, wetter than normal, with occasional cold-air surges.",
         "Old Farmer's Almanac: Florida runs slightly warmer than normal for Dec–Jan, but expect very cold snaps Dec 10–17 and Jan 1–16.",
-        "The Almanacs' full Feb–Nov 2027 forecasts are in the print editions or behind a paywall. Add your own notes in Almanac → My Almanac Notes.",
+        "The Almanacs' forecasts for February 2027 onward are only in the printed editions or behind a subscription. Paste them into My Almanac Notes at the bottom of this screen.",
     ]
 
     /// Practical adjustments derived from the forecast, applied in recommendations.

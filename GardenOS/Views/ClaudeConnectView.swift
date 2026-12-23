@@ -1,63 +1,62 @@
 import SwiftUI
-import AppKit
 
+/// Settings → Claude, and the Claude step of guided setup (`compact`).
 struct ClaudeConnectView: View {
     var compact = false
     @Environment(ClaudeBridge.self) private var bridge
+    @State private var confirmNewKey = false
 
     private var projectPath: String { (NSHomeDirectory() as NSString).appendingPathComponent("GardenOS") }
 
     var body: some View {
         @Bindable var bridge = bridge
         VStack(alignment: .leading, spacing: 14) {
-            Text("Message Claude from your phone while you're in the yard. Ask \"what needs water?\", say \"picked 3 lb of okra\" or \"spent $40 on mulch\", and Claude reads and updates Garden OS directly.")
-            Card("1 · Garden OS side", symbol: "desktopcomputer") {
-                Toggle("Allow Claude to use Garden OS", isOn: $bridge.enabled)
-                HStack(spacing: 6) {
-                    Circle().fill(bridge.isRunning ? .green : .red).frame(width: 9)
-                    Text(bridge.isRunning ? "Bridge running on this Mac only (127.0.0.1:\(bridge.port), token-protected)" : "Bridge off")
-                        .font(.callout)
+            Text("Message Claude from your phone while you're in the yard. Ask “what needs water?”, or say “picked 3 lb of okra” or “spent $40 on mulch”, and Claude reads and updates Garden OS for you.")
+                .fixedSize(horizontal: false, vertical: true)
+            Card("1. On This Mac: Let Claude In", symbol: "desktopcomputer") {
+                Toggle("Allow Claude to Use Garden OS", isOn: $bridge.enabled)
+                Label(bridge.isRunning ? "On. Only programs on this Mac that hold the access key can reach it." : "Off. Claude can't read or change the garden.",
+                      systemImage: bridge.isRunning ? "checkmark.circle.fill" : "pause.circle.fill")
+                    .foregroundStyle(bridge.isRunning ? Color.green : Color.secondary)
+                    .font(.callout)
+                if let e = bridge.lastError {
+                    Label(e, systemImage: "exclamationmark.triangle.fill").font(.callout).foregroundStyle(.red)
                 }
-                if let e = bridge.lastError { Text(e).font(.caption).foregroundStyle(.red) }
-                if let r = bridge.lastRequest { Text("Last request: \(r) · \(bridge.requestCount) total").font(.caption).foregroundStyle(.secondary) }
-                if !compact {
-                    Button("Regenerate token") { bridge.regenerateToken() }
-                        .help("Disconnects anything using the old token. The MCP server reads the new one automatically.")
+                if let r = bridge.lastRequest {
+                    Text("Claude's last request: \(r) (\(bridge.requestCount) so far)").font(.caption).foregroundStyle(.secondary)
                 }
             }
-            Card("2 · On the Mac: start Remote Control", symbol: "terminal") {
-                Text("In Terminal, run this once each time you want phone access. It keeps the Mac awake while it runs:").font(.callout)
-                command("\(projectPath)/garden-remote.sh")
-                Text("It opens Garden OS and starts a Claude Code Remote Control server in the Garden OS folder. The Garden OS tools are already configured and pre-approved there (.mcp.json and .claude/settings.json).")
-                    .font(.caption).foregroundStyle(.secondary)
+            Card("2. On This Mac: Start Phone Access", symbol: "terminal") {
+                Text("Open the Terminal app, paste this line and press Return. Do it each time you want to use Claude from your phone; it keeps the Mac awake while it runs.")
+                    .font(.callout).fixedSize(horizontal: false, vertical: true)
+                CopyableLine(text: "\(projectPath)/garden-remote.sh")
+                Text("It opens Garden OS and starts Claude Code's Remote Control, the feature that lets the Claude app on your phone talk to Claude on this Mac.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
-            Card("3 · On your phone", symbol: "iphone") {
+            Card("3. On Your Phone", symbol: "iphone") {
                 Bullets(items: [
-                    "Open the Claude app, go to **Code**, and pick this Mac's \"Garden OS\" session (or scan the QR code the Mac shows: press space).",
-                    "Message it like a gardening assistant: \"status\", \"what should I plant this week?\", \"I watered Side bed 1 half an inch\", \"log 2 lb tomatoes from Back bed 1\", \"mark the frost-cover task done\".",
-                    "The Mac must stay on and online, with Garden OS and the terminal window open. Remote Control needs a Pro or Max plan, signed in with /login.",
+                    "Open the Claude app, go to the Code tab and pick this Mac's “Garden OS” session. (Or press Space in the Terminal window to show a QR code and scan it.)",
+                    "Message it like a gardening helper: “status”, “what should I plant this week?”, “I watered Side bed 1 half an inch”, “log 2 lb tomatoes from Back bed 1”.",
+                    "The Mac has to stay on and online with Garden OS and the Terminal window open. Remote Control needs a Claude Pro or Max plan.",
                 ])
             }
             if !compact {
-                Card("Security", symbol: "lock.shield") {
+                Card("Privacy and Safety", symbol: "lock.shield") {
                     Bullets(items: [
-                        "The bridge only listens on 127.0.0.1 (this Mac), needs a random token, and rejects web-browser requests.",
-                        "The Garden OS tools are pre-approved only inside the GardenOS folder. To be asked before every write, remove the allow line from ~/GardenOS/.claude/settings.json.",
-                        "Turn the toggle off to disconnect Claude instantly.",
+                        "Garden OS only answers programs running on this Mac, and only if they hold a private access key. Web pages can't reach it.",
+                        "Claude is allowed to use the garden tools without asking each time, but only inside the GardenOS folder.",
+                        "Switch the toggle above off to cut Claude off at once.",
                     ])
+                    Button("Replace Access Key…") { confirmNewKey = true }
+                        .help("Makes a new private key. Use this if you think another program got hold of the old one.")
                 }
             }
         }
-    }
-
-    private func command(_ s: String) -> some View {
-        HStack {
-            Text(s).font(.system(.callout, design: .monospaced)).textSelection(.enabled)
-            Spacer()
-            Button { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(s, forType: .string) } label: { Image(systemName: "doc.on.doc") }
-                .buttonStyle(.borderless).help("Copy")
+        .confirmationDialog("Replace the access key?", isPresented: $confirmNewKey) {
+            Button("Replace Key") { bridge.regenerateToken() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Anything using the old key is cut off right away. Claude on this Mac picks up the new key by itself the next time it's used; you don't need to copy it anywhere.")
         }
-        .padding(8)
-        .background(.black.opacity(0.06), in: RoundedRectangle(cornerRadius: 6))
     }
 }

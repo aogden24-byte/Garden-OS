@@ -30,86 +30,110 @@ enum Education {
     // MARK: - Using Garden OS
 
     static let guide: [Article] = [
+        Article(id: "tour", title: "Finding your way around", symbol: "square.grid.2x2", summary: "The six tabs and what lives in each.", blocks: [
+            .text("Everything is in one window. The six tabs across the top are the main areas, and most of them have a second row of tabs just below for the screens inside. Press **⌘1** to **⌘6** to jump between the six."),
+            .bullets([
+                "**Yard:** the 3D Yard built from your scan, the flat Sun Map of your property, your Beds and what's planted in them, and the Sun Zones where you've measured the light.",
+                "**Today:** the Overview for today, the To-Do List in the order to do it, and Setup.",
+                "**Plant:** What to Plant now, the planting Calendar, your Seed Vault and the Almanac.",
+                "**Care:** Water, Soil, Compost, Pests, Wildlife and Spray Safety.",
+                "**Money:** an Overview of cost against harvest, your Expenses, and Crop Values.",
+                "**Learn:** these guides, a page for every crop, and a glossary.",
+            ]),
+            .heading("Finding anything"),
+            .text("The search box at the top right of the window looks through the whole app at once: pests and diseases, wildlife, crop guides, your seeds, beds, sun zones, to-dos, expenses, lessons, the glossary and every screen. Click it or press **⌘F**, type a word such as “aphid”, and pick a result to go straight to that page. Use the ↑ and ↓ keys and Return if you'd rather not reach for the mouse."),
+            .text("Your words stay in the box after you open a result. Click the box again to get the same list back and try another result; the ones you've already opened are ticked."),
+            .text("Your address, the connection to Claude and the connection to Home Assistant are in **Garden OS → Settings** (⌘,). Guided Setup is in the **Garden OS** menu."),
+            .tip("Garden OS remembers the screen you were on and reopens there. Closing the window doesn't quit the app, so Claude can still reach your garden from your phone."),
+        ]),
         Article(id: "start", title: "Getting started", symbol: "flag.checkered", summary: "The first hour, in order.", blocks: [
-            .text("Garden OS gives better advice the more it knows about your yard. Set it up in this order, because each step feeds the next."),
+            .text("Garden OS gives better advice the more it knows about your yard. Guided Setup asks the questions for you. If you'd rather do it by hand, go in this order, because each step feeds the next."),
             .bullets([
-                "**1. Sun Map:** trace the house, fences, and every tree that could shade the yard (canopy circle plus estimated height).",
-                "**2. Sun Zones:** your measured NE side-yard hours are already loaded. Add other areas you measure.",
-                "**3. Beds:** place beds on the Sun Map. In each bed's settings, choose its soil profile and, if it has one, its measured sun zone.",
-                "**4. Soil:** replace the default 'Native yard sand' numbers with your UF/IFAS soil test, and log imported soil and bed mix.",
-                "**5. Seed Vault:** enter the seed you own, with the packed-for year.",
-                "**6. Finances:** log what you've spent so far.",
-                "**7. What to Do Next:** from here on, work this list top to bottom.",
+                "**1. Yard → Sun Map:** trace the house, the fences and every tree that could shade the yard, and give each one a height.",
+                "**2. Yard → Sun Zones:** add any spot where you've measured the hours of direct sun.",
+                "**3. Yard → Beds:** add your beds, then place them on the Sun Map. Pick each bed's soil and, if it has one, its sun zone.",
+                "**4. Care → Soil:** replace the starting numbers with your soil test, and record any soil or bed mix you brought in.",
+                "**5. Plant → Seed Vault:** enter the seed you own and the year on the packet.",
+                "**6. Money → Expenses:** record what you've spent so far.",
+                "**7. Today → To-Do List:** from here on, work this list from the top.",
             ]),
-            .open("Open What to Do Next", .next),
+            .open("Open the To-Do List", .next),
         ]),
-        Article(id: "sun", title: "Sun Map & Sun Zones", symbol: "sun.max.fill", summary: "How the app knows where the light is.", blocks: [
-            .heading("Modeled sun"),
-            .text("For every spot in the yard, Garden OS calculates the sun's exact position every 10 minutes (NOAA solar algorithm) and checks whether a traced tree or building blocks it. Trees let some light through: about 15% for oaks and pines, 50% for palms, and 70% for deciduous trees in winter. Sun under 5° above the horizon is ignored as too weak to grow on."),
+        Article(id: "sun", title: "The Sun Map and Sun Zones", symbol: "sun.max.fill", summary: "How Garden OS knows where the light is.", blocks: [
+            .heading("Estimated sun"),
+            .text("For every spot in the yard, Garden OS works out where the sun is every 10 minutes of the day and checks whether a tree or building you traced is in the way. Trees let some light through: about 15% for oaks and pines, 50% for palms, and 70% for trees that drop their leaves in winter. Sun lower than 5° above the horizon is ignored as too weak to grow on."),
             .bullets([
-                "**Heatmap:** daily hours of direct sun. Blue is under 3 h (shade), green-yellow is 4–7 h, orange is 8 h+.",
-                "**Sun path:** the yellow dashed arc is the sky seen from above. The yard edge is the horizon and the center is overhead. Labels mark every 2 hours.",
-                "**Shadows at:** drag the time slider to see each obstruction's shadow.",
-                "**Best spots for:** pick a crop to highlight areas that meet its minimum sun.",
+                "**Sun hours:** the colored overlay shows hours of direct sun per day. Blue is under 3 hours (shade), green to yellow is 4–7 hours, orange is 8 or more.",
+                "**Sun path:** the dashed yellow arc is the sun's track across the sky as seen from above. The edge of the yard is the horizon and the middle is straight overhead.",
+                "**Shadows:** drag the time slider to see the shadow each tree and building casts at that hour.",
+                "**Best spots for a crop:** pick a crop to highlight the areas that get enough sun for it.",
             ]),
-            .tip("Satellite imagery is flat and has no heights. The model is only as good as your traced heights. For example, a 40 ft oak 30 ft south of a bed takes about 2 hours of winter sun."),
-            .heading("Measured sun (Sun Zones)"),
-            .text("Real measurements beat the model. Your NE side-yard zones come from Home Assistant solar-panel output. A bed linked to a zone uses those hours, averaged across the months the crop grows. Each zone page also shows which crops fit each month, and a **calibration table** comparing the model with your measurements. Adjust the fence, neighbor house, and tree heights until they agree, and the heatmap becomes trustworthy for the rest of the yard."),
-            .open("Open Sun Map", .map),
+            .tip("Satellite pictures are flat, so they can't show how tall anything is. The estimate is only as good as the heights you type in. For example, a 40 ft oak standing 30 ft south of a bed takes away about 2 hours of winter sun."),
+            .heading("Measured sun"),
+            .text("Real measurements beat the estimate. A bed linked to a Sun Zone uses the hours you measured, averaged over the months a crop is growing. Each zone's page also lists which crops fit in each month, and compares the estimate with your measurements. Adjust the heights of the fence, houses and trees on the Sun Map until the two agree, and the map becomes trustworthy for the rest of the yard."),
+            .open("Open the Sun Map", .map),
+            .heading("Putting beds where they really are"),
+            .text("In **Yard → 3D Yard**, drag a bed to where it sits in your real yard. While you move it, a readout shows which Sun Zone it's over, that zone's sun this month, and how close it is to the nearest other bed. To turn a bed, drag the round handle at its end. For a small move, select the bed and press the arrow keys. **Edit → Undo** (⌘Z) puts it back."),
+            .text("The blue patches on the ground are your Sun Zones. When you drop a bed on a patch, the bed is linked to that zone and takes on its measured hours, its height limit under the solar panels, and the planting suggestions that go with them. Drop it on open ground and it goes back to the app's own shade estimate. You can drag the patches too, if one isn't quite where you took the measurements."),
+            .open("Open the 3D Yard", .yard3D),
         ]),
-        Article(id: "recs", title: "How recommendations are ranked", symbol: "list.star", summary: "Why a crop and bed are picked.", blocks: [
-            .text("A crop appears in **What to Plant** when it's inside the UF/IFAS Central Florida planting months or an Old Farmer's Almanac window for Orlando (or one opens within 3 weeks). Crops are ranked higher when both sources agree, when you already have the seed, and when that seed is aging (so you use it first)."),
-            .text("Each bed is scored for that crop on:"),
+        Article(id: "recs", title: "How planting suggestions are ranked", symbol: "list.star", summary: "Why a crop and a bed are picked.", blocks: [
+            .text("A crop shows up in **Plant → What to Plant** when this month is in the University of Florida's planting calendar for Central Florida, or in an Old Farmer's Almanac planting window for Orlando, or one of those opens within 3 weeks. A crop ranks higher when both sources agree, when you already own the seed, and when that seed is getting old (so you use it first)."),
+            .text("Each bed is then scored for that crop on:"),
             .bullets([
-                "**Sun:** average direct sun over the growing months against the crop's minimum and ideal, with a penalty if any month dips below the minimum.",
-                "**Panel clearance:** tall crops lose points in zones between the house and the solar panels.",
-                "**Soil pH:** whether the bed's pH is in the crop's range, plus a bonus for 4%+ organic matter.",
-                "**Rotation:** a penalty for repeating a crop family, and a bonus for following legumes.",
-                "**Space:** free square feet left after current plantings.",
+                "**Sun:** the average direct sun over the months it grows, compared with the least it needs and what it likes best. Any month below the minimum costs points.",
+                "**Solar panels:** tall crops lose points in zones between the house and the panels.",
+                "**Soil:** whether the bed's pH (how acid or alkaline it is) suits the crop, plus a bonus for soil with 4% or more organic matter.",
+                "**Rotation:** points off for following a crop from the same family, and a bonus for following beans or peas.",
+                "**Space:** the square feet still free in the bed.",
             ]),
-            .text("**Moon dates** follow the Almanac rule: above-ground crops during a waxing moon, root crops during a waning moon, both in fruitful signs. **Cautions** come from the 7-day forecast (frost, heat) and the Almanac's long-range periods."),
+            .text("**Moon dates** follow the Almanac tradition: crops that bear above ground while the Moon is growing toward full, root crops while it shrinks. **Cautions** come from the 7-day forecast (frost, heat) and the Almanac's long-range outlook."),
+            .open("Open What to Plant", .planner),
         ]),
-        Article(id: "water", title: "The water planner", symbol: "drop.fill", summary: "Rain vs. what each crop actually uses.", blocks: [
-            .text("Each bed is treated as a bucket of soil water. Every day, the crop drinks **ET₀ × Kc**:"),
+        Article(id: "water", title: "How watering advice works", symbol: "drop.fill", summary: "Rain against what each crop actually uses.", blocks: [
+            .text("Think of each bed as a bucket of water stored in the soil. Every day the crop drinks some of it. How much depends on two things:"),
             .bullets([
-                "**ET₀** is reference evapotranspiration from the weather service, based on sun, heat, wind, and humidity.",
-                "**Kc** is the crop coefficient. It's low for seedlings (about 0.5) and peaks at mid-season (1.0–1.2).",
+                "**The weather.** Hot, sunny, windy, dry days pull more water out. The weather service reports this as one daily number.",
+                "**The crop's age.** Seedlings use about half as much as a full-grown plant at its peak.",
             ]),
-            .text("Rain over 0.1\" refills the bucket (light showers mostly evaporate off mulch), and so does watering you log. Bucket size is the root depth times the soil's water-holding capacity, so Florida sand holds very little."),
+            .text("Rain of more than a tenth of an inch refills the bucket (lighter showers mostly dry off the mulch), and so does any watering you record. The size of the bucket is how deep the roots go times how much water the soil can hold, and Florida sand holds very little."),
             .bullets([
-                "**Water now** means the bed has used half its available water, the point where stress starts.",
-                "**Hold off** means enough rain is forecast in 48 h to refill it.",
-                "Log your own **rain gauge**. Afternoon storms can drop 1\" on your yard and nothing a mile away.",
-                "Checking off a watering task in What to Do Next logs the water automatically.",
+                "**Water now** means the bed has used half of its stored water, which is where plants start to suffer.",
+                "**Hold off** means enough rain is forecast in the next 2 days to refill it.",
+                "Record your own **rain gauge**. An afternoon storm can drop an inch on your yard and nothing a mile away.",
+                "Ticking off a watering job on the To-Do List records that watering for you. Un-ticking it removes it again.",
             ]),
             .open("Open Water", .water),
         ]),
-        Article(id: "next", title: "What to Do Next", symbol: "list.number", summary: "Your ordered action list.", blocks: [
-            .text("The list rebuilds every time your weather, beds, soil, seed, or the calendar changes. It has five stages, and the numbering runs straight through them:"),
+        Article(id: "next", title: "The To-Do List", symbol: "list.number", summary: "Everything to do, in the order to do it.", blocks: [
+            .text("The list rebuilds itself whenever the weather, your beds, your soil, your seed or the date changes. It has five parts, and the numbering runs straight through them:"),
             .bullets([
-                "**Do today:** frost cover, watering, harvests, rain prep.",
-                "**Set up the foundation:** one-time steps in dependency order.",
-                "**Plant in this window:** seed starting and planting, soonest window first.",
-                "**This week's upkeep:** scouting, side-dressing, succession sowing, compost.",
-                "**Plan ahead:** next month's windows, solarization, fall planning, data updates.",
+                "**Do today:** frost cover, watering, harvests, getting ready for heavy rain.",
+                "**Set up the foundation:** one-time jobs, in the order they depend on each other.",
+                "**Plant in this window:** seeds to start and crops to plant, soonest first.",
+                "**This week's upkeep:** checking for pests, feeding, re-sowing, compost.",
+                "**Plan ahead:** next month's planting windows, summer soil care, fall planning.",
             ]),
-            .text("Checking off a recurring item (daily watering, weekly scouting) only clears it for that day or week. It comes back when it's due again."),
+            .text("Ticking off a job that repeats (daily watering, a weekly pest check) only clears it for that day or week. It comes back when it's due again."),
+            .open("Open the To-Do List", .next),
         ]),
-        Article(id: "vault", title: "Seed Vault & viability", symbol: "archivebox.fill", summary: "How seed age is judged.", blocks: [
-            .text("Each crop has a typical storage life: 1 year for onion, 2 for pepper and okra, 3 for beans, carrots, and peas, and 5 for tomato, lettuce, and cucurbits. Seed within that life is estimated at about 90% germination, dropping about 20 points for each year past it. If you run a paper-towel germination test and log the result, your number replaces the estimate."),
-            .bullets(["**Good:** sow normally.", "**Declining:** sow 1.5–2× thicker, and use these first.", "**Test first** or **Likely poor:** test before trusting it."]),
+        Article(id: "vault", title: "The Seed Vault and how seed ages", symbol: "archivebox.fill", summary: "How Garden OS judges old seed.", blocks: [
+            .text("Every kind of seed keeps for a typical time: 1 year for onion, 2 for pepper and okra, 3 for beans, carrots and peas, and 5 for tomato, lettuce, cucumbers and squash. Seed inside that time is assumed to sprout about 90% of the time, dropping about 20 points for each year past it. If you test a few seeds on a damp paper towel and record how many sprout, your number replaces the estimate."),
+            .bullets(["**Good:** sow as usual.", "**Declining:** sow one and a half to two times thicker, and use these packets first.", "**Test first** or **Likely poor:** test before you rely on it."]),
+            .open("Open the Seed Vault", .seeds),
         ]),
-        Article(id: "money", title: "Finances & ROI", symbol: "dollarsign.circle.fill", summary: "What the return numbers mean.", blocks: [
-            .text("**Harvest value** is what your logged harvest would cost at the grocery store: pounds × a per-crop price you can edit. **Lifetime ROI** = (harvest value − everything spent) ÷ everything spent. It starts negative because beds and irrigation are paid for up front."),
-            .text("**Annual ROI** spreads long-lived purchases over their lifespan. A $400 bed that lasts 10 years counts as $40 a year. **Projected ROI** adds the expected yield still to come from active plantings. Estimated irrigation water cost comes from your watering log and your water rate."),
-            .tip("To maximize output, rank crops by **$ per sq ft per month** on the Crop value tab and give your sunniest beds to the top of that list."),
-            .open("Open Finances", .finance),
+        Article(id: "money", title: "What the money numbers mean", symbol: "dollarsign.circle.fill", summary: "Cost, harvest value and return.", blocks: [
+            .text("**Harvest value** is what the food you've picked would have cost at the grocery store: the pounds you recorded times a price per pound for that crop, which you can change under Money → Crop Values."),
+            .text("**Return so far** is harvest value minus everything spent, divided by everything spent. It starts out negative because beds and watering gear are paid for up front."),
+            .text("**Return for the year** spreads things that last over the years they'll serve. A $400 bed that lasts 10 years counts as $40 a year. **Expected return** adds the harvest still to come from what's growing now. The cost of water is worked out from the waterings you record and the price of water you enter on the Money overview."),
+            .tip("To get the most from your space, rank crops by **value per square foot, per month** under Money → Crop Values and give your sunniest beds to the top of that list."),
+            .open("Open Money", .finance),
         ]),
         Article(id: "almanacdata", title: "Where the Almanac data comes from", symbol: "book.closed.fill", summary: "What's included and what to update.", blocks: [
             .bullets([
-                "**Frost dates:** Old Farmer's Almanac, ORLANDO INTL AP station. Last spring frost Feb 4, first fall frost Jan 1 (30% probability).",
+                "**Frost dates:** Old Farmer's Almanac, from 30 years of records at Orlando International Airport. Last spring frost Feb 4, first fall frost Jan 1. There is still about a 1-in-3 chance of frost after the spring date or before the fall date.",
                 "**Spring windows** (start indoors, transplant, direct sow): Old Farmer's Almanac, Pine Castle FL.",
-                "**Forecast periods:** OFA and Farmers' Almanac, through January 2027. The Feb–Nov 2027 forecast is print-only or paywalled, so add it under Almanac → My Almanac Notes.",
+                "**Long-range forecast:** the Old Farmer's Almanac and the Farmers' Almanac, through January 2027. Later forecasts are only in the printed edition or behind a subscription, so paste them in under Plant → Almanac → My Almanac Notes. Your notes show on the Today overview once the built-in forecast has run out.",
                 "**Moon phase and sign:** calculated on your Mac for your location.",
             ]),
             .text("The Almanac's fall planting table is built for frost-based climates and doesn't fit Florida, so fall and winter timing comes from the University of Florida's Central Florida calendar."),
@@ -219,8 +243,8 @@ enum Education {
             ]),
         ]),
         Article(id: "ipm", title: "Integrated pest management", symbol: "ant.fill", summary: "Spray last, not first.", blocks: [
-            .text("IPM means using the least harmful tool that works: **identify → prevent → physical → biological → least-toxic spray → conventional**. Most insects in the garden are harmless or helpful. Ladybugs, lacewings, parasitic wasps, and spiders control most pests if you don't kill them with broad sprays."),
-            .open("Open Pests & Rodents", .pests),
+            .text("Integrated pest management (IPM for short) means using the least harmful tool that works: **identify → prevent → physical → biological → least-toxic spray → conventional**. Most insects in the garden are harmless or helpful. Ladybugs, lacewings, parasitic wasps, and spiders control most pests if you don't kill them with broad sprays."),
+            .open("Open Pests", .pests),
         ]),
         Article(id: "hurricane", title: "Hurricane season", symbol: "hurricane", summary: "June 1 – November 30.", blocks: [
             .bullets([
@@ -253,19 +277,19 @@ enum Education {
     // MARK: - Glossary
 
     static let glossary: [(term: String, meaning: String)] = [
-        ("AWC (available water capacity)", "How much water a soil holds that plants can actually use, in inches per inch of soil. Florida sand is about 0.05–0.08."),
+        ("Available water", "How much water a soil holds that plants can actually use, in inches of water per inch of soil. Florida sand is about 0.05–0.08, which is very little."),
         ("Bolting", "A plant sending up a flower stalk early, usually from heat or long days. Leaves turn bitter (lettuce, cilantro, spinach)."),
-        ("C:N ratio", "Carbon-to-nitrogen balance in compost. 25–35:1 composts fastest."),
+        ("Browns and greens (carbon to nitrogen)", "The balance in a compost pile between dry brown material (carbon) and fresh green material (nitrogen). About 25 to 35 parts carbon to 1 part nitrogen breaks down fastest."),
         ("Cover crop", "A crop grown to improve soil rather than to eat, e.g. sunn hemp in summer."),
         ("Damping-off", "A fungal rot that topples seedlings at the soil line. Prevent it with sterile mix and airflow."),
         ("Determinate / indeterminate", "Determinate tomatoes stop at a set size and ripen all at once. Indeterminate ones vine and produce until they die."),
-        ("ET₀ (reference evapotranspiration)", "Water lost per day by a reference grass crop. Weather-driven."),
+        ("Daily water loss (ET₀)", "How much water a patch of lawn would lose in a day to sun, heat, wind and dry air. Weather services report it, and Garden OS uses it to work out how thirsty each bed is."),
         ("Hardening off", "Gradually exposing indoor seedlings to outdoor sun and wind before transplanting."),
-        ("IPM", "Integrated pest management: the least-toxic effective control, chosen after identifying the pest."),
-        ("Kc (crop coefficient)", "A multiplier on ET₀ for a crop at a given growth stage."),
-        ("OMRI-listed", "Approved for organic production by the Organic Materials Review Institute."),
+        ("Integrated pest management (IPM)", "Identifying a pest first, then choosing the least harmful control that works."),
+        ("Share of a lawn's thirst (crop factor, Kc)", "How thirsty a crop is compared with lawn, at its current age. About 0.5 for seedlings, 1.0 to 1.2 at its peak."),
+        ("OMRI-listed", "A label on products approved for organic growing by the Organic Materials Review Institute."),
         ("Open-pollinated (OP)", "Varieties that grow true from saved seed. Heirlooms are OP."),
-        ("PHI (pre-harvest interval)", "The days required between a pesticide application and harvest. It's printed on the label."),
+        ("Days to harvest after spraying (PHI)", "The days you must wait between spraying a pesticide and picking the crop. It's printed on the label as the pre-harvest interval."),
         ("Short-day onion", "An onion that bulbs when days reach about 10–12 h. The only kind that works in Florida."),
         ("Side-dressing", "Applying fertilizer in a band beside growing plants mid-season."),
         ("Solarization", "Heating covered moist soil under clear plastic to kill nematodes, weeds, and disease."),
@@ -316,6 +340,21 @@ enum Education {
         "cilantro": "Cut leaves at 4–6\". Let some bolt for coriander seed.",
         "dill": "Leaves any time, seed heads when they brown.",
         "parsley": "Cut outer stems at the base.",
+        "celery": "Cut outer stalks once they're 6\" or taller, or cut the whole plant at the soil line.",
+        "chives": "Snip leaves 1–2\" above the soil once they're 6\" tall. The flowers are edible too.",
+        "mint": "Cut stems just above a pair of leaves. Flavor is strongest right before it flowers.",
+        "pennyroyal": "Don't harvest it for eating or tea. Trim it to keep it tidy.",
+        "lemonmint": "Cut flower stems when the first rings of bloom open. Leaves make a lemony tea.",
+        "anise": "Leaves any time. For seed, cut the heads when they turn gray-brown and dry them in a paper bag.",
+        "yarrow": "Cut flower heads when fully open, for vases or drying.",
+        "rosemary": "Snip soft tips, never into bare wood. Take no more than a third at a time.",
+        "thyme": "Cut sprigs just before flowering, leaving at least 3\" of growth.",
+        "sage": "Pick single leaves as needed. Stop heavy cutting two months before summer.",
+        "lavender": "Cut flower spikes when the lowest buds just open, in the morning.",
+        "lemongrass": "Twist off outer stalks at the base once they're ½\" thick.",
+        "borage": "Pick flowers as they open for salads and drinks. Young leaves taste like cucumber.",
+        "calendula": "Pick flowers when fully open, every 2–3 days. Dry the petals for teas and salves.",
+        "echinacea": "Cut flowers for vases when the petals have just opened. Leave late ones for the birds.",
     ]
 
     static func cropArticle(_ c: Crop, seeds: [SeedPacket], plantings: [Planting]) -> Article {
@@ -324,7 +363,7 @@ enum Education {
         var blocks: [Block] = [.text(c.tip)]
         var youHave: [String] = []
         for s in mySeeds {
-            youHave.append("Seed: \(s.variety.isEmpty ? "unnamed" : s.variety), \(s.quantity.formatted()) \(s.unit.label), packed \(s.packedForYear) (\(s.viability.rawValue.lowercased()))")
+            youHave.append("Seed: \(s.variety.isEmpty ? "unnamed" : s.variety), \(s.unit.amount(s.quantity)), packed \(s.packedForYear) (\(s.viability.rawValue.lowercased()))")
         }
         for p in myPlantings where p.isActive {
             youHave.append("Growing in \(p.bed?.name ?? "a bed"): day \(p.daysSincePlanting)\(p.expectedHarvest.map { ", first harvest ≈ \($0.formatted(.dateTime.month().day()))" } ?? "")")
@@ -344,7 +383,7 @@ enum Education {
             "**Soil pH:** \(String(format: "%.1f–%.1f", c.pH.lowerBound, c.pH.upperBound)), roots to about \(Int(c.rootDepthIn))\"",
             "**Family:** \(c.family.rawValue). Rotate away from it for 2–3 seasons",
             "**Frost:** \(c.frostTender ? "tender, so cover it below 36°F" : "tolerates light frost")",
-            "**Water:** peak use is about \(String(format: "%.2f", c.kc.mid))× ET₀, roughly \(String(format: "%.1f", c.kc.mid * 1.2))\" a week in warm, sunny weather",
+            "**Water:** at full size it uses about \(Int((c.kc.mid * 100).rounded()))% of what a lawn does, roughly \(String(format: "%.1f", c.kc.mid * 1.2))\" a week in warm, sunny weather",
         ])]
         if let h = harvestSigns[c.id] { blocks += [.heading("Harvest"), .text(h)] }
         let pests = c.pests.compactMap(PestDatabase.pest)

@@ -5,7 +5,7 @@ enum Finance {
     // MARK: Reference data
 
     /// Approximate 2026 US grocery retail, $/lb, for conventional produce at a Central Florida supermarket.
-    /// Herbs are priced per lb of fresh leaf (clamshell prices scaled up).
+    /// Herbs are priced per lb of fresh leaf (clamshell prices scaled up). Plants grown for flowers or pollinators count as $0.
     static let defaultPricePerLb: [String: Double] = [
         "tomato": 3.0, "pepper": 3.5, "eggplant": 2.5, "okra": 4.0, "cucumber": 1.8, "squash": 2.2, "pumpkin": 1.2,
         "watermelon": 0.7, "cantaloupe": 1.3, "corn": 2.0, "snapbean": 3.5, "limabean": 5.0, "southernpea": 5.0,
@@ -14,6 +14,9 @@ enum Finance {
         "lettuce": 3.5, "spinach": 6.0, "chard": 4.0, "peas": 6.0, "beet": 2.0, "carrot": 1.4, "radish": 3.0,
         "turnip": 1.8, "onion": 1.4, "greenonion": 4.0, "garlic": 7.0, "potato": 1.1, "cilantro": 10.0,
         "dill": 15.0, "parsley": 10.0,
+        "celery": 2.0, "chives": 20.0, "mint": 20.0, "pennyroyal": 0, "lemonmint": 0, "anise": 12.0, "yarrow": 0,
+        "rosemary": 20.0, "thyme": 25.0, "sage": 25.0, "lavender": 0, "lemongrass": 6.0, "borage": 0, "calendula": 0,
+        "echinacea": 0,
     ]
 
     /// Typical home-garden season yield per plant (lb) with good care in Central Florida.
@@ -25,6 +28,9 @@ enum Finance {
         "lettuce": 0.6, "spinach": 0.3, "chard": 2, "peas": 0.25, "beet": 0.3, "carrot": 0.15, "radish": 0.08,
         "turnip": 0.4, "onion": 0.5, "greenonion": 0.1, "garlic": 0.12, "potato": 1.5, "cilantro": 0.3,
         "dill": 0.3, "parsley": 0.5,
+        "celery": 1.5, "chives": 0.25, "mint": 0.75, "pennyroyal": 0, "lemonmint": 0, "anise": 0.1, "yarrow": 0,
+        "rosemary": 0.5, "thyme": 0.2, "sage": 0.4, "lavender": 0, "lemongrass": 2, "borage": 0, "calendula": 0,
+        "echinacea": 0,
     ]
 
     /// Orlando-area residential water and sewer is roughly $4–8 per 1,000 gal combined. Editable in Finances.

@@ -122,7 +122,7 @@ class Garden:
         for bed in self.beds():
             eff = self.effective_sun(c, bed, month)
             sun, score, why = eff["average"], 0.0, []
-            tag = "measured" if eff["measured"] else "modeled"
+            tag = "measured" if eff["measured"] else "estimated"
             if sun >= c["ideal_sun_hours"]:
                 score += 5; why.append(f"{sun:.1f} h sun, {tag} (ideal ≥ {c['ideal_sun_hours']:.0f} h)")
             elif sun >= c["min_sun_hours"]:
@@ -294,15 +294,16 @@ class Garden:
         remaining = [s for s in steps if not s["done"]]
         if remaining:
             add(f"setup-{len(remaining)}", "foundation", f"Finish guided setup ({len(steps) - len(remaining)} of {len(steps)} done)",
-                "Next up: " + ", ".join(s["step"] for s in remaining[:3]) + ". Open Garden OS on the Mac → Setup Progress.")
+                "Next up: " + ", ".join(s["step"] for s in remaining[:3]) + ". Open Garden OS on the Mac, then Today → Setup.")
         d = self.d
         if not d["obstructions"]:
-            add("map-shade", "foundation", "Trace the house, fences and trees on the Sun Map", "Every modeled sun-hour number depends on this.")
+            add("map-shade", "foundation", "Trace the house, fences and trees on the Sun Map", "Every sun-hour number in Garden OS depends on this.")
         if any(z.get("panel_shade_risk") and not z.get("max_plant_height_ft") for z in d["zones"].values()):
             add("panel-height", "foundation", "Measure the solar panels' lower edge and enter it as the height limit",
-                "Keeps tall crops from shading the panels in the side-yard zones.")
+                "Keeps tall crops out of the beds between the house and the panels.")
         if not any(s.get("lab_tested") for s in d["soils"].values()):
-            add("soil-test", "foundation", "Get a UF/IFAS soil test for each growing area", "Kits at Orange County Extension, 6021 S Conway Rd.")
+            add("soil-test", "foundation", "Get a soil test for each growing area",
+                "The University of Florida runs low-cost soil tests through county extension offices. For Orlando, pick up a kit at Orange County Extension (6021 S Conway Rd).")
         for bed in self.beds():
             s = self.soil(bed)
             if not s:
@@ -310,7 +311,7 @@ class Garden:
             fixes = []
             if s["ph"] < 5.8: fixes.append(f"raise pH from {s['ph']:.1f} with dolomitic lime")
             if s["ph"] > 7.2: fixes.append(f"lower pH from {s['ph']:.1f} with elemental sulfur")
-            if s["organic_matter_pct"] < 3: fixes.append(f"work in 3–4\" of compost (OM is only {s['organic_matter_pct']:.1f}%)")
+            if s["organic_matter_pct"] < 3: fixes.append(f"work in 3–4\" of compost (organic matter is only {s['organic_matter_pct']:.1f}%)")
             if fixes:
                 add(f"amend-{bed['name']}-{s['ph']}-{s['organic_matter_pct']}", "foundation", f"Amend {bed['name']}: " + "; ".join(fixes),
                     "Do this 2–4 weeks before planting.")

@@ -78,7 +78,7 @@ def soil_advice(s: dict) -> list[str]:
             out.append(f"Phosphorus is low ({p:.0f} ppm). Add bone meal or rock phosphate.")
     if k is not None and k < 60:
         out.append(f"Potassium is low ({k:.0f} ppm). It leaches fast in sand. Add sulfate of potash or kelp meal.")
-    out.append("For exact numbers, get a UF/IFAS Extension Soil Testing Lab test. Sample kits and drop-off are at UF/IFAS Orange County Extension, 6021 S Conway Rd.")
+    out.append("For exact numbers, get a University of Florida soil test. Pick up a kit and drop off samples at Orange County Extension, 6021 S Conway Rd.")
     return out
 
 

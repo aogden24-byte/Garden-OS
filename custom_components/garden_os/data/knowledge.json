@@ -99,18 +99,18 @@
     "monthly" : [
       {
         "month" : "December 2026",
-        "text" : "OFA: avg 66°F (1° above normal). 2.5\" rain (1\" above normal north FL, 1\" below south)."
+        "text" : "Old Farmer's Almanac: average 66°F (1° above normal). 2.5\" rain (1\" above normal north FL, 1\" below south)."
       },
       {
         "month" : "January 2027",
-        "text" : "OFA: avg 62°F (1° above normal). 0.5\" rain (about normal). Coldest stretch Jan 1–16."
+        "text" : "Old Farmer's Almanac: average 62°F (1° above normal). 0.5\" rain (about normal). Coldest stretch Jan 1–16."
       }
     ],
     "retrieved" : "Dec 22, 2026",
     "seasonal" : [
       "Farmers' Almanac (updated Dec 11, 2026): El Niño should stay an important influence through mid-winter. Expect an active southern storm track along the Gulf Coast and Southeast, wetter than normal, with occasional cold-air surges.",
       "Old Farmer's Almanac: Florida runs slightly warmer than normal for Dec–Jan, but expect very cold snaps Dec 10–17 and Jan 1–16.",
-      "The Almanacs' full Feb–Nov 2027 forecasts are in the print editions or behind a paywall. Add your own notes in Almanac → My Almanac Notes."
+      "The Almanacs' forecasts for February 2027 onward are only in the printed editions or behind a subscription. Paste them into My Almanac Notes at the bottom of this screen."
     ],
     "spring_windows" : {
       "basil" : {
@@ -2801,6 +2801,665 @@
       "spacing_in" : 10,
       "tip" : "Slow to germinate (3+ weeks). Soak the seed. Black swallowtail caterpillars on it are worth sharing.",
       "yield_per_plant_lbs" : 0.5
+    },
+    {
+      "days_to_maturity" : [
+        90,
+        125
+      ],
+      "family" : "Carrot family (Apiaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Cut outer stalks once they're 6\" or taller, or cut the whole plant at the soil line.",
+      "id" : "celery",
+      "ideal_sun_hours" : 7,
+      "kc" : [
+        0.69999999999999996,
+        1.05,
+        1
+      ],
+      "mature_height_ft" : 2,
+      "method" : "Transplant",
+      "min_sun_hours" : 5,
+      "moon_group" : "above",
+      "name" : "Celery",
+      "pests" : [
+        "aphid",
+        "leafminer",
+        "nematode"
+      ],
+      "ph" : [
+        6,
+        7
+      ],
+      "plant_months" : [
+        8,
+        9,
+        10,
+        11,
+        12,
+        1,
+        2
+      ],
+      "price_per_lb" : 2,
+      "root_depth_in" : 12,
+      "season" : "Cool season",
+      "seed_longevity" : 3,
+      "spacing_in" : 9,
+      "tip" : "Shallow roots and a big appetite: never let it dry out, and feed it every 2–3 weeks. The seed is tiny and needs light, so press it onto the soil and don't cover it.",
+      "yield_per_plant_lbs" : 1.5
+    },
+    {
+      "days_to_maturity" : [
+        80,
+        99
+      ],
+      "family" : "Allium (Amaryllidaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Snip leaves 1–2\" above the soil once they're 6\" tall. The flowers are edible too.",
+      "id" : "chives",
+      "ideal_sun_hours" : 6,
+      "kc" : [
+        0.59999999999999998,
+        1,
+        0.90000000000000002
+      ],
+      "mature_height_ft" : 1,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 4,
+      "moon_group" : "above",
+      "name" : "Chives",
+      "pests" : [
+        "thrips",
+        "aphid"
+      ],
+      "ph" : [
+        6,
+        7
+      ],
+      "plant_months" : [
+        10,
+        11,
+        12,
+        1,
+        2
+      ],
+      "price_per_lb" : 20,
+      "root_depth_in" : 10,
+      "season" : "Cool season",
+      "seed_longevity" : 1,
+      "spacing_in" : 6,
+      "tip" : "Comes back for years in a pot. Give it afternoon shade in summer. The seed only keeps about a year, so sow fresh.",
+      "yield_per_plant_lbs" : 0.25
+    },
+    {
+      "days_to_maturity" : [
+        75,
+        90
+      ],
+      "family" : "Mint (Lamiaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Cut stems just above a pair of leaves. Flavor is strongest right before it flowers.",
+      "id" : "mint",
+      "ideal_sun_hours" : 6,
+      "kc" : [
+        0.59999999999999998,
+        1.1499999999999999,
+        1.1000000000000001
+      ],
+      "mature_height_ft" : 2,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 3,
+      "moon_group" : "above",
+      "name" : "Mint",
+      "pests" : [
+        "spidermite",
+        "aphid",
+        "whitefly"
+      ],
+      "ph" : [
+        6,
+        7
+      ],
+      "plant_months" : [
+        9,
+        10,
+        11,
+        12,
+        1,
+        2,
+        3,
+        4
+      ],
+      "price_per_lb" : 20,
+      "root_depth_in" : 18,
+      "season" : "Cool season",
+      "seed_longevity" : 2,
+      "spacing_in" : 18,
+      "tip" : "Grow it in a pot, because its runners take over a bed. Morning sun and afternoon shade suit it in Florida. Peppermint grown from seed varies in flavor; true peppermint is normally grown from cuttings.",
+      "yield_per_plant_lbs" : 0.75
+    },
+    {
+      "days_to_maturity" : [
+        80,
+        100
+      ],
+      "family" : "Mint (Lamiaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Don't harvest it for eating or tea. Trim it to keep it tidy.",
+      "id" : "pennyroyal",
+      "ideal_sun_hours" : 6,
+      "kc" : [
+        0.59999999999999998,
+        1.1499999999999999,
+        1.1000000000000001
+      ],
+      "mature_height_ft" : 1,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 3,
+      "moon_group" : "above",
+      "name" : "Pennyroyal",
+      "pests" : [
+        "spidermite"
+      ],
+      "ph" : [
+        6,
+        7.5
+      ],
+      "plant_months" : [
+        10,
+        11,
+        12,
+        1,
+        2,
+        3
+      ],
+      "price_per_lb" : 0,
+      "root_depth_in" : 8,
+      "season" : "Cool season",
+      "seed_longevity" : 2,
+      "spacing_in" : 12,
+      "tip" : "Not for eating or tea: pennyroyal is poisonous to people and pets, and its oil is dangerous even in small amounts. Grow it as a low, scented ground cover in a pot, out of reach of children and pets.",
+      "yield_per_plant_lbs" : 0
+    },
+    {
+      "days_to_maturity" : [
+        60,
+        90
+      ],
+      "family" : "Mint (Lamiaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Cut flower stems when the first rings of bloom open. Leaves make a lemony tea.",
+      "id" : "lemonmint",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.5,
+        1,
+        0.80000000000000004
+      ],
+      "mature_height_ft" : 2.5,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 6,
+      "moon_group" : "above",
+      "name" : "Lemon Mint (Bee Balm)",
+      "pests" : [
+        "powderymildew"
+      ],
+      "ph" : [
+        6,
+        7.5
+      ],
+      "plant_months" : [
+        10,
+        11,
+        12,
+        1,
+        2,
+        3
+      ],
+      "price_per_lb" : 0,
+      "root_depth_in" : 12,
+      "season" : "Cool season",
+      "seed_longevity" : 3,
+      "spacing_in" : 12,
+      "tip" : "A bee balm, not a true mint, and it lives one season. Sow in fall for purple spring flowers that bees and butterflies crowd onto. Leave a few seed heads and it replants itself.",
+      "yield_per_plant_lbs" : 0
+    },
+    {
+      "days_to_maturity" : [
+        75,
+        120
+      ],
+      "family" : "Carrot family (Apiaceae)",
+      "frost_tender" : true,
+      "harvest_signs" : "Leaves any time. For seed, cut the heads when they turn gray-brown and dry them in a paper bag.",
+      "id" : "anise",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.5,
+        1,
+        0.80000000000000004
+      ],
+      "mature_height_ft" : 2,
+      "method" : "Direct sow",
+      "min_sun_hours" : 6,
+      "moon_group" : "above",
+      "name" : "Anise",
+      "pests" : [
+        "aphid",
+        "parsleyworm"
+      ],
+      "ph" : [
+        6,
+        7
+      ],
+      "plant_months" : [
+        10,
+        11,
+        12,
+        1,
+        2
+      ],
+      "price_per_lb" : 12,
+      "root_depth_in" : 12,
+      "season" : "Cool season",
+      "seed_longevity" : 3,
+      "spacing_in" : 8,
+      "tip" : "Sow it where it will grow, because its taproot hates being moved. Leaves are ready in about 10 weeks; the seeds need about 4 months of mild weather. Cover it on frost nights.",
+      "yield_per_plant_lbs" : 0.10000000000000001
+    },
+    {
+      "days_to_maturity" : [
+        110,
+        130
+      ],
+      "family" : "Aster (Asteraceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Cut flower heads when fully open, for vases or drying.",
+      "id" : "yarrow",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.40000000000000002,
+        0.80000000000000004,
+        0.69999999999999996
+      ],
+      "mature_height_ft" : 2.5,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 6,
+      "moon_group" : "above",
+      "name" : "Yarrow",
+      "pests" : [
+        "aphid",
+        "powderymildew"
+      ],
+      "ph" : [
+        5.5,
+        7.5
+      ],
+      "plant_months" : [
+        10,
+        11,
+        12,
+        1,
+        2,
+        3
+      ],
+      "price_per_lb" : 0,
+      "root_depth_in" : 15,
+      "season" : "Cool season",
+      "seed_longevity" : 3,
+      "spacing_in" : 15,
+      "tip" : "Its flat flower heads feed ladybugs, lacewings, and the tiny wasps that kill caterpillars and aphids. Needs fast-draining soil and little water. The seed needs light, so barely cover it.",
+      "yield_per_plant_lbs" : 0
+    },
+    {
+      "days_to_maturity" : [
+        80,
+        110
+      ],
+      "family" : "Mint (Lamiaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Snip soft tips, never into bare wood. Take no more than a third at a time.",
+      "id" : "rosemary",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.40000000000000002,
+        0.69999999999999996,
+        0.65000000000000002
+      ],
+      "mature_height_ft" : 4,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 6,
+      "moon_group" : "above",
+      "name" : "Rosemary",
+      "pests" : [
+        "spidermite",
+        "powderymildew"
+      ],
+      "ph" : [
+        6,
+        7.5
+      ],
+      "plant_months" : [
+        10,
+        11,
+        12,
+        1,
+        2,
+        3,
+        4
+      ],
+      "price_per_lb" : 20,
+      "root_depth_in" : 24,
+      "season" : "Warm season",
+      "seed_longevity" : 2,
+      "spacing_in" : 30,
+      "tip" : "Loves Florida sun but drowns in summer rain, so grow it in a pot or a raised, sandy spot and water sparingly. Seed is slow (2–4 weeks) and often only a third comes up, so sow extra.",
+      "yield_per_plant_lbs" : 0.5
+    },
+    {
+      "days_to_maturity" : [
+        85,
+        95
+      ],
+      "family" : "Mint (Lamiaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Cut sprigs just before flowering, leaving at least 3\" of growth.",
+      "id" : "thyme",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.40000000000000002,
+        0.69999999999999996,
+        0.65000000000000002
+      ],
+      "mature_height_ft" : 1,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 6,
+      "moon_group" : "above",
+      "name" : "Thyme",
+      "pests" : [
+        "spidermite"
+      ],
+      "ph" : [
+        6,
+        8
+      ],
+      "plant_months" : [
+        10,
+        11,
+        12,
+        1,
+        2,
+        3
+      ],
+      "price_per_lb" : 25,
+      "root_depth_in" : 8,
+      "season" : "Cool season",
+      "seed_longevity" : 3,
+      "spacing_in" : 12,
+      "tip" : "Happy October to May. Summer heat and rain usually rot it, so keep it in a pot you can move under cover. Let the soil dry between waterings.",
+      "yield_per_plant_lbs" : 0.20000000000000001
+    },
+    {
+      "days_to_maturity" : [
+        75,
+        90
+      ],
+      "family" : "Mint (Lamiaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Pick single leaves as needed. Stop heavy cutting two months before summer.",
+      "id" : "sage",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.40000000000000002,
+        0.75,
+        0.69999999999999996
+      ],
+      "mature_height_ft" : 2,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 6,
+      "moon_group" : "above",
+      "name" : "Sage",
+      "pests" : [
+        "spidermite",
+        "powderymildew",
+        "whitefly"
+      ],
+      "ph" : [
+        6,
+        7
+      ],
+      "plant_months" : [
+        10,
+        11,
+        12,
+        1,
+        2,
+        3
+      ],
+      "price_per_lb" : 25,
+      "root_depth_in" : 12,
+      "season" : "Cool season",
+      "seed_longevity" : 2,
+      "spacing_in" : 18,
+      "tip" : "Treat it as a cool-season herb here. It rots in wet summer soil, so use a pot with sandy mix and give it air. Pick lightly the first year.",
+      "yield_per_plant_lbs" : 0.40000000000000002
+    },
+    {
+      "days_to_maturity" : [
+        126,
+        200
+      ],
+      "family" : "Mint (Lamiaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Cut flower spikes when the lowest buds just open, in the morning.",
+      "id" : "lavender",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.40000000000000002,
+        0.69999999999999996,
+        0.59999999999999998
+      ],
+      "mature_height_ft" : 2,
+      "method" : "Transplant",
+      "min_sun_hours" : 6,
+      "moon_group" : "above",
+      "name" : "Lavender",
+      "pests" : [
+
+      ],
+      "ph" : [
+        6.5,
+        7.5
+      ],
+      "plant_months" : [
+        10,
+        11,
+        12,
+        1,
+        2
+      ],
+      "price_per_lb" : 0,
+      "root_depth_in" : 18,
+      "season" : "Cool season",
+      "seed_longevity" : 3,
+      "spacing_in" : 18,
+      "tip" : "English lavender struggles with Central Florida's humidity. Grow it in a pot of gritty mix, start it in fall, and expect it to fade in summer. Seed is slow: 3–4 weeks in the fridge on damp paper first helps.",
+      "yield_per_plant_lbs" : 0
+    },
+    {
+      "days_to_maturity" : [
+        75,
+        100
+      ],
+      "family" : "Grass (Poaceae)",
+      "frost_tender" : true,
+      "harvest_signs" : "Twist off outer stalks at the base once they're ½\" thick.",
+      "id" : "lemongrass",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.59999999999999998,
+        1,
+        0.90000000000000002
+      ],
+      "mature_height_ft" : 4,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 6,
+      "moon_group" : "above",
+      "name" : "Lemongrass",
+      "pests" : [
+
+      ],
+      "ph" : [
+        6,
+        7.5
+      ],
+      "plant_months" : [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "price_per_lb" : 6,
+      "root_depth_in" : 18,
+      "season" : "Summer \/ tropical",
+      "seed_longevity" : 2,
+      "spacing_in" : 30,
+      "tip" : "One of the few herbs that loves a Florida summer. Makes a 4-foot clump, so give it room away from small crops. Seed needs warmth (above 70°F) and light: press it in and barely cover.",
+      "yield_per_plant_lbs" : 2
+    },
+    {
+      "days_to_maturity" : [
+        55,
+        80
+      ],
+      "family" : "Other",
+      "frost_tender" : false,
+      "harvest_signs" : "Pick flowers as they open for salads and drinks. Young leaves taste like cucumber.",
+      "id" : "borage",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.5,
+        1,
+        0.84999999999999998
+      ],
+      "mature_height_ft" : 2.5,
+      "method" : "Direct sow",
+      "min_sun_hours" : 4,
+      "moon_group" : "above",
+      "name" : "Borage",
+      "pests" : [
+        "aphid",
+        "powderymildew"
+      ],
+      "ph" : [
+        6,
+        7
+      ],
+      "plant_months" : [
+        10,
+        11,
+        12,
+        1,
+        2,
+        3
+      ],
+      "price_per_lb" : 0,
+      "root_depth_in" : 18,
+      "season" : "Cool season",
+      "seed_longevity" : 3,
+      "spacing_in" : 15,
+      "tip" : "Blue flowers that bees can't leave alone, so plant it beside squash, cucumbers, and strawberries to get them pollinated. Sow in place; it dislikes transplanting. It replants itself and fades by May.",
+      "yield_per_plant_lbs" : 0
+    },
+    {
+      "days_to_maturity" : [
+        60,
+        98
+      ],
+      "family" : "Aster (Asteraceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Pick flowers when fully open, every 2–3 days. Dry the petals for teas and salves.",
+      "id" : "calendula",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.5,
+        1,
+        0.84999999999999998
+      ],
+      "mature_height_ft" : 1.5,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 4,
+      "moon_group" : "above",
+      "name" : "Calendula",
+      "pests" : [
+        "aphid",
+        "powderymildew",
+        "whitefly"
+      ],
+      "ph" : [
+        6,
+        7
+      ],
+      "plant_months" : [
+        10,
+        11,
+        12,
+        1,
+        2
+      ],
+      "price_per_lb" : 0,
+      "root_depth_in" : 12,
+      "season" : "Cool season",
+      "seed_longevity" : 5,
+      "spacing_in" : 10,
+      "tip" : "A winter flower in Florida. The petals are edible, and the blooms draw hoverflies whose young eat aphids. Pick spent flowers to keep it blooming. It fades when the heat arrives in May.",
+      "yield_per_plant_lbs" : 0
+    },
+    {
+      "days_to_maturity" : [
+        80,
+        120
+      ],
+      "family" : "Aster (Asteraceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Cut flowers for vases when the petals have just opened. Leave late ones for the birds.",
+      "id" : "echinacea",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.40000000000000002,
+        0.84999999999999998,
+        0.75
+      ],
+      "mature_height_ft" : 2.5,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 5,
+      "moon_group" : "above",
+      "name" : "Echinacea (Coneflower)",
+      "pests" : [
+        "aphid",
+        "powderymildew"
+      ],
+      "ph" : [
+        6,
+        7
+      ],
+      "plant_months" : [
+        10,
+        11,
+        12,
+        1,
+        2,
+        3
+      ],
+      "price_per_lb" : 0,
+      "root_depth_in" : 18,
+      "season" : "Cool season",
+      "seed_longevity" : 3,
+      "spacing_in" : 12,
+      "tip" : "Comes back each year and feeds butterflies; goldfinches eat the seed heads. It may not flower until its second year. Needs soil that drains well in summer rain.",
+      "yield_per_plant_lbs" : 0
     }
   ],
   "default_zones" : [
@@ -2967,7 +3626,7 @@
       ]
     }
   ],
-  "generated" : "2026-12-22T22:36:25Z",
+  "generated" : "2026-12-23T01:18:02Z",
   "pests" : [
     {
       "biological" : [
@@ -3224,7 +3883,7 @@
       ],
       "conventional" : [
         {
-          "note" : "Protectant; note the pre-harvest interval",
+          "note" : "Protects healthy leaves; check the label for days to wait before picking",
           "product" : "Chlorothalonil (where labeled)"
         }
       ],
@@ -3953,10 +4612,10 @@
     }
   ],
   "spray_rules" : [
-    "Read and follow the product label. The label is the law, and it lists the crops, rates, and pre-harvest interval (PHI).",
+    "Read and follow the product label. The label is the law, and it lists which crops it is for, how much to use, and how many days to wait before picking.",
     "Spray at dusk, when bees aren't foraging, and never spray open blossoms with insecticide.",
     "Don't spray above 90°F with oils, soaps, or sulfur, because they burn leaves. Keep sulfur and oil at least 2 weeks apart.",
-    "Rotate between modes of action (Bt, then spinosad, then others) so pests don't become resistant. Diamondback moth in Florida is already resistant to many products.",
+    "Switch between different kinds of spray (Bt, then spinosad, then others) so pests don't become resistant. Diamondback moth in Florida is already resistant to many products.",
     "Spot-treat the problem plant first. Broad sprays kill the predators that were doing the work for free."
   ],
   "water_rate_per_kgal" : 6

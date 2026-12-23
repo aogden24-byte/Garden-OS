@@ -64,8 +64,8 @@ def default_data(lat: float, lon: float, address: str) -> dict:
 
 CATALOG = [
     ("status", "Today's dashboard: weather, alerts, per-bed water needs, top actions, moon, Almanac, setup progress. Start here.", {}, []),
-    ("actions", "The full ordered 'What to Do Next' list with ids.", {"include_done": "boolean"}, []),
-    ("complete_action", "Mark a What-to-Do-Next action done by id (watering actions also log the water).", {"id": "string"}, ["id"]),
+    ("actions", "The full ordered To-Do List with ids.", {"include_done": "boolean"}, []),
+    ("complete_action", "Mark a To-Do List action done by id (watering actions also log the water).", {"id": "string"}, ["id"]),
     ("uncomplete_action", "Un-mark an action.", {"id": "string"}, ["id"]),
     ("recommendations", "What to plant now (or on a date YYYY-MM-DD), ranked, with best bed, moon dates, seed on hand, cautions.", {"date": "string", "limit": "integer"}, []),
     ("weather", "Past and forecast days: rain (your station where available), ET0, highs/lows.", {}, []),
@@ -149,11 +149,18 @@ def _date(p, k, default: date) -> date:
         raise APIError(f"'{k}' must be YYYY-MM-DD")
 
 
-def _match(items: list[dict], q: str, names, kind: str) -> dict:
+def _match(items: list[dict], q: str, names, kind: str, exact: int | None = None) -> dict:
+    """Find one item by name. Same rules as the Mac app's GardenAPI.match.
+
+    A whole-name hit (also trying the singular) wins only when exactly one item has it. `exact` limits
+    that pass to the first few names, so "pepper" can't settle on whichever "... Pepper" comes first.
+    """
     ql = q.lower().strip()
-    exact = [i for i in items if any(n.lower() == ql for n in names(i))]
-    if exact:
-        return exact[0]
+    singular = ql[:-2] if ql.endswith("es") else ql[:-1] if ql.endswith("s") else ql
+    for cand in sorted({ql, singular, ql[:-1] if ql.endswith("s") else ql}, key=len, reverse=True):
+        hits = [i for i in items if any(n.lower() == cand for n in names(i)[:exact])]
+        if len(hits) == 1:
+            return hits[0]
     part = [i for i in items if any(ql in n.lower() or (len(n) > 3 and n.lower() in ql) for n in names(i))]
     if len(part) == 1:
         return part[0]
@@ -163,7 +170,7 @@ def _match(items: list[dict], q: str, names, kind: str) -> dict:
 
 
 def find_crop(q: str) -> dict:
-    return _match(K.crops(), q, lambda c: [c["name"], c["id"]] + [w for w in c["name"].replace("/", " ").replace("(", " ").replace(")", " ").split() if len(w) > 3], "crop")
+    return _match(K.crops(), q, lambda c: [c["name"], c["id"]] + [w for w in c["name"].replace("/", " ").replace("(", " ").replace(")", " ").split() if len(w) > 3], "crop", exact=2)
 
 
 class GardenAPI:
@@ -421,7 +428,7 @@ class GardenAPI:
             self.d["completions"][aid] = now_iso()
             eff = item.get("effect") or {}
             if "log_water" in eff and eff["log_water"]["inches"] > 0:
-                self._add("water_logs", {"date": self.today.isoformat(), "inches": eff["log_water"]["inches"], "note": "From What to Do Next", "bed_id": eff["log_water"]["bed_id"]})
+                self._add("water_logs", {"date": self.today.isoformat(), "inches": eff["log_water"]["inches"], "note": f"From the To-Do List ({aid})", "bed_id": eff["log_water"]["bed_id"]})
         else:
             self.d["completions"].pop(aid, None)
         return {"ok": True, "action": item["title"], "done": done}

@@ -15,6 +15,7 @@
 		18930419D0E27D148E9AB7C1 /* PestDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = C53CA2FD2821B3DD6BE50426 /* PestDatabase.swift */; };
 		1C4C36A3E45748302B5D9A5D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6EE16541C053392EE02856D6 /* Assets.xcassets */; };
 		4B3FDFD215C59C529846F453 /* ClaudeConnectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CCFC79401FB3BD1353DBC0A /* ClaudeConnectView.swift */; };
+		4D1CD5CEACCBAA7144969EA9 /* SearchPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FD65D269EE6CEE22D4E9C14 /* SearchPanel.swift */; };
 		4DB589C4951B968DF86651EE /* HASync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B53CB510DC75370ACAF4F9E /* HASync.swift */; };
 		56232DF0F4EDA85A95C0DBDC /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB80A5CEA448D561B4367EE2 /* ContentView.swift */; };
 		575843C61D3BE750F0D5DC0D /* BedsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AA1C946558743667B16D1E5 /* BedsView.swift */; };
@@ -23,18 +24,23 @@
 		655268348CA68C1687AD6C08 /* HomeAssistantView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4967AAAF7995034059460CD2 /* HomeAssistantView.swift */; };
 		6E01D8AB6247A24CA6E1AFEF /* FinanceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ABE2D3BBFD0838311E1624D /* FinanceView.swift */; };
 		74AE5D76CA7AAA3687B237E2 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDEC8835D9FECD1A9FF05977 /* OnboardingView.swift */; };
+		752857FE8321F592059CD5A5 /* ScanMesh.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC7D59BBFC935930049BF22B /* ScanMesh.swift */; };
 		7D7A941D0D0CEBC0DE04F4CE /* GardenAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = F169DAB78A2548700A515A92 /* GardenAPI.swift */; };
 		7F59A3975FF0802B3920058E /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 888F28BD5F2E9BA8C10232D7 /* SettingsView.swift */; };
 		859245EB052B9846B3C57CEA /* NextActionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF2F26DF9304B93C830A2EF5 /* NextActionsView.swift */; };
 		85FFB46DCCE5E0076B48D29D /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EAC109A0A4865E16294AD2B /* Models.swift */; };
+		9590E163D0818E39CED6DE53 /* Yard3DView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4595084972F0C27385FC6F3E /* Yard3DView.swift */; };
 		9FD62FAA88AAE7D82D902826 /* GardenMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B01AC74DC9E85E7D472FAD6A /* GardenMapView.swift */; };
+		A23BEA885290A0609FC7C7F3 /* ScanShade.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C3C9957F8BE3BEAE6F27DA5 /* ScanShade.swift */; };
 		A513FFFF8739E1B9BE0569DF /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC098006B6062505F0F21DBA /* DashboardView.swift */; };
 		A8DAFFC2689BE171A7956E0B /* SunZonesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 792E818A09C808F3D1D4A583 /* SunZonesView.swift */; };
 		A9AE8ABFE308C5F017927976 /* AlmanacData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F65488D044F63605C7ECFBF /* AlmanacData.swift */; };
 		A9CAD27FE2C8DF48164A9CFE /* HASyncCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEFE131EB598DE3C1F79DC5C /* HASyncCodec.swift */; };
+		B07CC957495A58652C99AAB8 /* ZonePlacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = B79BF3507095F2B5CCD25D16 /* ZonePlacement.swift */; };
 		B1A311D76799FC1828C92B66 /* SolarCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79CCCABF252C59BA9FE5D78D /* SolarCalculator.swift */; };
 		B391ABC70F1EBF22559A721C /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CD0EB0FDA7CEA15C021BCFE /* Components.swift */; };
 		B3DE08EE7918FFE2FA213DCC /* PlannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9150C966DD0EFDB7B65B5B9F /* PlannerView.swift */; };
+		B74E319D38BDA02EF742AF14 /* ScanStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DF36A2991BBBE718C02D7ED /* ScanStore.swift */; };
 		BDCBF0744FAC1323039A180E /* ClaudeBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = D99296E9ED672A21B0BC6913 /* ClaudeBridge.swift */; };
 		C2C76AC230D38F79ED6F48EE /* MoonCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4BBB12E3C32178925EA8B9F /* MoonCalculator.swift */; };
 		C3FF95DDB70BA7BB884FAF17 /* PestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDC15E4B2FB7DF311543219F /* PestView.swift */; };
@@ -42,10 +48,14 @@
 		C615E46CDF43B4D624CCCDA1 /* Finance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 665FE108148BB59E60F24724 /* Finance.swift */; };
 		D011E185091FE90725F60D4A /* SeedVaultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D579DCA2B5C4FCA4581DFE3B /* SeedVaultView.swift */; };
 		D8EA5D8936C7FBA5D7CF24EC /* CropDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B247103D3E9EA8221DA95B9 /* CropDatabase.swift */; };
+		DA83BF01764AE552528CF7B2 /* scans in Resources */ = {isa = PBXBuildFile; fileRef = 21BB73DAA7567097D32CB05C /* scans */; };
+		DACE0485A1DC95A569A563F7 /* Search.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28D23786DE18F6FCF97653A7 /* Search.swift */; };
 		DFD07567C15E597032886750 /* AlmanacView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36DDDD03B277FEA5D5A20ADF /* AlmanacView.swift */; };
 		E124110C7477391064BBB054 /* EducationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D3506AFD725634374AA6825 /* EducationView.swift */; };
+		E6E3C5D215198F07658E0C48 /* YardSceneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FFC86024C1F2D9B8C658555 /* YardSceneView.swift */; };
 		EC31F0E3C13C1DC44A6982FC /* SoilAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9085E46B97E1F4A0ADDAE3B6 /* SoilAnalysis.swift */; };
 		F1878439CED1F5343E9EC604 /* GardenProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 485C3AC2D20938CB46E93244 /* GardenProfile.swift */; };
+		F1EE5BED0C87E41116C113ED /* UISnapshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A692DB5AFF74466A5E01D75 /* UISnapshots.swift */; };
 		F3F81D7C6174BCD3BE5216D3 /* EducationContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = EADE7B4D0CF5F31E95DACCFA /* EducationContent.swift */; };
 		F8A1D7345FA48A19B21000CE /* SoilView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E663A9DEEFF234F6AB42440 /* SoilView.swift */; };
 		FEC1D1FC014A25BB04593F99 /* WaterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FBD532027D0F435C2B98A0D /* WaterView.swift */; };
@@ -55,13 +65,19 @@
 		0701200A506F1FD614358DA3 /* SunZoneSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SunZoneSeed.swift; sourceTree = "<group>"; };
 		0AA1C946558743667B16D1E5 /* BedsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BedsView.swift; sourceTree = "<group>"; };
 		0B53CB510DC75370ACAF4F9E /* HASync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HASync.swift; sourceTree = "<group>"; };
+		0C3C9957F8BE3BEAE6F27DA5 /* ScanShade.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanShade.swift; sourceTree = "<group>"; };
+		0DF36A2991BBBE718C02D7ED /* ScanStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanStore.swift; sourceTree = "<group>"; };
 		12C0B8C5FDC34D33B2822D2E /* WaterBalance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaterBalance.swift; sourceTree = "<group>"; };
 		17A0DD2614722A4260B6708F /* RecommendationEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecommendationEngine.swift; sourceTree = "<group>"; };
 		1EAC109A0A4865E16294AD2B /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		21BB73DAA7567097D32CB05C /* scans */ = {isa = PBXFileReference; lastKnownFileType = folder; path = scans; sourceTree = SOURCE_ROOT; };
 		25D6FDE24164E06B74CE6A12 /* ActionPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionPlanner.swift; sourceTree = "<group>"; };
+		28D23786DE18F6FCF97653A7 /* Search.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Search.swift; sourceTree = "<group>"; };
+		2FD65D269EE6CEE22D4E9C14 /* SearchPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchPanel.swift; sourceTree = "<group>"; };
 		36DDDD03B277FEA5D5A20ADF /* AlmanacView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlmanacView.swift; sourceTree = "<group>"; };
 		3ABE2D3BBFD0838311E1624D /* FinanceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinanceView.swift; sourceTree = "<group>"; };
 		3D3506AFD725634374AA6825 /* EducationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EducationView.swift; sourceTree = "<group>"; };
+		4595084972F0C27385FC6F3E /* Yard3DView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Yard3DView.swift; sourceTree = "<group>"; };
 		485C3AC2D20938CB46E93244 /* GardenProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GardenProfile.swift; sourceTree = "<group>"; };
 		4967AAAF7995034059460CD2 /* HomeAssistantView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeAssistantView.swift; sourceTree = "<group>"; };
 		4CD0EB0FDA7CEA15C021BCFE /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
@@ -72,9 +88,11 @@
 		6CCFC79401FB3BD1353DBC0A /* ClaudeConnectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeConnectView.swift; sourceTree = "<group>"; };
 		6DA12C77986EB0C1FFC6FB25 /* CompostView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompostView.swift; sourceTree = "<group>"; };
 		6EE16541C053392EE02856D6 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		6FFC86024C1F2D9B8C658555 /* YardSceneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YardSceneView.swift; sourceTree = "<group>"; };
 		73A9431E5EDFA42F14372789 /* SetupProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupProgress.swift; sourceTree = "<group>"; };
 		792E818A09C808F3D1D4A583 /* SunZonesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SunZonesView.swift; sourceTree = "<group>"; };
 		79CCCABF252C59BA9FE5D78D /* SolarCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SolarCalculator.swift; sourceTree = "<group>"; };
+		7A692DB5AFF74466A5E01D75 /* UISnapshots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UISnapshots.swift; sourceTree = "<group>"; };
 		888F28BD5F2E9BA8C10232D7 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		8B247103D3E9EA8221DA95B9 /* CropDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CropDatabase.swift; sourceTree = "<group>"; };
 		8FBD532027D0F435C2B98A0D /* WaterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaterView.swift; sourceTree = "<group>"; };
@@ -83,6 +101,8 @@
 		A489A29C1ACD6B1D38CECDDA /* GardenOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GardenOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AF2F26DF9304B93C830A2EF5 /* NextActionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NextActionsView.swift; sourceTree = "<group>"; };
 		B01AC74DC9E85E7D472FAD6A /* GardenMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GardenMapView.swift; sourceTree = "<group>"; };
+		B79BF3507095F2B5CCD25D16 /* ZonePlacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZonePlacement.swift; sourceTree = "<group>"; };
+		BC7D59BBFC935930049BF22B /* ScanMesh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanMesh.swift; sourceTree = "<group>"; };
 		BDEC8835D9FECD1A9FF05977 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		C53CA2FD2821B3DD6BE50426 /* PestDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PestDatabase.swift; sourceTree = "<group>"; };
 		CC098006B6062505F0F21DBA /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
@@ -109,6 +129,7 @@
 		4393CA5998DF41B8DDA77B30 = {
 			isa = PBXGroup;
 			children = (
+				21BB73DAA7567097D32CB05C /* scans */,
 				47EE0AE65E13DD9F1DA93071 /* GardenOS */,
 				C1F9E0D541259ACCF31623E1 /* Products */,
 			);
@@ -144,11 +165,14 @@
 				BDEC8835D9FECD1A9FF05977 /* OnboardingView.swift */,
 				DDC15E4B2FB7DF311543219F /* PestView.swift */,
 				9150C966DD0EFDB7B65B5B9F /* PlannerView.swift */,
+				2FD65D269EE6CEE22D4E9C14 /* SearchPanel.swift */,
 				D579DCA2B5C4FCA4581DFE3B /* SeedVaultView.swift */,
 				888F28BD5F2E9BA8C10232D7 /* SettingsView.swift */,
 				5E663A9DEEFF234F6AB42440 /* SoilView.swift */,
 				792E818A09C808F3D1D4A583 /* SunZonesView.swift */,
 				8FBD532027D0F435C2B98A0D /* WaterView.swift */,
+				4595084972F0C27385FC6F3E /* Yard3DView.swift */,
+				6FFC86024C1F2D9B8C658555 /* YardSceneView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -164,11 +188,16 @@
 				DEFE131EB598DE3C1F79DC5C /* HASyncCodec.swift */,
 				E4BBB12E3C32178925EA8B9F /* MoonCalculator.swift */,
 				17A0DD2614722A4260B6708F /* RecommendationEngine.swift */,
+				BC7D59BBFC935930049BF22B /* ScanMesh.swift */,
+				0C3C9957F8BE3BEAE6F27DA5 /* ScanShade.swift */,
+				0DF36A2991BBBE718C02D7ED /* ScanStore.swift */,
+				28D23786DE18F6FCF97653A7 /* Search.swift */,
 				73A9431E5EDFA42F14372789 /* SetupProgress.swift */,
 				9085E46B97E1F4A0ADDAE3B6 /* SoilAnalysis.swift */,
 				79CCCABF252C59BA9FE5D78D /* SolarCalculator.swift */,
 				12C0B8C5FDC34D33B2822D2E /* WaterBalance.swift */,
 				4CF9223C86CC70CF25F93D66 /* WeatherService.swift */,
+				B79BF3507095F2B5CCD25D16 /* ZonePlacement.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -195,6 +224,7 @@
 			children = (
 				DB80A5CEA448D561B4367EE2 /* ContentView.swift */,
 				E34520381351E824E7BD875C /* GardenOSApp.swift */,
+				7A692DB5AFF74466A5E01D75 /* UISnapshots.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -272,6 +302,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				1C4C36A3E45748302B5D9A5D /* Assets.xcassets in Resources */,
+				DA83BF01764AE552528CF7B2 /* scans in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -312,6 +343,11 @@
 				C3FF95DDB70BA7BB884FAF17 /* PestView.swift in Sources */,
 				B3DE08EE7918FFE2FA213DCC /* PlannerView.swift in Sources */,
 				01D63DCF7F07D76901CC0380 /* RecommendationEngine.swift in Sources */,
+				752857FE8321F592059CD5A5 /* ScanMesh.swift in Sources */,
+				A23BEA885290A0609FC7C7F3 /* ScanShade.swift in Sources */,
+				B74E319D38BDA02EF742AF14 /* ScanStore.swift in Sources */,
+				DACE0485A1DC95A569A563F7 /* Search.swift in Sources */,
+				4D1CD5CEACCBAA7144969EA9 /* SearchPanel.swift in Sources */,
 				D011E185091FE90725F60D4A /* SeedVaultView.swift in Sources */,
 				7F59A3975FF0802B3920058E /* SettingsView.swift in Sources */,
 				60D419E4262D5FFF100570CE /* SetupProgress.swift in Sources */,
@@ -320,9 +356,13 @@
 				B1A311D76799FC1828C92B66 /* SolarCalculator.swift in Sources */,
 				5FCE41843DFD229E9884D6BA /* SunZoneSeed.swift in Sources */,
 				A8DAFFC2689BE171A7956E0B /* SunZonesView.swift in Sources */,
+				F1EE5BED0C87E41116C113ED /* UISnapshots.swift in Sources */,
 				1231DD228058A2C2925ECC76 /* WaterBalance.swift in Sources */,
 				FEC1D1FC014A25BB04593F99 /* WaterView.swift in Sources */,
 				0CCB877EC16FC2F816849363 /* WeatherService.swift in Sources */,
+				9590E163D0818E39CED6DE53 /* Yard3DView.swift in Sources */,
+				E6E3C5D215198F07658E0C48 /* YardSceneView.swift in Sources */,
+				B07CC957495A58652C99AAB8 /* ZonePlacement.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -333,11 +373,13 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Garden OS";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
@@ -485,11 +527,13 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Garden OS";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";

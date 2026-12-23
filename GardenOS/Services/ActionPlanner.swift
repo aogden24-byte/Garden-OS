@@ -18,7 +18,7 @@ enum ActionPhase: Int, CaseIterable, Identifiable {
     var why: String {
         switch self {
         case .today: "Time-critical. Skipping these costs plants or yield today."
-        case .foundation: "In dependency order. Each step makes the advice after it more accurate (sun map → beds → soil → amendments → seeds)."
+        case .foundation: "Do these in order. Each one makes the advice after it more accurate: sun map, then beds, soil, soil improvements and seeds."
         case .plant: "Ordered by how soon the window closes and whether you already have seed."
         case .upkeep: "Recurring care that keeps plants producing at full output."
         case .ahead: "Prepare now so the next window doesn't slip by."
@@ -66,8 +66,15 @@ struct ActionInputs {
 
 @MainActor
 enum ActionPlanner {
-    private static func stamp(_ format: String, _ d: Date = .now) -> String {
-        let f = DateFormatter(); f.dateFormat = format; return f.string(from: d)
+    /// Date stamps used inside action ids. They use the garden's time zone and ISO week numbers,
+    /// the same as the Home Assistant planner, so a task ticked off in one place is ticked off in the other.
+    nonisolated static func stamp(_ format: String, _ d: Date = .now) -> String {
+        var cal = Calendar(identifier: .iso8601)
+        cal.timeZone = SolarCalculator.tz
+        let f = DateFormatter()
+        f.calendar = cal; f.timeZone = cal.timeZone; f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = format
+        return f.string(from: d)
     }
     private static var day: String { stamp("yyyy-MM-dd") }
     private static var week: String { stamp("YYYY-'W'ww") }
@@ -77,7 +84,10 @@ enum ActionPlanner {
     static let successionCrops: Set<String> = ["radish", "lettuce", "mustard", "cilantro", "snapbean", "greenonion", "turnip"]
 
     static func plan(_ i: ActionInputs, weather: WeatherService, now: Date = .now) -> [ActionItem] {
-        today(i, weather, now) + foundation(i, now) + planting(i, weather, now) + upkeep(i, now) + ahead(i, now)
+        let all = today(i, weather, now) + foundation(i, now) + planting(i, weather, now) + upkeep(i, now) + ahead(i, now)
+        // Each action needs its own id: the list, the check marks and the bridge all look actions up by it.
+        var seen = Set<String>()
+        return all.filter { seen.insert($0.id).inserted }
     }
 
     // MARK: 1. Today
@@ -87,8 +97,11 @@ enum ActionPlanner {
         let active = i.plantings.filter(\.isActive)
         if let cold = w.forecast.prefix(3).min(by: { $0.lowF < $1.lowF }), cold.lowF <= 36, !active.isEmpty {
             let tender = active.filter { $0.crop?.frostTender == true }.compactMap { $0.crop?.name }
+            // A day's low comes just before sunrise, so the covers go on the evening before.
+            let evening = Calendar.current.date(byAdding: .day, value: -1, to: cold.date) ?? cold.date
+            let when = Calendar.current.isDate(evening, inSameDayAs: now) ? "tonight" : "\(evening.formatted(.dateTime.weekday(.wide))) night"
             out.append(.init(id: "frost-\(stamp("yyyy-MM-dd", cold.date))", phase: .today,
-                             title: "Protect plants before \(cold.date.formatted(.dateTime.weekday(.wide))) night (low \(Int(cold.lowF))°F)",
+                             title: "Protect plants \(when) (low of \(Int(cold.lowF))°F by \(cold.date.formatted(.dateTime.weekday(.wide))) morning)",
                              detail: "Water beds during the day, because moist soil releases heat overnight. Cover \(tender.isEmpty ? "tender plants" : Set(tender).sorted().joined(separator: ", ")) with frost cloth reaching the ground by sunset, and uncover them by mid-morning.",
                              section: .dashboard, due: "Before sunset"))
         }
@@ -104,9 +117,9 @@ enum ActionPlanner {
         }
         for p in active {
             guard let h = p.expectedHarvest, h <= now, let c = p.crop else { continue }
-            out.append(.init(id: "harvest-\(p.stableKey)-\(week)", phase: .today,
+            out.append(.init(id: "harvest-\(p.stableKey(noBed: "the garden"))-\(week)", phase: .today,
                              title: "Harvest \(c.name) in \(p.bed?.name ?? "the garden")",
-                             detail: "Day \(p.daysSincePlanting) of \(c.daysToMaturity.lowerBound)–\(c.daysToMaturity.upperBound). Regular picking keeps plants producing. Log the pounds in Beds & Plantings.",
+                             detail: "Day \(p.daysSincePlanting) of \(c.daysToMaturity.lowerBound)–\(c.daysToMaturity.upperBound). Regular picking keeps plants producing. Log the pounds under Yard → Beds.",
                              section: .beds))
         }
         if let r = w.forecast.prefix(2).first(where: { $0.rainIn >= 1 }) {
@@ -133,47 +146,49 @@ enum ActionPlanner {
         if i.obstructions.isEmpty {
             out.append(.init(id: "map-shade", phase: .foundation,
                              title: "Trace the house, fences and trees on the Sun Map",
-                             detail: "Include the 8 ft NE fence, the neighbor's house and the large trees beyond it. Every sun-hour number in the app depends on this.",
+                             detail: "Include every fence, neighboring house and large tree that could shade the garden, and give each a height. Every sun-hour number in Garden OS depends on this.",
                              section: .map))
         }
         if !i.zones.isEmpty && !i.beds.contains(where: { $0.sunZone != nil }) {
             out.append(.init(id: "link-zones", phase: .foundation,
-                             title: "Link side-yard beds to their measured sun zones",
-                             detail: "Your panel-measured sun hours for the NE side yard beat the geometric model. In each bed's settings, pick its zone (house wall, middle, fence, or SE end) so recommendations use real light.",
-                             section: .beds))
+                             title: "Link your beds to the sun zones you measured",
+                             detail: "The hours you measured are more accurate than the app's own shade estimate. In the 3D Yard, drag each side-yard bed onto the blue patch it sits in. The bed takes on that zone's hours and planting suggestions use the real light.",
+                             section: .yard3D))
         }
         if i.zones.contains(where: { !$0.beds.isEmpty }) && !i.obstructions.isEmpty {
             out.append(.init(id: "calibrate-model", phase: .foundation,
-                             title: "Calibrate the shade model against your measurements",
-                             detail: "Sun Zones shows modeled and measured hours side by side. Adjust the traced heights of the fence, neighbor house and trees until they match within about 30 min. Then the model is trustworthy for parts of the yard you haven't measured.",
+                             title: "Check the shade estimate against your measurements",
+                             detail: "Yard → Sun Zones shows estimated and measured hours side by side. On the Sun Map, adjust the heights of the fence, houses and trees until the two agree to within about half an hour. Then the map is trustworthy for parts of the yard you haven't measured.",
                              section: .zones))
         }
         if i.zones.contains(where: { $0.panelShadeRisk && $0.maxPlantHeightFt == nil }) {
             out.append(.init(id: "panel-height", phase: .foundation,
                              title: "Measure the solar panels' lower edge and enter it as the height limit",
-                             detail: "Plants between the house and the fence panels can shade them. Your sun profile says to clear plant heights with Andrew. Once you enter the limit, tall crops (tomato, okra, corn, trellised cucumbers) are kept out of those beds.",
+                             detail: "Plants between the house and the panels can shade them. Once you enter the limit under Yard → Sun Zones, tall crops (tomato, okra, corn, trellised cucumbers) are kept out of those beds.",
                              section: .zones))
         }
         if !i.soils.contains(where: \.labTested) {
             out.append(.init(id: "soil-test", phase: .foundation,
-                             title: "Get a UF/IFAS soil test for each growing area",
-                             detail: "Pick up a kit at Orange County Extension (6021 S Conway Rd). Test native sand and any imported soil separately. pH and nutrient numbers drive the amendment steps below.",
+                             title: "Get a soil test for each growing area",
+                             detail: "The University of Florida runs low-cost soil tests through county extension offices. For Orlando, pick up a kit at Orange County Extension (6021 S Conway Rd). Test your own ground and any soil you brought in separately. The results decide what to add to each bed.",
                              section: .soil))
         }
         if i.beds.isEmpty {
-            let winterShort = i.zones.contains { z in [10, 11, 12, 1, 2].allSatisfy { (z.hours(month: $0) ?? 9) < 4 } }
+            let shady = i.zones.filter { z in [10, 11, 12, 1, 2].allSatisfy { (z.hours(month: $0) ?? 9) < 4 } }
+            let winterShort = !shady.isEmpty
+            let shadyNames = ListFormatter.localizedString(byJoining: shady.map(\.name))
             out.append(.init(id: "add-beds", phase: .foundation,
                              title: "Lay out beds in the sunniest spots",
                              detail: winterShort
-                                 ? "Your measurements show the NE side yard gets under 4 h of sun Oct–Feb, below what most winter vegetables need. Put the main cool-season beds wherever the Sun Map shows 6+ h in the cool season. The SE-facing back yard is the likeliest spot, so check it. Use the side yard for spring and summer crops."
-                                 : "Use the Sun Map heatmap. Cool-season crops need 6+ h in Oct–Mar, and fruiting crops 8 h.",
+                                 ? "Your measurements show \(shadyNames) getting under 4 hours of sun from October to February, less than most winter vegetables need. Put the main cool-season beds wherever the Sun Map shows 6 hours or more in winter, and keep the shadier spots for spring and summer crops."
+                                 : "Turn on Sun Hours on the Sun Map. Cool-season crops need 6 hours or more from October to March, and fruiting crops 8.",
                              section: .map))
         }
         let noSoil = i.beds.filter { $0.soil == nil }
         if !noSoil.isEmpty {
             out.append(.init(id: "beds-soil-\(noSoil.count)", phase: .foundation,
-                             title: "Assign a soil profile to \(noSoil.map(\.name).joined(separator: ", "))",
-                             detail: "Water-holding capacity and pH fit come from the bed's soil.",
+                             title: "Choose the soil for \(ListFormatter.localizedString(byJoining: noSoil.map(\.name)))",
+                             detail: "How much water a bed holds and which crops suit it both come from its soil. Pick it under Yard → Beds.",
                              section: .beds))
         }
         for bed in i.beds {
@@ -181,7 +196,7 @@ enum ActionPlanner {
             var fixes: [String] = []
             if s.pH < 5.8 { fixes.append("raise pH from \(s.pH.oneDecimal) with dolomitic lime") }
             if s.pH > 7.2 { fixes.append("lower pH from \(s.pH.oneDecimal) with elemental sulfur") }
-            if s.organicMatterPct < 3 { fixes.append("work in 3–4\" of compost (OM is only \(s.organicMatterPct.oneDecimal)%)") }
+            if s.organicMatterPct < 3 { fixes.append("work in 3–4\" of compost (organic matter is only \(s.organicMatterPct.oneDecimal)%)") }
             if !fixes.isEmpty {
                 out.append(.init(id: "amend-\(bed.name)-\(s.pH)-\(s.organicMatterPct)", phase: .foundation,
                                  title: "Amend \(bed.name): \(fixes.joined(separator: "; "))",
@@ -220,7 +235,7 @@ enum ActionPlanner {
             let parts = [profile.irrigation == .hand || profile.irrigation == .sprinkler ? "drip or soaker lines" : nil, profile.mulched ? nil : "2–3\" of mulch"].compactMap { $0 }
             out.append(.init(id: "drip-mulch-\(profile.irrigation.rawValue)-\(profile.mulched)", phase: .foundation,
                              title: "Set up \(parts.joined(separator: " and "))",
-                             detail: "\(profile.irrigation.label) gets about \(Int(profile.irrigation.efficiency * 100))% of the water to the roots, and drip gets about 90%. Mulch cuts evaporation. Update your answers in Setup Progress when it's done.",
+                             detail: "\(profile.irrigation.label) gets about \(Int(profile.irrigation.efficiency * 100))% of the water to the roots, and drip gets about 90%. Mulch cuts evaporation. Update your answers under Today → Setup when it's done.",
                              section: .setup))
         }
         out.append(.init(id: "rodent-proof", phase: .foundation,
@@ -230,7 +245,7 @@ enum ActionPlanner {
         if i.expenses.isEmpty {
             out.append(.init(id: "log-expenses", phase: .foundation,
                              title: "Log what you've spent on the garden so far",
-                             detail: "Include beds, soil, irrigation, seeds, transplants and tools. With harvest weights logged, Finances shows your return on investment and which crops earn their space.",
+                             detail: "Include beds, soil, irrigation, seeds, transplants and tools. With harvest weights logged, the Money tab shows what the garden has paid back and which crops earn their space.",
                              section: .finance))
         }
         if i.compost.isEmpty {
@@ -309,12 +324,16 @@ enum ActionPlanner {
         }
         for p in active {
             guard heavyFeeders.contains(p.cropID), (21...45).contains(p.daysSincePlanting), let c = p.crop else { continue }
-            out.append(.init(id: "feed-\(p.stableKey)", phase: .upkeep,
+            out.append(.init(id: "feed-\(p.stableKey(noBed: "bed"))", phase: .upkeep,
                              title: "Side-dress \(c.name) in \(p.bed?.name ?? "bed") (day \(p.daysSincePlanting))",
                              detail: "Heavy feeder in sandy soil. Scratch in a light band of slow-release or organic nitrogen (feather or blood meal) beside the row, then water it in.",
                              section: .beds))
         }
-        for p in active where successionCrops.contains(p.cropID) && p.daysSincePlanting >= 21 {
+        // One reminder per crop, counted from the most recent sowing.
+        let latestSowing = Dictionary(grouping: active.filter { successionCrops.contains($0.cropID) }, by: \.cropID)
+            .compactMap { $0.value.max { $0.datePlanted < $1.datePlanted } }
+            .sorted { $0.cropID < $1.cropID }
+        for p in latestSowing where p.daysSincePlanting >= 21 {
             guard let c = p.crop, c.isPlantable(month: monthNum) else { continue }
             out.append(.init(id: "succ-\(c.id)-\(week)", phase: .upkeep,
                              title: "Succession-sow another round of \(c.name)",
@@ -355,8 +374,8 @@ enum ActionPlanner {
         }
         if let last = AlmanacData.forecast.map(\.end).max(), last < cal.date(byAdding: .day, value: 21, to: now)! {
             out.append(.init(id: "almanac-update-\(cal.component(.year, from: last) + 1)", phase: .ahead,
-                             title: "Add the Almanac's Feb–Nov 2027 forecast",
-                             detail: "The built-in forecast ends \(last.formatted(.dateTime.month().day())). Copy the print edition's Florida months into Almanac → My Almanac Notes, or ask to have AlmanacData.swift updated.",
+                             title: "Get the next Almanac forecast (the built-in one ends \(last.formatted(.dateTime.month().day().year())))",
+                             detail: "Copy the print edition's Florida months into Plant → Almanac → My Almanac Notes so they're on hand, and ask Claude to add them to the app's built-in forecast so the planting advice uses them.",
                              section: .almanac))
         }
         if (4...6).contains(m) {
@@ -382,8 +401,8 @@ enum ActionPlanner {
 }
 
 private extension Planting {
-    /// Stable across launches (unlike hashValue), for completion keys.
-    var stableKey: String { "\(cropID)-\(Int(datePlanted.timeIntervalSince1970))-\(bed?.name ?? "")" }
+    /// Crop, planting day and bed. Stable across launches and across a sync, and the same key Home Assistant builds.
+    func stableKey(noBed: String) -> String { "\(cropID)-\(ActionPlanner.stamp("yyyy-MM-dd", datePlanted))-\(bed?.name ?? noBed)" }
 }
 
 private extension String {

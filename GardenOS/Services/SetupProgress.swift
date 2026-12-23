@@ -7,6 +7,58 @@ import Observation
 final class AppState {
     var showOnboarding = false
     var onboardingStep = 0
+    /// The screen the main window is showing. Remembered between launches.
+    var section: AppSection {
+        didSet {
+            lastInTab[section.tab] = section
+            UserDefaults.standard.set(section.rawValue, forKey: "lastSection")
+        }
+    }
+    /// The last screen visited in each tab, so switching tabs returns you where you were.
+    private var lastInTab: [AppTab: AppSection] = [:]
+
+    // MARK: Search
+
+    /// What's typed in the search box. It stays put while you move around, so opening a result doesn't lose the search.
+    var searchText = "" {
+        didSet { if searchText != oldValue { searchOpened = [] } }
+    }
+    /// Whether the list of results is showing under the search box.
+    var searchOpen = false
+    /// Results already opened from the current search, so the list can mark them.
+    var searchOpened: Set<String> = []
+    /// Goes up by one to put the cursor in the search box (⌘F).
+    var searchFocusRequests = 0
+    /// The one thing the next screen should show: a pest, a seed, a bed. The screen takes it and clears it.
+    var target: Destination?
+    #if DEBUG
+    var searchPicked = false
+    #endif
+
+    /// Goes to a screen, or to one thing on it.
+    func open(_ destination: Destination) {
+        guard let s = destination.section else { return }
+        if case .screen = destination { target = nil } else { target = destination }
+        section = s
+    }
+
+    /// Set when the saved garden couldn't be opened at launch. The window explains it instead of quietly showing an empty garden.
+    let storageProblem: String?
+
+    init(storageProblem: String? = nil) {
+        self.storageProblem = storageProblem
+        let saved = UserDefaults.standard.string(forKey: "lastSection").flatMap(AppSection.init(rawValue:))
+        // The 3D yard is the home screen. Open on it once after it first arrives, then remember as usual.
+        let seen3D = UserDefaults.standard.bool(forKey: "didOpen3DYard")
+        UserDefaults.standard.set(true, forKey: "didOpen3DYard")
+        section = seen3D ? saved ?? .yard3D : .yard3D
+        lastInTab[section.tab] = section
+    }
+
+    var tab: AppTab {
+        get { section.tab }
+        set { if newValue != section.tab { section = lastInTab[newValue] ?? newValue.sections[0] } }
+    }
 
     func openSetup(at step: Int) {
         onboardingStep = step
@@ -20,20 +72,42 @@ enum OnboardingStep: Int, CaseIterable {
     var title: String {
         switch self {
         case .welcome: "How Garden OS works"
-        case .location: "Confirm your garden location"
-        case .house: "House & fence dimensions"
-        case .panels: "Solar panels & measured sun"
+        case .location: "Where your garden is"
+        case .house: "House and fence sizes"
+        case .panels: "Solar panels and measured sun"
         case .beds: "Your beds"
         case .soil: "Your soil"
         case .water: "How you water"
         case .seeds: "Seeds you have"
-        case .goals: "Your goals & favorite crops"
+        case .goals: "Your goals and favorite crops"
         case .spending: "What you've spent so far"
         case .trees: "Trace trees on the Sun Map"
         case .claude: "Connect Claude on your phone"
         case .done: "You're set up"
         }
     }
+
+    /// Name used in the list of steps down the side of guided setup.
+    var shortTitle: String {
+        switch self {
+        case .welcome: "Welcome"
+        case .location: "Location"
+        case .house: "House & Fence"
+        case .panels: "Solar Panels"
+        case .beds: "Beds"
+        case .soil: "Soil"
+        case .water: "Watering"
+        case .seeds: "Seeds"
+        case .goals: "Goals"
+        case .spending: "Spending"
+        case .trees: "Trees"
+        case .claude: "Claude"
+        case .done: "Finish"
+        }
+    }
+
+    /// Steps with answers to save. The others only explain something.
+    var asksQuestions: Bool { ![.welcome, .trees, .done].contains(self) }
 
     var symbol: String {
         switch self {
@@ -64,24 +138,27 @@ struct SetupStep: Identifiable {
 
 @MainActor
 enum SetupProgress {
+    /// "1 bed", "3 beds".
+    private static func count(_ n: Int, _ noun: String) -> String { "\(n) \(noun)\(n == 1 ? "" : (noun.hasSuffix("s") ? "es" : "s"))" }
+
     static func steps(_ i: ActionInputs) -> [SetupStep] {
         let p = GardenProfile.current
         let trees = i.obstructions.filter { !$0.kind.isRectangular }.count
         let panelZones = i.zones.filter(\.panelShadeRisk)
         return [
-            .init(step: .location, done: p.locationConfirmed, detail: "Weather, sun angles, and the satellite map all use these coordinates."),
+            .init(step: .location, done: p.locationConfirmed, detail: "Weather, sun angles and the satellite map all use this spot."),
             .init(step: .house, done: p.houseTraced || i.obstructions.contains { $0.kind == .building },
-                  detail: "The house is the biggest shade source for the side yard."),
+                  detail: "The house casts the most shade on the side yard."),
             .init(step: .panels, done: p.panelLowerEdgeFt != nil || p.panelHeightUnknown || panelZones.allSatisfy { $0.maxPlantHeightFt != nil },
                   detail: "The panel height limit keeps tall crops from shading your solar panels."),
-            .init(step: .beds, done: !i.beds.isEmpty, detail: i.beds.isEmpty ? "No beds yet." : "\(i.beds.count) bed(s), \(i.beds.filter { $0.sunZone != nil }.count) linked to measured sun."),
-            .init(step: .soil, done: p.soilAnswered || i.soils.contains(where: \.labTested), detail: "pH, organic matter, and texture drive the water math and crop fit."),
+            .init(step: .beds, done: !i.beds.isEmpty, detail: i.beds.isEmpty ? "No beds yet." : "\(count(i.beds.count, "bed")), \(i.beds.filter { $0.sunZone != nil }.count) linked to measured sun."),
+            .init(step: .soil, done: p.soilAnswered || i.soils.contains(where: \.labTested), detail: "Acidity, organic matter and how sandy the soil is decide how much water beds hold and which crops fit."),
             .init(step: .water, done: p.waterQuestionsAnswered, detail: "\(p.irrigation.label), \(p.mulched ? "mulched" : "no mulch")."),
-            .init(step: .seeds, done: p.seedsAnswered || !i.seeds.isEmpty, detail: "\(i.seeds.count) seed lot(s) in the vault."),
-            .init(step: .goals, done: p.goalsAnswered, detail: "Goal: \(p.goal.label). \(p.favoriteCrops.count) favorite crop(s)."),
-            .init(step: .spending, done: p.spendingAnswered || !i.expenses.isEmpty, detail: "\(i.expenses.count) expense(s) logged."),
-            .init(step: .trees, done: trees > 0, detail: trees > 0 ? "\(trees) tree(s) traced." : "Done on the Sun Map, since it needs the satellite image."),
-            .init(step: .claude, done: p.claudeAnswered, detail: "Lets you run Garden OS by messaging Claude from your phone."),
+            .init(step: .seeds, done: p.seedsAnswered || !i.seeds.isEmpty, detail: "\(count(i.seeds.count, "seed packet")) in the Seed Vault."),
+            .init(step: .goals, done: p.goalsAnswered, detail: "Goal: \(p.goal.label). \(count(p.favoriteCrops.count, "favorite crop"))."),
+            .init(step: .spending, done: p.spendingAnswered || !i.expenses.isEmpty, detail: "\(count(i.expenses.count, "expense")) recorded."),
+            .init(step: .trees, done: trees > 0, detail: trees > 0 ? "\(count(trees, "tree")) on the Sun Map." : "Done on the Sun Map, where you can see the trees in the satellite photo."),
+            .init(step: .claude, done: p.claudeAnswered, detail: "Lets you use Garden OS by messaging Claude from your phone."),
         ]
     }
 }

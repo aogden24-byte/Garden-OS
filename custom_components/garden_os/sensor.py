@@ -18,7 +18,7 @@ async def async_setup_entry(hass, entry, async_add):
         GardenStat(hub, "open_actions", "Open garden actions", lambda v: sum(1 for x in v["actions"] if not x["done"]), None, None,
                    attrs=lambda v: {"next": [x["title"] for x in v["actions"] if not x["done"]][:5]}),
         GardenStat(hub, "harvest_value", "Harvest value", lambda v: v["finance"].get("harvest_value_usd"), "USD", SensorDeviceClass.MONETARY),
-        GardenStat(hub, "roi", "Garden ROI (lifetime)", lambda v: v["finance"].get("lifetime_roi_pct"), PERCENTAGE, None,
+        GardenStat(hub, "roi", "Garden return (lifetime)", lambda v: v["finance"].get("lifetime_roi_pct"), PERCENTAGE, None,
                    attrs=lambda v: {k: x for k, x in v["finance"].items() if k.endswith(("_usd", "_pct"))}),
     ] + [ZoneSun(hub, z) for z in hub.data["zones"].values()])
     entry.async_on_unload(track_beds(hass, hub, async_add, lambda b: [BedSoilWater(hub, b)], "sensor"))

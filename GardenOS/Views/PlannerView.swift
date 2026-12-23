@@ -6,42 +6,44 @@ struct PlannerView: View {
     @Query(sort: \GardenBed.name) private var beds: [GardenBed]
     @Query private var seeds: [SeedPacket]
     @Query private var obstructions: [Obstruction]
-    @State private var tab = 0
     @State private var planDate = Date()
     @State private var onlyMySeeds = false
 
-    var body: some View {
-        VStack(spacing: 0) {
-            Picker("", selection: $tab) {
-                Text("Recommendations").tag(0)
-                Text("12-month calendar").tag(1)
-            }
-            .pickerStyle(.segmented).frame(width: 340).padding()
-            if tab == 0 { recommendations } else { YearCalendar(seeds: seeds) }
-        }
-        .navigationTitle("What to Plant")
-    }
+    var body: some View { recommendations }
 
     private var recommendations: some View {
         let recs = RecommendationEngine.recommendations(date: planDate, beds: beds, seeds: seeds, frame: Home.frame,
                                                         casters: obstructions.map { ShadeCaster($0, frame: Home.frame) }, weather: weather)
             .filter { !onlyMySeeds || !$0.seeds.isEmpty }
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    DatePicker("Planning for", selection: $planDate, displayedComponents: .date).frame(width: 240)
-                    Toggle("Only seeds I have", isOn: $onlyMySeeds)
-                    Spacer()
-                    Text("Sources: UF/IFAS Central FL calendar · Old Farmer's Almanac (Orlando) · Almanac moon signs")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                if beds.isEmpty {
-                    Text("Tip: add beds on the Sun Map to get a best-location pick for each crop.").foregroundStyle(.orange)
-                }
-                ForEach(recs) { r in RecommendationRow(rec: r) }
-                if recs.isEmpty { EmptyHint(title: "Nothing in window", symbol: "calendar", message: "Try another date.") }
+        return Page {
+            PageHeader("What to Plant", subtitle: "Crops in their planting window, best fits first. Each one names the best bed for it.") {
+                DatePicker("Planning for", selection: $planDate, displayedComponents: .date).fixedSize()
+                    .help("See what could be planted on another date")
+                Toggle("Only Seeds I Have", isOn: $onlyMySeeds).toggleStyle(.switch).controlSize(.small)
             }
-            .padding()
+            if beds.isEmpty {
+                Label("Add your beds under Yard → Beds and each crop will name the best bed for it.", systemImage: "lightbulb")
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(recs) { r in RecommendationRow(rec: r) }
+            if recs.isEmpty {
+                EmptyHint(title: "Nothing to plant on this date", symbol: "calendar",
+                          message: onlyMySeeds ? "None of the seeds you have can be planted on this date. Turn off Only Seeds I Have, or pick another date." : "Pick another date.")
+            }
+            Text("Sources: the University of Florida's planting calendar for Central Florida, the Old Farmer's Almanac for Orlando, and the Almanac's Moon tradition.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// The 12-month view of every crop's planting window.
+struct PlantingCalendarView: View {
+    @Query private var seeds: [SeedPacket]
+
+    var body: some View {
+        Page {
+            PageHeader("Planting Calendar", subtitle: "The months each crop can be planted in Central Florida. A filled box is a planting month, and the outlined column is this month.")
+            Card { ScrollView(.horizontal) { YearCalendar(seeds: seeds) } }
         }
     }
 }
@@ -54,7 +56,7 @@ struct RecommendationRow: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(rec.crop.name).font(.title3.bold())
                 Text(rec.crop.method.rawValue).foregroundStyle(.secondary)
-                if rec.ufInWindow { Badge(text: "UF/IFAS window", color: .blue) }
+                if rec.ufInWindow { Badge(text: "Univ. of Florida window", color: .blue) }
                 if rec.almanacInWindow { Badge(text: "Almanac window", color: .purple) }
                 Spacer()
                 Text("\(rec.crop.daysToMaturity.lowerBound)–\(rec.crop.daysToMaturity.upperBound) days · \(rec.crop.spacingIn)\" spacing")
@@ -62,12 +64,12 @@ struct RecommendationRow: View {
             }
             Grid(alignment: .topLeading, horizontalSpacing: 18, verticalSpacing: 6) {
                 GridRow {
-                    Text("Central FL months").foregroundStyle(.secondary)
+                    Text("Plant in Central Florida").foregroundStyle(.secondary)
                     Text(rec.crop.plantMonthsText)
                 }
                 if let a = rec.almanacWindowText {
                     GridRow {
-                        Text("Almanac spring").foregroundStyle(.secondary)
+                        Text("Almanac spring dates").foregroundStyle(.secondary)
                         VStack(alignment: .leading) {
                             Text(a)
                             if let u = rec.almanacUpcoming { Text(u).font(.caption).foregroundStyle(.purple) }
@@ -81,12 +83,12 @@ struct RecommendationRow: View {
                 GridRow {
                     Text("Your seed").foregroundStyle(.secondary)
                     if rec.seeds.isEmpty {
-                        Text("None in vault").foregroundStyle(.secondary)
+                        Text("None in your Seed Vault").foregroundStyle(.secondary)
                     } else {
                         VStack(alignment: .leading) {
                             ForEach(rec.seeds) { s in
                                 HStack {
-                                    Text("\(s.variety.isEmpty ? s.displayName : s.variety): \(s.quantity.formatted()) \(s.unit.label), \(s.packedForYear)")
+                                    Text("\(s.variety.isEmpty ? s.displayName : s.variety): \(s.unit.amount(s.quantity)), packed \(String(s.packedForYear))")
                                     Badge(text: s.viability.rawValue, color: s.viability.swiftColor)
                                 }
                             }
@@ -94,9 +96,9 @@ struct RecommendationRow: View {
                     }
                 }
                 GridRow {
-                    Text("Best location").foregroundStyle(.secondary)
+                    Text("Best bed").foregroundStyle(.secondary)
                     if rec.bestBeds.isEmpty {
-                        Text("Needs \(Int(rec.crop.minSunHours))+ h direct sun (ideal \(Int(rec.crop.idealSunHours)) h). Use Sun Map → Best spots.")
+                        Text("Needs at least \(Int(rec.crop.minSunHours)) hours of direct sun, and does best with \(Int(rec.crop.idealSunHours)). On the Sun Map, choose this crop under Best Spots to find a place for it.")
                     } else {
                         VStack(alignment: .leading, spacing: 2) {
                             ForEach(rec.bestBeds) { b in
@@ -107,7 +109,7 @@ struct RecommendationRow: View {
                 }
             }
             if !rec.cautions.isEmpty {
-                Bullets(items: rec.cautions, symbol: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.callout)
+                Bullets(items: rec.cautions, symbol: "exclamationmark.triangle.fill", tint: .orange).font(.callout)
             }
             Text(rec.crop.tip).font(.callout).foregroundStyle(.secondary)
         }
@@ -120,43 +122,58 @@ struct YearCalendar: View {
     private var current: Int { Calendar.current.component(.month, from: .now) }
 
     var body: some View {
-        ScrollView {
-            Grid(alignment: .leading, horizontalSpacing: 2, verticalSpacing: 2) {
+        VStack(alignment: .leading, spacing: 14) {
+            Grid(alignment: .leading, horizontalSpacing: 2, verticalSpacing: 3) {
                 GridRow {
                     Text("Crop").bold().frame(width: 200, alignment: .leading)
                     ForEach(1...12, id: \.self) { m in
                         Text(months[m - 1]).bold().frame(width: 34)
                             .foregroundStyle(m == current ? Color.accentColor : .primary)
                     }
-                    Text("Almanac spring dates").bold()
+                    Text("Almanac spring dates").bold().padding(.leading, 12)
                 }
-                ForEach(CropDatabase.sorted) { c in
-                    GridRow {
-                        HStack {
-                            Text(c.name)
-                            if seeds.contains(where: { $0.cropID == c.id && $0.quantity > 0 }) {
-                                Image(systemName: "archivebox.fill").foregroundStyle(.green).help("In your seed vault")
+                ForEach(groups, id: \.title) { group in
+                    HStack(spacing: 6) {
+                        RoundedRectangle(cornerRadius: 3).fill(seasonColor(group.season)).frame(width: 14, height: 10).accessibilityHidden(true)
+                        Text(group.title).font(.headline)
+                    }
+                    .padding(.top, 10).padding(.bottom, 2)
+                    ForEach(group.crops) { c in
+                        GridRow {
+                            HStack {
+                                Text(c.name)
+                                if seeds.contains(where: { $0.cropID == c.id && $0.quantity > 0 }) {
+                                    Image(systemName: "archivebox.fill").foregroundStyle(.green)
+                                        .help("In your Seed Vault").accessibilityLabel("In your Seed Vault")
+                                }
                             }
+                            .frame(width: 200, alignment: .leading)
+                            ForEach(1...12, id: \.self) { m in
+                                let on = c.plantMonths.contains(m)
+                                RoundedRectangle(cornerRadius: 3)
+                                    .fill(on ? seasonColor(c.season) : Color.primary.opacity(0.06))
+                                    .overlay(m == current ? RoundedRectangle(cornerRadius: 3).stroke(Color.accentColor, lineWidth: 2) : nil)
+                                    .frame(width: 34, height: 18)
+                                    .help(on ? "Plant \(c.name) in \(fullMonths[m - 1])" : "\(fullMonths[m - 1]) is outside the planting window for \(c.name)")
+                                    .accessibilityHidden(true)
+                            }
+                            Text(almanacText(c)).font(.caption).foregroundStyle(.secondary).padding(.leading, 12)
                         }
-                        .frame(width: 200, alignment: .leading)
-                        ForEach(1...12, id: \.self) { m in
-                            RoundedRectangle(cornerRadius: 3)
-                                .fill(c.plantMonths.contains(m) ? seasonColor(c.season) : Color.gray.opacity(0.12))
-                                .overlay(m == current ? RoundedRectangle(cornerRadius: 3).stroke(Color.accentColor, lineWidth: 2) : nil)
-                                .frame(width: 34, height: 18)
-                        }
-                        Text(almanacText(c)).font(.caption).foregroundStyle(.secondary)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel("\(c.name): plant in \(c.plantMonthsText)")
                     }
                 }
             }
-            .padding()
-            HStack(spacing: 16) {
-                Label("Cool season", systemImage: "square.fill").foregroundStyle(seasonColor(.cool))
-                Label("Warm season", systemImage: "square.fill").foregroundStyle(seasonColor(.warm))
-                Label("Summer / tropical", systemImage: "square.fill").foregroundStyle(seasonColor(.hot))
-            }
-            .font(.caption).padding(.bottom)
+            Label("A box marks crops you have seed for.", systemImage: "archivebox.fill").font(.caption).foregroundStyle(.secondary)
         }
+    }
+
+    private var fullMonths: [String] { Calendar.current.monthSymbols }
+
+    private var groups: [(title: String, season: CropSeason, crops: [Crop])] {
+        [("Cool season", CropSeason.cool), ("Warm season", .warm), ("Summer and tropical", .hot)]
+            .map { title, season in (title, season, CropDatabase.sorted.filter { $0.season == season }) }
+            .filter { !$0.2.isEmpty }
     }
 
     private func seasonColor(_ s: CropSeason) -> Color {

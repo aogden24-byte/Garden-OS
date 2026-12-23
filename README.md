@@ -6,37 +6,55 @@ A macOS (SwiftUI + SwiftData) garden planner for 4341 Benedictine Cir, Orlando F
 - `open GardenOS.xcodeproj`, then press ⌘R. The project is generated from `project.yml` (`xcodegen generate` after adding files).
 - Data lives locally in the app's sandbox container (SwiftData). Weather comes from Open-Meteo (no API key).
 
-## Sections
-| Section | What it does |
-|---|---|
-| What to Do Next | Ordered action list (today → foundation → plant → upkeep → plan ahead), rebuilt from weather, beds, soil, seeds, sun zones and calendar; check items off (watering items also log the water) |
-| Sun Zones | Measured monthly sun hours (NE side yard seeded from Home Assistant panel data); these override the shade model for linked beds, add a solar-panel height limit, show what fits each month, and compare the model against measurements for calibration |
-| Today | Weather, frost/heat/rain alerts, per-bed water needs, top plantings, moon timing, Almanac forecast, pests, yield |
-| Sun Map | Satellite map. Trace trees and buildings, then see a sun-hours heatmap (NOAA solar algorithm + shadow ray-casting), sun path, hourly shadows, and the best spots per crop |
-| Beds & Plantings | Plantings, harvest/yield log, rotation history |
-| What to Plant | Ranked recommendations (UF/IFAS Central FL windows + Old Farmer's Almanac Orlando windows + moon signs + your seed vault + bed sun/pH/rotation fit), plus a 12-month calendar |
-| Water | Rain vs ET₀ chart, FAO-56 soil-water balance per bed, watering and rain-gauge log |
-| Seed Vault | Inventory, age-based viability, germination tests, when and where to plant each lot |
-| Soil | Native/imported/mix profiles, texture class, pH/OM/NPK advice, volume mix calculator |
-| Compost | Batches, C:N estimate, temperature/turning advice |
-| Finances | Expense ledger with lifespans (amortized annual cost), harvest value at editable grocery prices, lifetime/annual/projected ROI, payback chart, $ per sq ft per month crop ranking, estimated irrigation water cost |
-| Education | Garden OS user guide, Central Florida fundamentals, auto-generated guides for crops in your vault or beds, glossary; searchable |
-| Pests & Rodents | Central FL IPM ladder per pest, rodent and wildlife defenses, spray safety |
-| Almanac | Frost dates, 2026–27 outlook, moon-planting calendar, your own notes |
+## Layout
+One window. Six tabs across the top (⌘1–⌘6); most have a second row of tabs underneath.
+
+| Tab | Screens | What they do |
+|---|---|---|
+| **Yard** | 3D Yard | The app's opening screen: the iPhone LiDAR scan of the yard (`scans/*.glb`, drawn with SceneKit) sitting on the satellite photo. Drag the time and date to watch sunlight and shadows move, place and select beds by clicking, and line a new scan up with the map |
+| | Sun Map | Satellite map. Trace trees and buildings, then see hours of direct sun as colors (NOAA solar algorithm + shadow ray-casting against the scan and anything traced), the sun's path, shadows at a time of day, and the best spots per crop |
+| | Beds | Plantings, harvest log, rotation history |
+| | Sun Zones | Measured monthly sun hours (NE side yard seeded from Home Assistant panel data); these replace the shade estimate for linked beds and add a solar-panel height limit |
+| **Today** | Overview | Weather, frost/heat/rain alerts, watering needs, what to plant now, moon timing, Almanac forecast |
+| | To-Do List | Ordered list (today → foundation → plant → upkeep → plan ahead), rebuilt from weather, beds, soil, seeds, sun zones and calendar; check items off (watering items also log the water) |
+| | Setup | Progress through the 11 guided-setup questions |
+| **Plant** | What to Plant | Ranked suggestions (University of Florida Central FL windows + Old Farmer's Almanac Orlando windows + moon signs + your seed vault + bed sun/pH/rotation fit) |
+| | Calendar | 12-month planting calendar |
+| | Seed Vault | Inventory, age-based viability, germination tests, when and where to plant each packet |
+| | Almanac | Frost dates, 2026–27 outlook, moon-planting calendar, your own notes |
+| **Care** | Water | Rain vs. evaporation chart, soil-water balance per bed (FAO-56), watering and rain-gauge log |
+| | Soil | Native/imported/mix profiles, texture, pH/organic matter/NPK advice, mix calculator |
+| | Compost | Batches, green-to-brown estimate, temperature/turning advice |
+| | Pests · Wildlife · Spray Safety | Central FL pest ladder (gentlest fix first), rodent and wildlife defenses, spray rules |
+| **Money** | Overview · Expenses · Crop Values | Expenses with lifespans (cost spread per year), harvest value at editable grocery prices, return so far / per year / expected, $ per sq ft per month crop ranking, estimated watering cost |
+| **Learn** | | Garden OS guide, Central Florida basics, guides for the crops you have, glossary; searchable |
+
+## Checking the look
+Debug builds have a capture mode that walks every screen on a throwaway copy of the garden and saves a picture of each
+(Claude bridge and Home Assistant sync stay off):
+
+```sh
+APP=~/Library/Developer/Xcode/DerivedData/GardenOS-*/Build/Products/Debug/"Garden OS.app"
+open -n -a $~APP --args -uiSnapshots -ApplePersistenceIgnoreState YES   # add -uiLight or -uiDark
+sleep 6; open -a $~APP                                                  # the window only appears on this second call
+# pictures land in ~/Library/Containers/com.rpdockery.gardenos/Data/tmp/ui-snapshots/
+```
+
+`swift tools/make_icon.swift` regenerates the app icon.
 
 ## Updating Almanac data
 `GardenOS/Data/AlmanacData.swift` holds frost dates, spring windows, and dated forecast periods (retrieved 2026-12-22).
-The Almanacs' Feb–Nov 2027 forecast is print/paywalled; add it to that file or to Almanac → My Almanac Notes.
+The Almanacs' Feb–Nov 2027 forecast is print/paywalled; add it to that file or to Plant → Almanac → My Almanac Notes.
 
-## Setup Progress & guided setup
-A 13-step walkthrough opens on first launch (also under Garden OS → Guided Setup… and the Setup Progress sidebar item).
+## Guided setup
+An 11-question walkthrough opens on first launch (also under Garden OS → Guided Setup… and Today → Setup).
 Answers go straight into the system:
 - House and fence dimensions create shade obstructions.
 - The panel lower-edge height sets the zone height limit.
 - Beds are placed and linked to sun zones automatically.
 - Soil test values update the soil profiles.
 - Watering method and mulch change the water math (efficiency, ET).
-- Seeds go into the vault, starting spend goes to Finances, and goals and favorites change recommendation priority.
+- Seeds go into the vault, starting spend goes to Money → Expenses, and goals and favorites change recommendation priority.
 
 ## Claude from your phone
 - The app runs a local bridge (127.0.0.1:48721, token in its container, browser requests rejected). Toggle it in Settings → Claude.
@@ -54,7 +72,7 @@ Home Assistant is the system of record. All Garden OS data lives in `.storage/ga
 3. Optional: Configure → pick the rain / temperature / humidity / wind / solar sensors (defaults: your GW2000B station, with KFLORLAN1254 for solar radiation) and a morning notification action.
 
 **What it adds**
-- **Entities:** `todo.garden_os_garden_actions` (What to Do Next), `calendar.garden_os_garden`, per-bed `… soil water` %, `… needs water`, frost risk, rain 7 d, ET₀ today, harvest value, ROI, and measured sun per zone.
+- **Entities:** `todo.garden_os_garden_actions` (the To-Do List), `calendar.garden_os_garden`, per-bed `… soil water` %, `… needs water`, frost risk, rain 7 d, ET₀ today, harvest value, return, and measured sun per zone.
 - **Actions:** `garden_os.call` (any command, returns data), `log_water`, `log_rain`, `log_harvest`, `add_planting`, `complete_action`, `water_bed`, `refresh`.
 - **Station data:** past-day rain comes from your station's piezo gauge, and daily ET₀ from FAO-56 Penman-Monteith on your station's readings (Open-Meteo fills gaps and the forecast).
 - **Sun zones measure themselves:** each night, hourly solar-panel power (Aferiy → fence zone, DatouBoss PV2 → SE end) becomes monthly direct-sun hours.

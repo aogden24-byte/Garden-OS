@@ -204,12 +204,15 @@ enum SunExposure {
     /// Effective hours of direct sun at a point on one date.
     static func directSunHours(at p: SIMD2<Double>, samples: [(Date, SunPosition)], casters: [ShadeCaster], month: Int, stepMinutes: Double = 10) -> Double {
         var minutes = 0.0
+        // The 3D scan of the yard, when there is one, blocks sun the same way traced trees and buildings do.
+        let scan = ScanShade.current
         for (_, sun) in samples where sun.elevation > minUsefulElevation {
             var light = 1.0
             for c in casters {
                 light *= 1 - c.shadeFraction(at: p, sun: sun, month: month)
                 if light <= 0.01 { break }
             }
+            if light > 0.01, let scan, scan.blocks(p, sun: sun) { light = 0 }
             minutes += stepMinutes * light
         }
         return minutes / 60
@@ -266,7 +269,7 @@ enum SunExposure {
     /// Bed sun hours: average of the center and four corners. Memoized on geometry, since views ask repeatedly.
     static func bedSunHours(_ bed: GardenBed, frame: LocalFrame, period: Period, casters: [ShadeCaster]) -> Double {
         let key = "\(bed.latitude)|\(bed.longitude)|\(bed.widthFt)|\(bed.lengthFt)|\(bed.rotationDeg)|\(period.rawValue)|\(frame.origin.latitude)|\(Calendar.current.startOfDay(for: .now).timeIntervalSince1970)|"
-            + casters.map(\.cacheKey).joined(separator: ";")
+            + casters.map(\.cacheKey).joined(separator: ";") + (ScanShade.current?.id ?? "")
         bedCacheLock.lock()
         if let hit = bedCache[key] { bedCacheLock.unlock(); return hit }
         bedCacheLock.unlock()

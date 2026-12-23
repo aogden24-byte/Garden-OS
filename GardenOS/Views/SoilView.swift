@@ -4,40 +4,45 @@ import SwiftData
 struct SoilView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \SoilProfile.dateAdded) private var soils: [SoilProfile]
-    @State private var selected: SoilProfile?
+    @State private var selectedID: PersistentIdentifier?
     @State private var showBlend = false
+    @State private var confirmingDelete = false
+
+    private var selected: SoilProfile? { soils.first { $0.persistentModelID == selectedID } }
 
     var body: some View {
-        HSplitView {
-            List(selection: $selected) {
+        SplitPage {
+            List(selection: $selectedID) {
                 ForEach(SoilSource.allCases) { src in
                     let items = soils.filter { $0.source == src }
                     if !items.isEmpty {
                         Section(src.label) {
                             ForEach(items) { s in
-                                VStack(alignment: .leading) {
-                                    Text(s.name).bold()
-                                    Text("\(SoilAnalysis.textureClass(sand: s.sandPct, silt: s.siltPct, clay: s.clayPct).rawValue) · pH \(s.pH.oneDecimal) · OM \(s.organicMatterPct.oneDecimal)%")
-                                        .font(.caption).foregroundStyle(.secondary)
-                                }
-                                .tag(s)
+                                ListRow(s.name, subtitle: "\(SoilAnalysis.textureClass(sand: s.sandPct, silt: s.siltPct, clay: s.clayPct).rawValue) · pH \(s.pH.oneDecimal) · \(s.organicMatterPct.oneDecimal)% organic matter")
+                                    .tag(s.persistentModelID)
+                                    .contextMenu { Button("Delete…", role: .destructive) { selectedID = s.persistentModelID; showBlend = false; confirmingDelete = true } }
                             }
                         }
                     }
                 }
             }
-            .frame(minWidth: 240, maxWidth: 320)
-
-            Group {
-                if showBlend { BlendCalculator(soils: soils) }
-                else if let s = selected { SoilEditor(soil: s) { context.delete(s); selected = nil } }
-                else { EmptyHint(title: "Soil profiles", symbol: "mountain.2", message: "Log your native yard soil, each load of imported topsoil or bed mix, and amendments. Assign them to beds for water and pH advice.") }
+            .onDeleteCommand { if selected != nil, !showBlend { confirmingDelete = true } }
+            .onChange(of: selectedID) { if selectedID != nil { showBlend = false } }
+            .overlay {
+                if soils.isEmpty { EmptyHint(title: "No soil logged", symbol: "mountain.2", message: "Add your native yard soil and each load of topsoil or bed mix with the + button.") }
             }
-            .frame(minWidth: 500, maxWidth: .infinity, maxHeight: .infinity)
+        } detail: {
+            if showBlend {
+                BlendCalculator(soils: soils)
+            } else if let s = selected {
+                SoilEditor(soil: s) { confirmingDelete = true }.id(s.persistentModelID)
+            } else {
+                EmptyHint(title: "Soil profiles", symbol: "mountain.2", message: "Log your native yard soil, each load of imported topsoil or bed mix, and amendments. Assign them to beds for water and pH advice.")
+            }
         }
-        .navigationTitle("Soil")
         .toolbar {
-            Toggle(isOn: $showBlend) { Label("Mix calculator", systemImage: "slider.horizontal.3") }
+            Toggle(isOn: $showBlend) { Label("Mix Calculator", systemImage: "slider.horizontal.3") }
+                .help("Estimate the result of blending soils")
             Menu {
                 ForEach(SoilSource.allCases) { src in
                     Button(src.label) {
@@ -48,11 +53,23 @@ struct SoilView: View {
                         case .potting: s.sandPct = 30; s.siltPct = 60; s.clayPct = 10; s.organicMatterPct = 40; s.pH = 6.2
                         default: break
                         }
-                        context.insert(s); selected = s; showBlend = false
+                        context.insert(s)
+                        try? context.save()
+                        showBlend = false
+                        selectedID = s.persistentModelID
                     }
                 }
-            } label: { Label("Add soil", systemImage: "plus") }
+            } label: { Label("Add Soil", systemImage: "plus") }
+                .help("Add a soil profile")
         }
+        .confirmDelete("Delete \(selected?.name ?? "this soil profile")?", message: deleteMessage, isPresented: $confirmingDelete) {
+            if let s = selected { selectedID = nil; context.delete(s); try? context.save() }
+        }
+    }
+
+    private var deleteMessage: String {
+        let n = selected?.beds.count ?? 0
+        return n == 0 ? "This can't be undone." : "\(n) bed\(n == 1 ? " uses" : "s use") it and will go back to unspecified soil. This can't be undone."
     }
 }
 
@@ -70,7 +87,7 @@ struct SoilEditor: View {
                 TextField("Supplier / origin", text: $soil.supplier)
                 DatePicker("Added", selection: $soil.dateAdded, displayedComponents: .date)
                 if soil.source != .native {
-                    TextField("Volume (cu yd)", value: $soil.volumeCuYd, format: .number)
+                    NumberField("Amount (cubic yards)", value: $soil.volumeCuYd, in: 0...1000)
                 }
             }
             Section("Composition (texture)") {
@@ -82,9 +99,11 @@ struct SoilEditor: View {
                     Text("Texture: **\(SoilAnalysis.textureClass(sand: soil.sandPct, silt: soil.siltPct, clay: soil.clayPct).rawValue)**")
                     Spacer()
                     if abs(total - 100) > 1 {
-                        Button("Normalize to 100% (now \(Int(total))%)") {
+                        Button("Scale to 100% (now \(Int(total))%)") {
                             let f = 100 / max(total, 1)
-                            soil.sandPct *= f; soil.siltPct *= f; soil.clayPct *= f
+                            soil.sandPct = (soil.sandPct * f).rounded()
+                            soil.siltPct = min((soil.siltPct * f).rounded(), 100 - soil.sandPct)
+                            soil.clayPct = 100 - soil.sandPct - soil.siltPct
                         }
                     }
                 }
@@ -92,8 +111,8 @@ struct SoilEditor: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Chemistry") {
-                HStack { Text("pH"); Slider(value: $soil.pH, in: 4...9, step: 0.1); Text(soil.pH.oneDecimal).monospacedDigit().frame(width: 34) }
-                HStack { Text("Organic matter"); Slider(value: $soil.organicMatterPct, in: 0...50, step: 0.5); Text("\(soil.organicMatterPct.oneDecimal)%").monospacedDigit().frame(width: 50) }
+                HStack { Slider(value: $soil.pH, in: 4...9, step: 0.1) { Text("pH") }; Text(soil.pH.oneDecimal).monospacedDigit().frame(width: 50, alignment: .trailing) }
+                HStack { Slider(value: $soil.organicMatterPct, in: 0...100, step: 0.5) { Text("Organic matter") }; Text("\(soil.organicMatterPct.oneDecimal)%").monospacedDigit().frame(width: 50, alignment: .trailing) }
                 Toggle("From a lab test", isOn: $soil.labTested)
                 optionalField("Nitrogen (ppm)", $soil.nitrogenPPM)
                 optionalField("Phosphorus (ppm)", $soil.phosphorusPPM)
@@ -110,18 +129,18 @@ struct SoilEditor: View {
             Section("Used in beds") {
                 Text(soil.beds.isEmpty ? "Not assigned to any bed" : soil.beds.map(\.name).joined(separator: ", "))
             }
-            Section("Notes") { TextEditor(text: $soil.notes).frame(minHeight: 60) }
-            Button("Delete profile", role: .destructive, action: onDelete)
+            Section("Notes") { TextEditor(text: $soil.notes).frame(minHeight: 60).accessibilityLabel("Notes") }
+            Section { Button("Delete Soil Profile…", role: .destructive, action: onDelete) }
         }
-        .formStyle(.grouped)
+        .detailForm()
     }
 
     private func slider(_ label: String, _ v: Binding<Double>) -> some View {
-        HStack { Text(label).frame(width: 40, alignment: .leading); Slider(value: v, in: 0...100, step: 1); Text("\(Int(v.wrappedValue))%").monospacedDigit().frame(width: 40) }
+        HStack { Slider(value: v, in: 0...100, step: 1) { Text(label) }; Text("\(Int(v.wrappedValue))%").monospacedDigit().frame(width: 50, alignment: .trailing) }
     }
 
     private func optionalField(_ label: String, _ v: Binding<Double?>) -> some View {
-        TextField(label, value: v, format: .number)
+        NumberField(label, optional: v, in: 0...100_000, decimals: 1, prompt: "Not tested")
     }
 }
 
@@ -137,11 +156,11 @@ struct BlendCalculator: View {
         Form {
             Section("Mix by volume (parts)") {
                 Text("Example: 2 parts native sand + 1 part imported topsoil + 1 part compost.").font(.caption).foregroundStyle(.secondary)
+                if soils.isEmpty { Text("Add at least one soil profile first.").foregroundStyle(.secondary) }
                 ForEach(soils) { s in
-                    HStack {
-                        Text(s.name)
-                        Spacer()
-                        Stepper("\(Int(parts[s.persistentModelID] ?? 0)) parts", value: Binding(get: { parts[s.persistentModelID] ?? 0 }, set: { parts[s.persistentModelID] = $0 }), in: 0...20)
+                    let n = Int(parts[s.persistentModelID] ?? 0)
+                    Stepper(value: Binding(get: { parts[s.persistentModelID] ?? 0 }, set: { parts[s.persistentModelID] = $0 }), in: 0...20) {
+                        LabeledContent(s.name, value: "\(n) part\(n == 1 ? "" : "s")")
                     }
                 }
                 Text("To blend in compost, add it as an Amendment soil profile (about 40–60% organic matter, pH ~7).").font(.caption).foregroundStyle(.secondary)
@@ -154,11 +173,15 @@ struct BlendCalculator: View {
                     LabeledContent("pH (approx.)", value: r.pH.oneDecimal)
                     Bullets(items: SoilAnalysis.advice(sand: r.sand, silt: r.silt, clay: r.clay, om: r.om, pH: r.pH))
                 }
+            } else if !soils.isEmpty {
+                Section { Text("Give at least one soil a part to see the blend.").foregroundStyle(.secondary) }
+            }
+            if !components.isEmpty {
                 Section("Fill volume") {
                     Text("4×8 ft bed at 12\" deep ≈ 1.2 cu yd · 4×8 ft at 18\" ≈ 1.8 cu yd · 1 cu yd = 27 cu ft").font(.callout)
                 }
             }
         }
-        .formStyle(.grouped)
+        .detailForm()
     }
 }

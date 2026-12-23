@@ -4,97 +4,189 @@ import Charts
 
 struct SunZonesView: View {
     @Environment(\.modelContext) private var context
+    @Environment(AppState.self) private var app
     @Query(sort: \SunZone.sortOrder) private var zones: [SunZone]
     @Query private var obstructions: [Obstruction]
-    @State private var selected: SunZone?
+    @State private var selectedID: PersistentIdentifier?
+    @State private var confirmingDelete = false
+
+    private var selected: SunZone? { zones.first { $0.persistentModelID == selectedID } }
 
     var body: some View {
-        HSplitView {
-            List(selection: $selected) {
+        SplitPage {
+            List(selection: $selectedID) {
                 ForEach(Dictionary(grouping: zones, by: \.area).sorted { $0.key < $1.key }, id: \.key) { area, items in
                     Section(area) {
                         ForEach(items) { z in
-                            VStack(alignment: .leading) {
-                                Text(z.name).bold()
-                                Text("Dec \(z.hours(month: 12).map { "\($0.oneDecimal) h" } ?? "?") · Jun \(z.hours(month: 6).map { "\($0.oneDecimal) h" } ?? "?") · \(z.beds.count) bed(s)")
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
-                            .tag(z)
+                            ListRow(z.name, subtitle: "Dec \(hoursText(z, 12)) · Jun \(hoursText(z, 6)) · \(z.beds.count) bed\(z.beds.count == 1 ? "" : "s")")
+                                .tag(z.persistentModelID)
+                                .contextMenu { Button("Delete…", role: .destructive) { selectedID = z.persistentModelID; confirmingDelete = true } }
                         }
                     }
                 }
             }
-            .frame(minWidth: 240, maxWidth: 320)
-
-            Group {
-                if let z = selected { ZoneDetail(zone: z, casters: obstructions.map { ShadeCaster($0, frame: Home.frame) }) { context.delete(z); selected = nil } }
-                else { overview }
+            .onDeleteCommand { if selected != nil { confirmingDelete = true } }
+        } detail: {
+            if let z = selected {
+                ZoneDetail(zone: z, casters: obstructions.map { ShadeCaster($0, frame: Home.frame) }) { confirmingDelete = true }
+                    .id(z.persistentModelID)
+            } else {
+                overview
             }
-            .frame(minWidth: 560, maxWidth: .infinity, maxHeight: .infinity)
         }
-        .navigationTitle("Sun Zones")
         .toolbar {
+            Button { selectedID = nil } label: { Label("Compare Zones", systemImage: "chart.xyaxis.line") }
+                .help("Show the chart comparing all zones")
+                .disabled(selectedID == nil)
             Button {
                 let z = SunZone(name: "New zone", area: "Measured areas", monthlyHours: Array(repeating: -1, count: 12),
-                                sunWindows: Array(repeating: "", count: 12), sortOrder: zones.count)
-                context.insert(z); selected = z
-            } label: { Label("Add zone", systemImage: "plus") }
+                                sunWindows: Array(repeating: "", count: 12), sortOrder: (zones.map(\.sortOrder).max() ?? -1) + 1)
+                context.insert(z)
+                try? context.save()
+                selectedID = z.persistentModelID
+            } label: { Label("Add Zone", systemImage: "plus") }
+                .help("Add a spot where you've measured the sun")
+        }
+        .onAppear(perform: showTarget)
+        .onChange(of: app.target) { showTarget() }
+        .confirmDelete("Delete \(selected?.name ?? "this zone")?",
+                       message: "Its measured sun hours are removed. Beds linked to it go back to the app's own shade estimate. This can't be undone.",
+                       isPresented: $confirmingDelete) {
+            if let z = selected { selectedID = nil; context.delete(z); try? context.save() }
         }
     }
 
+    /// Opens the zone a search result asked for.
+    private func showTarget() {
+        guard case .zone(let id)? = app.target else { return }
+        app.target = nil
+        selectedID = id
+    }
+
+    private func hoursText(_ z: SunZone, _ month: Int) -> String {
+        z.hours(month: month).map { "\($0.oneDecimal) h" } ?? "not measured"
+    }
+
     private var overview: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Card("Measured direct sun by month", symbol: "sun.max.fill") {
-                    ZoneChart(zones: zones)
-                    Text("Dashed lines: 6 h (full sun, needed by most fruiting crops) and 4 h (the floor for leafy greens).")
+        Page {
+                PageHeader("Sun Zones", subtitle: "Spots where you've measured direct sun month by month. Where a bed is linked to a zone, your measurements replace the app's own shade estimate.")
+                Card("Measured direct sun by month", symbol: "sun.max.fill", tint: .orange) {
+                    if zones.isEmpty {
+                        Text("No zones yet. Add one with the + button and type in the hours of direct sun you measure each month.").foregroundStyle(.secondary)
+                    } else {
+                        ZoneChart(zones: zones)
+                    }
+                    Text("Dashed lines: 6 hours is full sun, which most fruiting crops need. 4 hours is the least leafy greens will take. Round dots are months you measured; squares are estimates.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                Card("How the app uses these measurements", symbol: "lightbulb.fill") {
+                Card("What your measurements say", symbol: "text.magnifyingglass") {
+                    let notes = SunZoneInsights.notes(zones)
+                    if notes.isEmpty {
+                        Text("Type in at least one month of sun hours for a zone and Garden OS will sum it up here.").foregroundStyle(.secondary)
+                    } else {
+                        Bullets(items: notes)
+                    }
+                }
+                Card("How Garden OS uses these measurements", symbol: "lightbulb.fill", tint: .orange) {
                     Bullets(items: [
-                        "Beds linked to a zone use these measured hours instead of the geometric shade model, averaged across the months the crop is in the ground.",
-                        "Each recommendation names the sun window (e.g. \"Sun 10:15–17:10\") and flags months where a crop dips below its minimum.",
-                        "Beds between the house and the fence panels get a height check, so tall crops that would shade the panels are ranked down.",
-                        "Calibration: each zone compares the model with your measurements for its linked beds. Adjust the traced fence, neighbor house and tree heights until they match, and the heatmap becomes reliable for the rest of the yard.",
-                        "What to Do Next uses the zones to say where not to put winter crops, and when summer data is missing.",
+                        "A bed linked to a zone uses the hours you measured, in place of the app's own shade estimate, averaged over the months a crop is in the ground.",
+                        "Planting suggestions name the hours of sun and warn about any month where a crop would drop below what it needs.",
+                        "Zones marked as sitting between the house and solar panels get a height check, so tall crops that would shade the panels are moved down the list.",
+                        "Each zone compares the shade estimate with your measurements for its beds. Adjust the heights of the fence, houses and trees on the Sun Map until the two agree, and the map becomes trustworthy for the rest of the yard.",
+                        "The To-Do List uses the zones to say where not to put winter crops, and which months still need measuring.",
                     ])
                 }
-                Card("What your NE side-yard data says", symbol: "text.magnifyingglass") {
-                    Bullets(items: [
-                        "No zone reaches 6 h from September through March, and Oct–Feb is 1–3.5 h. That's below the 4 h floor even for lettuce and greens. Don't plan the main cool-season garden here.",
-                        "April–August, the fence zone gets 6–7 h, enough for basil, southern peas, sweet potatoes, Malabar spinach and peppers (7 h is marginal). That's Florida's hard season, so pick heat-lovers.",
-                        "The fence SE end is the best winter spot (3.5 h in Dec). Use it for shade-tolerant herbs and greens to stretch the cool season, not for fruiting crops.",
-                        "Summer sun here is late morning to mid-afternoon, the harshest light. 'Part shade' plants still need to tolerate strong midday sun.",
-                        "Keep crops between the house and panels short (lettuce, herbs, strawberries, bush beans) until you've set the panel clearance height.",
-                    ])
-                }
-            }
-            .padding()
         }
+    }
+}
+
+/// Plain-language reading of the measured sun hours, worked out from whatever zones exist.
+enum SunZoneInsights {
+    @MainActor static func notes(_ zones: [SunZone]) -> [String] {
+        var out: [String] = []
+        let measured = zones.filter { z in (1...12).contains { z.hours(month: $0) != nil } }
+        for z in measured {
+            let full = (1...12).filter { (z.hours(month: $0) ?? -1) >= 6 }
+            let part = (1...12).filter { m in z.hours(month: m).map { $0 >= 4 && $0 < 6 } ?? false }
+            let low = (1...12).filter { m in z.hours(month: m).map { $0 < 4 } ?? false }
+            var parts: [String] = []
+            if !full.isEmpty { parts.append("full sun (6 hours or more) in \(months(full))") }
+            if !part.isEmpty { parts.append("enough for leafy greens and herbs (4 to 6 hours) in \(months(part))") }
+            if !low.isEmpty { parts.append("too shady for most vegetables (under 4 hours) in \(months(low))") }
+            out.append("\(z.name): " + parts.joined(separator: "; ") + ".")
+        }
+        guard !measured.isEmpty else { return out }
+        let cool = [10, 11, 12, 1, 2]
+        let coolKnown = measured.contains { z in cool.contains { z.hours(month: $0) != nil } }
+        if coolKnown, !measured.contains(where: { z in cool.contains { (z.hours(month: $0) ?? -1) >= 6 } }) {
+            out.append("No measured spot gets 6 hours between October and February, which is Central Florida's main vegetable season. Put tomatoes, broccoli and other sun-hungry winter crops somewhere sunnier, and use these spots for greens and herbs.")
+        }
+        if measured.count > 1, let best = measured.compactMap({ z in z.hours(month: 12).map { (z, $0) } }).max(by: { $0.1 < $1.1 }) {
+            out.append("Your sunniest measured spot in December is \(best.0.name), with \(best.1.formatted()) hours.")
+        }
+        let summer = [5, 6, 7, 8]
+        if measured.contains(where: { z in summer.contains { (z.hours(month: $0) ?? -1) >= 6 } }) {
+            out.append("Spots with 6 hours or more in summer suit heat-lovers such as southern peas, sweet potatoes, okra, peppers and basil.")
+        }
+        let gaps = measured.filter { z in (1...12).contains { z.hours(month: $0) == nil } }
+        if !gaps.isEmpty {
+            out.append("Still to measure: " + gaps.map { z in "\(z.name) (\(months((1...12).filter { z.hours(month: $0) == nil })))" }.joined(separator: ", ") + ". Until then the app's shade estimate fills those months in.")
+        }
+        return out
+    }
+
+    /// "Apr–Aug, Oct" style list. A run that wraps the new year reads "Oct–Feb".
+    static func months(_ ms: [Int]) -> String {
+        guard !ms.isEmpty else { return "" }
+        if ms.count == 12 { return "every month" }
+        var runs: [[Int]] = []
+        for m in ms.sorted() {
+            if let last = runs.last?.last, m == last + 1 { runs[runs.count - 1].append(m) } else { runs.append([m]) }
+        }
+        if runs.count > 1, runs.first?.first == 1, runs.last?.last == 12 {
+            runs[0] = runs.removeLast() + runs[0]
+        }
+        let names = Calendar.current.shortMonthSymbols
+        return runs.map { r in r.count == 1 ? names[r[0] - 1] : "\(names[r[0] - 1])–\(names[r[r.count - 1] - 1])" }.joined(separator: ", ")
     }
 }
 
 struct ZoneChart: View {
     let zones: [SunZone]
+
+    /// One line per zone, even when two zones share a name.
+    private var series: [(zone: SunZone, label: String)] {
+        var seen: [String: Int] = [:]
+        return zones.map { z in
+            let n = (seen[z.name] ?? 0) + 1
+            seen[z.name] = n
+            return (z, n == 1 ? z.name : "\(z.name) (\(n))")
+        }
+    }
+
     var body: some View {
+        let top = max(8, (zones.flatMap { z in (1...12).compactMap { z.hours(month: $0) } }.max() ?? 8).rounded(.up))
         Chart {
-            ForEach(zones) { z in
+            ForEach(series, id: \.label) { item in
                 ForEach(1...12, id: \.self) { m in
-                    if let h = z.hours(month: m) {
+                    if let h = item.zone.hours(month: m) {
                         LineMark(x: .value("Month", Calendar.current.shortMonthSymbols[m - 1]), y: .value("Hours", h))
-                            .foregroundStyle(by: .value("Zone", z.name))
+                            .foregroundStyle(by: .value("Zone", item.label))
                         PointMark(x: .value("Month", Calendar.current.shortMonthSymbols[m - 1]), y: .value("Hours", h))
-                            .foregroundStyle(by: .value("Zone", z.name))
-                            .symbol(z.measuredMonths.contains(m) ? .circle : .square)
+                            .foregroundStyle(by: .value("Zone", item.label))
+                            .symbol(item.zone.measuredMonths.contains(m) ? .circle : .square)
                     }
                 }
             }
             RuleMark(y: .value("Full sun", 6)).lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3])).foregroundStyle(.orange)
+                .annotation(position: .top, alignment: .leading) { Text("Full sun").font(.caption2).foregroundStyle(.secondary) }
             RuleMark(y: .value("Greens floor", 4)).lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3])).foregroundStyle(.teal)
+                .annotation(position: .bottom, alignment: .leading) { Text("Least for greens").font(.caption2).foregroundStyle(.secondary) }
         }
         .chartXScale(domain: Calendar.current.shortMonthSymbols)
-        .chartYScale(domain: 0...8)
-        .frame(height: 220)
+        .chartYScale(domain: 0...top)
+        .chartYAxisLabel("Hours of direct sun")
+        .frame(height: 240)
     }
 }
 
@@ -102,27 +194,33 @@ struct ZoneDetail: View {
     @Bindable var zone: SunZone
     let casters: [ShadeCaster]
     let onDelete: () -> Void
-    @State private var hasLimit = false
-    @State private var limit = 4.0
+
+    private var hasLimit: Binding<Bool> {
+        Binding(get: { zone.maxPlantHeightFt != nil }, set: { zone.maxPlantHeightFt = $0 ? (zone.maxPlantHeightFt ?? 4) : nil })
+    }
+    private var limit: Binding<Double> {
+        Binding(get: { zone.maxPlantHeightFt ?? 4 }, set: { zone.maxPlantHeightFt = $0 })
+    }
 
     var body: some View {
         Form {
             Section("Zone") {
                 TextField("Name", text: $zone.name)
                 TextField("Area", text: $zone.area)
-                Toggle("Between the house and solar panels (height limit applies)", isOn: $zone.panelShadeRisk)
+                Toggle("Between the House and Solar Panels", isOn: $zone.panelShadeRisk)
+                    .help("Tall plants here could shade the panels, so a height limit applies")
                 if zone.panelShadeRisk {
-                    Toggle("Panel lower-edge height known", isOn: $hasLimit)
-                    if hasLimit {
-                        Stepper("Max plant height \(limit.oneDecimal) ft", value: $limit, in: 0.5...12, step: 0.5)
+                    Toggle("I Know How High the Panels' Lower Edge Is", isOn: hasLimit)
+                    if hasLimit.wrappedValue {
+                        NumberField("Tallest Plant Allowed (ft)", value: limit, in: 0.5...30, decimals: 1)
                     } else {
-                        Text("Measure the panels' lower edge (clear it with Andrew, per your sun profile) so tall crops are kept out of this zone.")
+                        Label("Measure from the ground to the panels' lower edge. Until then Garden OS can't keep tall crops out of this zone.", systemImage: "exclamationmark.triangle.fill")
                             .font(.caption).foregroundStyle(.orange)
                     }
                 }
                 Text(zone.source).font(.caption).foregroundStyle(.secondary)
             }
-            Section("Monthly direct sun (clear day, ±30 min)") {
+            Section("Hours of Direct Sun on a Clear Day") {
                 Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
                     GridRow {
                         Text("Month").bold(); Text("Hours").bold(); Text("Window").bold(); Text("Basis").bold()
@@ -130,15 +228,18 @@ struct ZoneDetail: View {
                     ForEach(1...12, id: \.self) { m in
                         GridRow {
                             Text(Calendar.current.monthSymbols[m - 1])
-                            TextField("h", value: hoursBinding(m), format: .number).frame(width: 50)
-                            TextField("e.g. 10:00–14:00", text: windowBinding(m)).frame(width: 130)
+                            NumberField("Hours", optional: hoursBinding(m), in: 0...16, decimals: 1, prompt: "h").frame(width: 56)
+                                .labelsHidden().accessibilityLabel("\(Calendar.current.monthSymbols[m - 1]) hours of sun")
+                            TextField("Sun window", text: windowBinding(m), prompt: Text("10:00–14:00")).frame(width: 130)
+                                .labelsHidden().accessibilityLabel("\(Calendar.current.monthSymbols[m - 1]) sun window")
                             Toggle("Measured", isOn: measuredBinding(m)).toggleStyle(.checkbox)
+                                .help("On: you measured this month. Off: it's an estimate.")
                         }
                     }
                 }
-                Text("Leave hours blank for unknown months. The shade model fills them in.").font(.caption).foregroundStyle(.secondary)
+                Text("Leave a month blank if you haven't measured it; the app's shade estimate fills it in. Readings within half an hour are close enough.").font(.caption).foregroundStyle(.secondary)
             }
-            Section("Fits this zone") {
+            Section("What Fits Here, by Planting Month") {
                 Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 4) {
                     ForEach(1...12, id: \.self) { m in
                         GridRow {
@@ -147,25 +248,22 @@ struct ZoneDetail: View {
                         }
                     }
                 }
-                Text("Crops plantable that month (UF/IFAS Central FL) whose average sun over their growing months meets their minimum\(zone.panelShadeRisk ? ", and that stay under the panel height limit" : "").")
+                Text("Crops the University of Florida lists for planting that month in Central Florida, and that would get enough sun here while they grow\(zone.panelShadeRisk ? " and stay under the panel height limit" : "").")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            Section("Calibrate the shade model") {
+            Section("Check the Shade Estimate Against Your Measurements") {
                 if zone.beds.isEmpty {
-                    Text("Link a bed to this zone (Beds & Plantings or the Sun Map inspector) to compare the model with your measurements.").foregroundStyle(.secondary)
+                    Text("Link a bed to this zone (Yard → Beds, or the side panel of the Sun Map) to compare the app's estimate with your measurements.").foregroundStyle(.secondary)
                 } else if casters.isEmpty {
-                    Text("Trace the house, fence and trees on the Sun Map first. The model has nothing to cast shade yet.").foregroundStyle(.secondary)
+                    Text("Trace the house, fence and trees on the Sun Map first. Nothing on the map casts shade yet.").foregroundStyle(.secondary)
                 } else {
                     ForEach(zone.beds) { bed in calibration(bed) }
                 }
             }
-            Section("Notes") { TextEditor(text: $zone.notes).frame(minHeight: 50) }
-            Button("Delete zone", role: .destructive, action: onDelete)
+            Section("Notes") { TextEditor(text: $zone.notes).frame(minHeight: 50).accessibilityLabel("Notes") }
+            Section { Button("Delete Zone…", role: .destructive, action: onDelete) }
         }
-        .formStyle(.grouped)
-        .onAppear { hasLimit = zone.maxPlantHeightFt != nil; limit = zone.maxPlantHeightFt ?? 4 }
-        .onChange(of: hasLimit) { zone.maxPlantHeightFt = hasLimit ? limit : nil }
-        .onChange(of: limit) { if hasLimit { zone.maxPlantHeightFt = limit } }
+        .detailForm()
     }
 
     private func calibration(_ bed: GardenBed) -> some View {
@@ -176,20 +274,21 @@ struct ZoneDetail: View {
         return VStack(alignment: .leading, spacing: 4) {
             Text(bed.name).bold()
             Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 2) {
-                GridRow { Text("Month").bold(); Text("Measured").bold(); Text("Model").bold(); Text("Δ").bold() }
+                GridRow { Text("Month").bold(); Text("Measured").bold(); Text("Estimated").bold(); Text("Difference").bold() }
                 ForEach(rows, id: \.0) { m, meas, model in
                     GridRow {
                         Text(Calendar.current.shortMonthSymbols[m - 1])
                         Text("\(meas.oneDecimal) h")
                         Text("\(model.oneDecimal) h")
-                        Text(String(format: "%+.1f", model - meas)).foregroundStyle(abs(model - meas) <= 0.5 ? .green : .orange)
+                        Label(String(format: "%+.1f h", model - meas), systemImage: abs(model - meas) <= 0.5 ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                            .foregroundStyle(abs(model - meas) <= 0.5 ? .green : .orange)
                     }
                 }
             }
             .font(.callout.monospacedDigit())
-            Text(abs(bias) <= 0.5 ? "The model matches your measurements within ±30 min on average."
-                 : bias > 0 ? "The model shows \(bias.oneDecimal) h more sun than measured. Raise the traced heights or widen the canopies of the fence, neighbor house and trees, especially to the east (morning) and southwest (the house)."
-                 : "The model shows \((-bias).oneDecimal) h less sun than measured. Lower the traced heights or shrink the canopies, or check the bed's position.")
+            Text(abs(bias) <= 0.5 ? "The estimate matches your measurements to within half an hour on average."
+                 : bias > 0 ? "The estimate shows \(bias.oneDecimal) h more sun than you measured. On the Sun Map, make the fence, houses and trees taller or the tree canopies wider."
+                 : "The estimate shows \((-bias).oneDecimal) h less sun than you measured. On the Sun Map, lower those heights or shrink the canopies, or check where the bed sits.")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }

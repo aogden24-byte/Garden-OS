@@ -48,6 +48,14 @@ final class WeatherService {
         past.suffix(n).reduce(0) { $0 + $1.rainIn }
     }
 
+    /// Fetches again only if the last successful fetch is older than `maxAge` seconds. Used by the hourly timer
+    /// and before answering Claude, so advice given while the window is closed isn't based on yesterday's weather.
+    func refreshIfStale(maxAge: TimeInterval = 3600) async {
+        if let t = lastUpdated, Date.now.timeIntervalSince(t) < maxAge { return }
+        guard !isLoading else { return }
+        await refresh(latitude: Home.latitude, longitude: Home.longitude)
+    }
+
     func refresh(latitude: Double, longitude: Double) async {
         isLoading = true
         defer { isLoading = false }
@@ -97,15 +105,19 @@ final class WeatherService {
         let et0Unit = r.daily_units?["et0_fao_evapotranspiration"] ?? "mm"
         let et0Factor = et0Unit.contains("mm") ? 1 / 25.4 : 1
         return r.daily.time.indices.compactMap { i in
-            guard let date = f.date(from: r.daily.time[i]) else { return nil }
+            let d = r.daily
+            // A day with no temperatures is left out. Treating a missing reading as 0°F would raise a false frost warning.
+            guard let date = f.date(from: d.time[i]), i < d.temperature_2m_max.count, i < d.temperature_2m_min.count,
+                  i < d.precipitation_sum.count, i < d.et0_fao_evapotranspiration.count,
+                  let high = d.temperature_2m_max[i], let low = d.temperature_2m_min[i] else { return nil }
             return DailyWeather(
                 date: date,
                 rainIn: r.daily.precipitation_sum[i] ?? 0,
                 et0In: (r.daily.et0_fao_evapotranspiration[i] ?? 0) * et0Factor,
-                highF: r.daily.temperature_2m_max[i] ?? 0,
-                lowF: r.daily.temperature_2m_min[i] ?? 0,
-                rainChance: r.daily.precipitation_probability_max?[i] ?? nil,
-                code: r.daily.weather_code?[i] ?? nil)
+                highF: high,
+                lowF: low,
+                rainChance: d.precipitation_probability_max.flatMap { i < $0.count ? $0[i] : nil },
+                code: d.weather_code.flatMap { i < $0.count ? $0[i] : nil })
         }
     }
 

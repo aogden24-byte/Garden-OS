@@ -34,7 +34,7 @@ The long-lived token unlocks everything your HA user can see, not just Assist-ex
  ┌──────────────── Home Assistant server ─────────────────────────────┐
  │  "Garden OS" custom integration (Python, runs inside HA, 24/7)     │
  │   • Stores all garden data in HA's own storage (.storage/garden_os)│
- │   • Runs the garden brain: water balance, What to Do Next, sun     │
+ │   • Runs the garden brain: water balance, the To-Do List, sun      │
  │   • Reads your station, solar-panel and weather sensors directly   │
  │   • Publishes: to-do list, calendar, per-bed sensors               │
  │   • Offers Garden OS tools to HA's built-in MCP server             │
@@ -68,11 +68,11 @@ The long-lived token unlocks everything your HA user can see, not just Assist-ex
 ### What HA will show (usable in dashboards, automations, and the HA phone app)
 | HA entity | Contents |
 |---|---|
-| `todo.garden_actions` | What to Do Next, in order. Check items off from the HA app or by voice |
+| `todo.garden_actions` | The To-Do List, in order. Check items off from the HA app or by voice |
 | `calendar.garden` | Planting windows, Almanac and moon dates, expected harvests, compost turns |
 | `sensor.<bed>_soil_water` (%) and `binary_sensor.<bed>_needs_water` | Per-bed water balance |
 | `sensor.garden_rain_7d`, `sensor.garden_et0_today` | Rain and evaporation drivers |
-| `sensor.garden_harvest_value`, `sensor.garden_roi` | Finances |
+| `sensor.garden_harvest_value`, `sensor.garden_roi` | Money |
 | `sensor.<zone>_sun_hours` | Measured sun per zone, updated daily from the panels |
 | Actions such as `garden_os.log_water`, `log_harvest`, `log_rain`, `add_planting`, `complete_action` | Usable by automations, scripts, the Mac app, and Claude |
 | Event `garden_os_updated` | Lets the Mac app and dashboards refresh instantly |

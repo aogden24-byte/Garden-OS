@@ -94,7 +94,7 @@ enum RecommendationEngine {
             let sun = eff.average
             var score = 0.0
             var reasons: [String] = []
-            let tag = eff.measured ? "measured" : "modeled"
+            let tag = eff.measured ? "measured" : "estimated"
             // Sun fit, judged across the months the crop is in the ground.
             if sun >= crop.idealSunHours {
                 score += 5; reasons.append("\(sun.oneDecimal) h sun, \(tag) (ideal ≥ \(Int(crop.idealSunHours)) h)")
