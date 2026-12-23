@@ -131,7 +131,7 @@ async def ws_import(hass, connection, msg):
     if has_data and not msg["replace"]:
         connection.send_error(msg["id"], "not_empty", "Home Assistant already has Garden OS data. Pass replace=true to overwrite it.")
         return
-    missing = [c for c in API.COLLECTIONS if c not in msg["data"]]
+    missing = [c for c in API.CORE_COLLECTIONS if c not in msg["data"]]
     if missing:
         connection.send_error(msg["id"], "invalid", f"Import is missing collections: {', '.join(missing)}")
         return

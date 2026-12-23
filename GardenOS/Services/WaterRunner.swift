@@ -34,6 +34,7 @@ final class WaterRunner {
                 try await ha.setValve(entity, on: false)
                 let inches = rate * Double(minutes) / 60
                 for b in onBeds { context.insert(WaterLog(inches: inches, note: "Ran \(name) for \(minutes) min", bed: b)) }
+                line.lastRunAt = .now; line.lastRunMinutes = Double(minutes)
                 try? context.save()
             } catch is CancellationError {
                 // Stopped early: `stop` logs what ran.
@@ -60,6 +61,7 @@ final class WaterRunner {
             let minutes = max(1, Int(((planned * 60 - left) / 60).rounded()))
             let inches = line.ratePerHour * Double(minutes) / 60
             for b in beds where b.waterSwitch == entity { context.insert(WaterLog(inches: inches, note: "Ran \(line.name) for \(minutes) min (stopped early)", bed: b)) }
+            line.lastRunAt = .now; line.lastRunMinutes = Double(minutes)
             try? context.save()
         }
         plannedMinutes[entity] = nil

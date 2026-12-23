@@ -150,3 +150,82 @@ async def test_llm_api_exposes_garden_tools(hass, setup):
     res = await inst.async_call_tool(llm.ToolInput(tool_name="garden_crop_guide", tool_args={"crop": "okra"}))
     data = res.data if hasattr(res, "data") else res
     assert "Okra" in data["result"]["crop"]
+
+
+async def test_plants_care_log_and_water_lines(hass, setup, hass_ws_client):
+    """Trees and shrubs, the care log and water lines arrive from the Mac and drive advice here."""
+    client = await hass_ws_client(hass)
+
+    async def call(action, params=None):
+        await client.send_json_auto_id({"type": "garden_os/call", "action": action, "params": params or {}})
+        r = await client.receive_json()
+        assert r["success"], r
+        return r["result"]["result"]
+
+    await client.send_json_auto_id({"type": "garden_os/export"})
+    snap = (await client.receive_json())["result"]
+    assert {"yard_plants", "care_events", "water_lines"} <= set(snap["collections"]) and snap["data"]["yard_plants"] == {}
+    await call("add_bed", {"name": "Back bed 1"})
+    await call("add_planting", {"crop": "kale", "bed": "back bed"})
+    bed_id = next(iter((await call("beds"))))["id"]
+    await client.send_json_auto_id({"type": "garden_os/apply", "changes": [
+        {"collection": "yard_plants", "id": "p1", "record": {
+            "name": "Tangelo", "catalog_id": "tangelo", "catalog_name": "Tangelo", "group": "Citrus", "kind": "tree", "deciduous": False,
+            "latitude": 28.5116, "longitude": -81.3315, "height_ft": 12, "spread_ft": 10, "length_ft": 10, "rotation_deg": 0,
+            "planted": None, "variety": "", "notes": "", "is_active": True, "created": "2026-12-23T12:00:00Z", "water_switch": "switch.mist_control"}},
+        {"collection": "water_lines", "id": "w1", "record": {
+            "name": "Side misters", "valve_entity": "switch.mist_control", "kind": "mister", "points": [[28.5115, -81.3314], [28.5116, -81.3314]],
+            "rate_in_per_hr": 0.3, "created": "2026-12-23T12:00:00Z"}}]})
+    assert (await client.receive_json())["success"]
+    await client.send_json_auto_id({"type": "garden_os/call", "action": "update_bed", "params": {"bed": "back bed", "water_switch": "switch.mist_control"}})
+    assert (await client.receive_json())["success"]
+
+    plants = await call("yard_plants")
+    assert plants[0]["name"] == "Tangelo" and plants[0]["feeding_months"] == ["Feb", "May", "Aug"]
+    lines = await call("water_lines")
+    assert lines[0]["beds"] == ["Back bed 1"] and lines[0]["plants"] == ["Tangelo"]
+
+    # A pest report returns what to do and puts a to-do on the list; ticking it logs the treatment.
+    r = await call("log_care", {"kind": "pest", "bed": "back bed", "crop": "kale", "pest": "aphid", "note": "undersides"})
+    assert r["advice"]["do_first"] and "kale in Back bed 1" in r["about"]
+    todo = next(a for a in await call("actions") if a["id"].startswith("treat-"))
+    assert "aphid" in todo["title"].lower() and todo["phase_title"] == "Do today"
+    await call("complete_action", {"id": todo["id"]})
+    log = (await call("care_log"))["entries"]
+    assert {e["kind"] for e in log} == {"pest", "treated"}
+    assert not any(a["id"].startswith("treat-") for a in await call("actions"))
+    await call("uncomplete_action", {"id": todo["id"]})
+    assert len((await call("care_log"))["entries"]) == 1
+
+    # Growth on a tree updates its height; a bed's care entries go when the bed does.
+    r = await call("log_care", {"kind": "growth", "plant": "tangelo", "height_ft": 13})
+    assert r["about"] == "the Tangelo" and (await call("yard_plants"))[0]["height_ft"] == 13
+    await call("delete_bed", {"bed": "back bed", "confirm": True})
+    assert [e["kind"] for e in (await call("care_log"))["entries"]] == ["growth"]
+    assert bed_id
+
+
+async def test_feeding_schedule_from_care_log():
+    """Feeding to-dos follow planting dates and the last feeding logged, for crops and for trees."""
+    from datetime import date
+    from custom_components.garden_os.engine import api as API
+
+    d = API.default_data(28.5115, -81.3314, "Home")
+    d["beds"]["b"] = {"id": "b", "name": "Bed 1", "latitude": 28.5115, "longitude": -81.3314, "width_ft": 4, "length_ft": 8,
+                      "rotation_deg": 0, "is_raised": True, "notes": "", "soil_id": None, "zone_id": None}
+    d["plantings"]["k"] = {"id": "k", "crop_id": "kale", "variety": "", "date_planted": "2026-01-01", "quantity": 4, "is_active": True,
+                           "harvest_ended": None, "yield_lbs": 0, "notes": "", "bed_id": "b"}
+    d["yard_plants"]["t"] = {"id": "t", "name": "Tangelo", "catalog_id": "tangelo", "group": "Citrus", "kind": "tree", "latitude": 28.5116,
+                             "longitude": -81.3315, "height_ft": 12, "spread_ft": 10, "length_ft": 10, "is_active": True}
+
+    def ids(today):
+        return [a["id"] for a in API.GardenAPI(d, [], today).g.actions()]
+    assert not any(i.startswith("feed-") for i in ids(date(2026, 1, 15)))
+    assert "feed-kale-2026-01-01-Bed 1-2026-01-22" in ids(date(2026, 1, 25))
+    # February is a citrus feeding month.
+    assert "feed-plant-t-2026-02" in ids(date(2026, 2, 3))
+    api = API.GardenAPI(d, [], date(2026, 2, 3))
+    api.call("complete_action", {"id": "feed-plant-t-2026-02"})
+    assert not any(i.startswith("feed-plant") for i in ids(date(2026, 2, 20)))
+    # The tree shades the bed beside it less than nothing: it is a shade caster now.
+    assert len(api.g.casters) == 1

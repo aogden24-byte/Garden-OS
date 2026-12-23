@@ -104,8 +104,8 @@ struct GardenMapView: View {
                 ForEach(obstructions) { o in
                     if o.kind.isRectangular {
                         MapPolygon(coordinates: frame.rectangle(center: o.coordinate, widthFt: o.widthFt, lengthFt: o.lengthFt, rotationDeg: o.rotationDeg))
-                            .foregroundStyle(.gray.opacity(0.35))
-                            .stroke(isSelected(o) ? .white : .gray, lineWidth: isSelected(o) ? 3 : 1.5)
+                            .foregroundStyle(.gray.opacity(o.kind.castsShade ? 0.35 : 0))
+                            .stroke(isSelected(o) ? .white : o.kind.castsShade ? .gray : .yellow, lineWidth: isSelected(o) ? 3 : 1.5)
                     } else {
                         MapCircle(center: o.coordinate, radius: o.radiusFt * 0.3048)
                             .foregroundStyle(.green.opacity(0.18))
@@ -434,7 +434,9 @@ struct GardenMapView: View {
             .filter { inRectangle(p, center: $0.coordinate, widthFt: $0.widthFt, lengthFt: $0.lengthFt, rotationDeg: $0.rotationDeg) }
             .min { $0.widthFt * $0.lengthFt < $1.widthFt * $1.lengthFt }
         if let bed { return .bed(bed.persistentModelID) }
+        // A property line surrounds everything, so a click inside it is not a click on it.
         let under = obstructions.filter { o in
+            if !o.kind.castsShade { return false }
             if o.kind.isRectangular {
                 return inRectangle(p, center: o.coordinate, widthFt: o.widthFt, lengthFt: o.lengthFt, rotationDeg: o.rotationDeg)
             }
@@ -571,7 +573,7 @@ struct GardenMapView: View {
         guard sun.elevation > 1 else { return [] }
         let a = (sun.azimuth + 180) * .pi / 180
         let away = SIMD2(sin(a), cos(a))
-        return obstructions.map { o in
+        return obstructions.filter(\.kind.castsShade).map { o in
             let len = min(o.heightFt * 0.3048 / tan(sun.elevation * .pi / 180), 150)
             var pts: [SIMD2<Double>]
             if o.kind.isRectangular {
@@ -716,13 +718,13 @@ struct ObstructionInspector: View {
 
     var body: some View {
         Form {
-            InspectorHeader(title: "Casts shade", onDone: onDone)
+            InspectorHeader(title: o.kind.castsShade ? "Casts shade" : "Property line", onDone: onDone)
             Section {
                 TextField("Name", text: $o.name)
                 Picker("Type", selection: Binding(get: { o.kind }, set: { o.kind = $0 })) {
                     ForEach(ObstructionKind.allCases) { Text($0.label).tag($0) }
                 }
-                NumberField("Height (ft)", value: $o.heightFt, in: 1...150, decimals: 1)
+                if o.kind.castsShade { NumberField("Height (ft)", value: $o.heightFt, in: 1...150, decimals: 1) }
                 if o.kind.isRectangular {
                     NumberField("Width (ft)", value: $o.widthFt, in: 0.5...300, decimals: 1)
                     NumberField("Length (ft)", value: $o.lengthFt, in: 0.5...300, decimals: 1)
@@ -746,6 +748,7 @@ struct ObstructionInspector: View {
         case .evergreenTree: "Live oaks run 40–60 ft, slash and longleaf pines 50–80 ft. Match the circle to the edge of the leaves in the photo."
         case .deciduousTree: "Counted as bare (30% shade) December–February and full shade the rest of the year."
         case .palm: "Sabal (cabbage) palms run 30–50 ft with thin fronds, counted as about 50% shade."
+        case .boundary: "The edge of your property, as an outline. It casts no shade. It's easiest to drag and resize in the 3D Yard."
         case .solarPanel: "A ground-mounted array: set the length and width to its footprint and the height to its high edge. The one in the side yard is 50 × 7.5 ft, low edge 1.7 ft, high edge 6.7 ft."
         }
     }

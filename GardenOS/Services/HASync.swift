@@ -300,10 +300,27 @@ final class HASync {
     /// The garden inside a reply from Home Assistant. A reply with collections missing is refused,
     /// because applying it would delete everything it leaves out.
     private static func gardenData(in snap: [String: Any]) throws -> [String: Any] {
-        guard let data = snap["data"] as? [String: Any], HASyncCodec.collections.allSatisfy({ data[$0] is [String: Any] }) else {
+        guard var data = snap["data"] as? [String: Any], HASyncCodec.core.allSatisfy({ data[$0] is [String: Any] }) else {
             throw SyncError("Home Assistant sent an incomplete copy of the garden, so nothing was changed on this Mac.")
         }
+        // Newer versions of the integration say which kinds of record they keep. An older one keeps only the core
+        // kinds, so plants, the care log and water lines are neither sent to it nor taken from it.
+        let named = Set(snap["collections"] as? [String] ?? [])
+        let kept = Set(HASyncCodec.core).union(HASyncCodec.extra.filter { named.contains($0) && data[$0] is [String: Any] })
+        HASyncCodec.remoteCollections = kept
+        for c in HASyncCodec.extra where !kept.contains(c) { data[c] = nil }
         return data
+    }
+
+    /// True when the connected Home Assistant is too old to keep trees and shrubs, the care log and water lines.
+    var needsIntegrationUpdate: Bool {
+        guard state == .connected || state == .needsUpload else { return false }
+        return !HASyncCodec.extra.allSatisfy(HASyncCodec.remoteCollections.contains)
+    }
+
+    /// The garden as it is sent to Home Assistant: only the kinds of record that Home Assistant keeps.
+    private static func sendable(_ local: [String: Any]) -> [String: Any] {
+        local.filter { !HASyncCodec.extra.contains($0.key) || HASyncCodec.remoteCollections.contains($0.key) }
     }
 
     private func start() async throws {
@@ -353,7 +370,7 @@ final class HASync {
         let local = HASyncCodec.export(ctx)
         backupLocal(local)
         do {
-            let r = try await command("garden_os/import", ["data": local, "replace": replace])
+            let r = try await command("garden_os/import", ["data": Self.sendable(local), "replace": replace])
             revision = r["revision"] as? Int ?? revision
             // Home Assistant now holds exactly what this Mac had, so nothing here counts as "not sent yet".
             lastFingerprint = HASyncCodec.fingerprint(local)
@@ -460,7 +477,7 @@ final class HASync {
         }
         for key in lastFingerprint.keys where !key.hasPrefix("section/") && fp[key] == nil {
             let parts = key.split(separator: "/", maxSplits: 1).map(String.init)
-            guard parts.count == 2 else { continue }
+            guard parts.count == 2, HASyncCodec.collections.contains(parts[0]) else { continue }
             changes.append(["collection": parts[0], "id": parts[1], "record": NSNull()])
         }
         var sections: [String: Any] = [:]

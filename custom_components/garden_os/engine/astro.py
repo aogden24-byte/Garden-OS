@@ -142,7 +142,7 @@ class Caster:
 
     @property
     def rect(self) -> bool:
-        return self.kind in ("building", "fence")
+        return self.half_w > 0
 
     @staticmethod
     def from_obstruction(o: dict, frame: LocalFrame) -> "Caster":
@@ -152,6 +152,18 @@ class Caster:
             return Caster(cx, cy, o["height_ft"] * 0.3048, kind, half_w=o["width_ft"] * 0.3048 / 2,
                           half_l=o["length_ft"] * 0.3048 / 2, rot=o.get("rotation_deg", 0) * RAD)
         return Caster(cx, cy, o["height_ft"] * 0.3048, kind, radius=o["radius_ft"] * 0.3048)
+
+    @staticmethod
+    def from_plant(p: dict, frame: LocalFrame) -> "Caster":
+        """A tree, shrub or hedge on record blocks sun like a traced tree: a round canopy, or a long box for a hedge."""
+        cx, cy = frame.to_xy(p["latitude"], p["longitude"])
+        kind = p.get("kind", "shrub")
+        shade_kind = "palm" if kind == "palm" else "deciduousTree" if kind == "tree" and p.get("deciduous") else "evergreenTree"
+        spread, length = p.get("spread_ft", 4), p.get("length_ft") or p.get("spread_ft", 4)
+        if kind == "hedge" or length > spread * 1.6:
+            return Caster(cx, cy, p["height_ft"] * 0.3048, shade_kind, half_w=spread * 0.3048 / 2, half_l=length * 0.3048 / 2,
+                          rot=p.get("rotation_deg", 0) * RAD)
+        return Caster(cx, cy, p["height_ft"] * 0.3048, shade_kind, radius=spread * 0.3048 / 2)
 
     def hit(self, px: float, py: float, dx: float, dy: float) -> float | None:
         ox, oy = px - self.cx, py - self.cy

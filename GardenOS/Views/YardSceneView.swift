@@ -15,10 +15,11 @@ enum YardCamera: Equatable {
 }
 
 /// What a click in the 3D yard landed on. A zone also says where on the ground the click was.
-enum YardHit { case bed(Int), plant(Int), water(Int), zone(Int, SIMD2<Double>), ground(SIMD2<Double>), nothing }
+/// A traced shape (a tree, building, fence or panel array) also says where on the ground behind it the click was.
+enum YardHit { case bed(Int), plant(Int), water(Int), zone(Int, SIMD2<Double>), obstacle(Int, SIMD2<Double>), ground(SIMD2<Double>), nothing }
 
 /// Something in the 3D yard that can be dragged to a new spot: a bed, a zone patch, a plant, or one point of a water line.
-enum YardItem: Equatable { case bed(Int), zone(Int), plant(Int), waterPoint(Int, Int) }
+enum YardItem: Equatable { case bed(Int), zone(Int), plant(Int), waterPoint(Int, Int), obstacle(Int) }
 
 /// Where something is while it's being dragged, or where it was dropped. Sizes travel along for corner drags.
 struct YardMove: Equatable {
@@ -58,6 +59,12 @@ struct YardZoneShape: Equatable {
 
 /// A traced tree, building or fence as the 3D view draws it.
 struct YardObstacleShape: Equatable {
+    var name = ""
+    var selected = false
+    /// A property line: drawn as an outline on the ground, not as a block.
+    var outline = false
+    /// A fence: pulling a corner changes how long it is and leaves its thickness alone.
+    var fixedWidth = false
     var position: SIMD2<Double>
     var heightM: Double
     var isTree: Bool
@@ -250,6 +257,7 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
     private var bedHolders: [SCNNode] = []
     private var zoneHolders: [SCNNode] = []
     private var plantHolders: [SCNNode] = []
+    private var obstacleHolders: [SCNNode] = []
     private var drag: Drag?
     /// Points of the loop being drawn while marking, on the ground (meters east, north).
     private var mark: [SIMD2<Double>]?
@@ -344,7 +352,7 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
         if new.beds != old.beds || new.alignment != old.alignment || new.arranging != old.arranging { rebuildBeds() }
         if new.zones != old.zones || new.alignment != old.alignment || new.arranging != old.arranging { rebuildZones() }
         if !new.arranging || new.aligning, drag != nil { drag = nil; onDrag?(nil) }
-        if new.obstacles != old.obstacles { rebuildObstacles() }
+        if new.obstacles != old.obstacles || new.alignment != old.alignment || new.arranging != old.arranging { rebuildObstacles() }
         if new.plants != old.plants || new.alignment != old.alignment { rebuildPlants() }
         if new.waterLines != old.waterLines || new.alignment != old.alignment { rebuildWater() }
         if new.draftLine != old.draftLine { drawDraft() }
@@ -816,10 +824,12 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
 
     private func rebuildObstacles() {
         obstaclesNode.childNodes.forEach { $0.removeFromParentNode() }
-        for o in config.obstacles {
+        obstacleHolders = []
+        for (i, o) in config.obstacles.enumerated() {
             let m = SCNMaterial()
             m.lightingModel = .lambert
-            m.transparency = 0.45
+            m.transparency = o.selected ? 0.7 : 0.45
+            m.emission.contents = o.selected ? NSColor(white: 0.3, alpha: 1) : NSColor.black
             let ground = groundHeight(o.position)
             let node: SCNNode
             if o.isTree {
@@ -836,6 +846,20 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
                 trunk.position.y = ball.position.y / 2
                 node = SCNNode()
                 node.addChildNode(ball); node.addChildNode(trunk)
+            } else if o.outline {
+                // A property line: four low rails on the ground, bright enough to follow across the photo.
+                m.lightingModel = .constant
+                m.transparency = o.selected ? 1 : 0.85
+                m.diffuse.contents = o.selected ? NSColor.white : NSColor(calibratedRed: 1, green: 0.85, blue: 0.2, alpha: 1)
+                node = SCNNode()
+                let t = 0.14
+                for (w, l, x, z) in [(o.widthM + t, t, 0.0, o.lengthM / 2), (o.widthM + t, t, 0.0, -o.lengthM / 2),
+                                     (t, o.lengthM, o.widthM / 2, 0.0), (t, o.lengthM, -o.widthM / 2, 0.0)] {
+                    let rail = SCNNode(geometry: SCNBox(width: w, height: 0.12, length: l, chamferRadius: 0))
+                    rail.geometry?.materials = [m]
+                    rail.position = SCNVector3(x, 0.25, z)
+                    node.addChildNode(rail)
+                }
             } else {
                 m.diffuse.contents = NSColor(calibratedWhite: 0.7, alpha: 1)
                 let box = SCNBox(width: o.widthM, height: o.heightM, length: o.lengthM, chamferRadius: 0)
@@ -844,12 +868,33 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
                 body.position.y = o.heightM / 2
                 node = SCNNode()
                 node.addChildNode(body)
-                node.eulerAngles.y = -o.rotationDeg * .pi / 180
             }
-            node.position = SCNVector3(o.position.x, ground, -o.position.y)
-            node.enumerateHierarchy { n, _ in n.name = "traced" }
-            obstaclesNode.addChildNode(node)
+            // Clicks pass through these see-through shapes to beds, plants and zones; one that lands on open ground
+            // behind a shape selects the shape (see `target`).
+            node.enumerateHierarchy { n, _ in n.name = "obs:\(i)"; n.castsShadow = false }
+            // Whatever turns with it, so a building's handles follow its walls.
+            let turns = SCNNode()
+            turns.name = "turns"
+            turns.eulerAngles.y = o.isTree ? 0 : -o.rotationDeg * .pi / 180
+            turns.addChildNode(node)
+            let holder = SCNNode()
+            holder.position = SCNVector3(o.position.x, ground, -o.position.y)
+            holder.addChildNode(turns)
+            if o.selected {
+                if config.arranging {
+                    let halfW = o.isTree ? o.radiusM : o.widthM / 2, halfL = o.isTree ? o.radiusM : o.lengthM / 2
+                    if !o.isTree { turns.addChildNode(Self.turnHandle(beyond: halfL, height: 0.32)) }
+                    for h in Self.sizeHandles(halfW: halfW, halfL: halfL, height: 0.36) { turns.addChildNode(h) }
+                }
+                let label = YardLabel.node(o.name.isEmpty ? "Traced shape" : o.name, height: 0.6, fill: .white, ink: .black)
+                label.name = "obs:\(i)"
+                label.position.y = o.heightM + 0.7
+                holder.addChildNode(label)
+            }
+            obstaclesNode.addChildNode(holder)
+            obstacleHolders.append(holder)
         }
+        if let drag { show(drag.now) }
     }
 
     // MARK: Camera
@@ -1095,12 +1140,28 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
         hit(at: gesture.location(in: view))
     }
 
-    private enum Target { case bed(Int), plant(Int), water(Int), waterPoint(Int, Int), turnHandle, sizeHandle(Int), zone(Int, SIMD2<Double>), ground(SIMD2<Double>) }
+    private enum Target { case bed(Int), plant(Int), water(Int), waterPoint(Int, Int), turnHandle, sizeHandle(Int), zone(Int, SIMD2<Double>),
+                          obstacle(Int, SIMD2<Double>), ground(SIMD2<Double>) }
 
-    /// The nearest thing under the pointer that Garden OS drew or scanned, skipping the see-through traced shapes.
+    /// The nearest thing under the pointer that Garden OS drew or scanned. Beds, plants, lines, handles and zones come
+    /// first, seen straight through the see-through traced shapes. A traced shape is the answer only when the pointer
+    /// is on it and nothing but open ground or the scan (or nothing at all) lies behind.
     private func target(at point: CGPoint) -> Target? {
         let hits = view.hitTest(point, options: [.searchMode: SCNHitTestSearchMode.all.rawValue as NSNumber, .ignoreHiddenNodes: true])
-        guard let hit = hits.first(where: { $0.node.name != nil && $0.node.name != "traced" }), let name = hit.node.name else { return nil }
+        let traced = hits.first { $0.node.name?.hasPrefix("obs:") == true }.flatMap { h in Int(h.node.name!.dropFirst(4)) }
+            .flatMap { config.obstacles.indices.contains($0) ? $0 : nil }
+        let behind = target(in: hits)
+        guard let i = traced else { return behind }
+        switch behind {
+        case .ground(let spot)?: return .obstacle(i, spot)
+        case nil: return .obstacle(i, config.obstacles[i].position)
+        default: return behind
+        }
+    }
+
+    private func target(in hits: [SCNHitTestResult]) -> Target? {
+        guard let hit = hits.first(where: { $0.node.name != nil && $0.node.name != "traced" && $0.node.name?.hasPrefix("obs:") != true }),
+              let name = hit.node.name else { return nil }
         let spot = SIMD2(Double(hit.worldCoordinates.x), -Double(hit.worldCoordinates.z))
         if name.hasPrefix("bed:"), let i = Int(name.dropFirst(4)) { return .bed(i) }
         if name.hasPrefix("plant:"), let i = Int(name.dropFirst(6)) { return .plant(i) }
@@ -1127,6 +1188,7 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
         switch target(at: point) {
         case .bed(let i): onHit?(.bed(i))
         case .plant(let i): onHit?(.plant(i))
+        case .obstacle(let i, let spot): onHit?(.obstacle(i, spot))
         case .water(let i), .waterPoint(let i, _): onHit?(.water(i))
         case .turnHandle, .sizeHandle:
             // A click on a handle keeps whatever it belongs to selected.
@@ -1134,6 +1196,7 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
             case .bed(let i)?: onHit?(.bed(i))
             case .plant(let i)?: onHit?(.plant(i))
             case .zone(let i)?: onHit?(.zone(i, config.zones[i].position))
+            case .obstacle(let i)?: onHit?(.obstacle(i, config.obstacles[i].position))
             default: onHit?(.nothing)
             }
         case .zone(let i, let spot): onHit?(.zone(i, spot))
@@ -1175,6 +1238,11 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
         case .waterPoint(let i, let k):
             guard config.waterLines.indices.contains(i), config.waterLines[i].points.indices.contains(k) else { return nil }
             return YardMove(item: item, position: config.waterLines[i].points[k], rotationDeg: 0)
+        case .obstacle(let i):
+            guard config.obstacles.indices.contains(i) else { return nil }
+            let o = config.obstacles[i]
+            return YardMove(item: item, position: o.position, rotationDeg: o.isTree ? 0 : o.rotationDeg,
+                            widthM: o.isTree ? o.radiusM * 2 : o.widthM, lengthM: o.isTree ? o.radiusM * 2 : o.lengthM)
         }
     }
 
@@ -1182,6 +1250,7 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
         if let i = config.beds.firstIndex(where: \.selected) { return .bed(i) }
         if let i = config.zones.firstIndex(where: \.selected) { return .zone(i) }
         if let i = config.plants.firstIndex(where: \.selected) { return .plant(i) }
+        if let i = config.obstacles.firstIndex(where: \.selected) { return .obstacle(i) }
         return nil
     }
 
@@ -1196,6 +1265,8 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
         case .sizeHandle(let k): return selectedItem.map { ($0, false, k) }
         case .waterPoint(let i, let k): return config.waterLines.indices.contains(i) && config.waterLines[i].selected ? (.waterPoint(i, k), false, nil) : nil
         case .zone(let i, _): return config.zones.indices.contains(i) && config.zones[i].selected ? (.zone(i), false, nil) : nil
+        // Like zones, traced shapes are big: they only move once selected, so dragging across one still turns the view.
+        case .obstacle(let i, _): return config.obstacles.indices.contains(i) && config.obstacles[i].selected ? (.obstacle(i), false, nil) : nil
         case .water, .ground, nil: return nil
         }
     }
@@ -1223,7 +1294,11 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
         if let k = d.start.corner {
             // Resize from a corner: the opposite corner stays put. A round plant just grows or shrinks around its middle.
             let s = d.start
-            let round: Bool = { if case .plant(let i) = s.item, config.plants.indices.contains(i) { return !config.plants[i].isRun }; return false }()
+            let round: Bool = {
+                if case .plant(let i) = s.item, config.plants.indices.contains(i) { return !config.plants[i].isRun }
+                if case .obstacle(let i) = s.item, config.obstacles.indices.contains(i) { return config.obstacles[i].isTree }
+                return false
+            }()
             if round {
                 let r = max(0.15, simd_length(ground - s.position))
                 d.now.widthM = r * 2
@@ -1231,8 +1306,12 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
             } else {
                 let ax = Self.axes(s.rotationDeg), sg = Self.cornerSign(k)
                 let anchor = s.position - (ax.across * (sg.x * s.widthM / 2) + ax.along * (sg.y * s.lengthM / 2))
-                let diag = ground - anchor
-                d.now.widthM = max(0.3, abs(simd_dot(diag, ax.across)))
+                var diag = ground - anchor
+                // A fence keeps its thickness: only the pull along its run counts.
+                if case .obstacle(let i) = s.item, config.obstacles.indices.contains(i), config.obstacles[i].fixedWidth {
+                    diag = ax.along * simd_dot(diag, ax.along) + ax.across * (sg.x * s.widthM)
+                }
+                d.now.widthM = max(0.15, abs(simd_dot(diag, ax.across)))
                 d.now.lengthM = max(0.3, abs(simd_dot(diag, ax.along)))
                 d.now.position = anchor + diag / 2
             }
@@ -1264,6 +1343,9 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
             || !view.hitTest(point, options: [.rootNode: plantsNode, .ignoreHiddenNodes: true]).isEmpty
         if !over, let i = config.zones.firstIndex(where: \.selected), zoneHolders.indices.contains(i) {
             over = !view.hitTest(point, options: [.rootNode: zoneHolders[i]]).isEmpty
+        }
+        if !over, let i = config.obstacles.firstIndex(where: \.selected), obstacleHolders.indices.contains(i) {
+            over = !view.hitTest(point, options: [.rootNode: obstacleHolders[i]]).isEmpty
         }
         if !over, config.waterLines.contains(where: \.selected) {
             over = view.hitTest(point, options: [.rootNode: waterNode]).contains { $0.node.name?.hasPrefix("wpt:") == true }
@@ -1315,6 +1397,9 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
             holder = zoneHolders.indices.contains(i) ? zoneHolders[i] : nil
         case .plant(let i):
             holder = plantHolders.indices.contains(i) ? plantHolders[i] : nil
+            height = groundHeight(move.position)
+        case .obstacle(let i):
+            holder = obstacleHolders.indices.contains(i) ? obstacleHolders[i] : nil
             height = groundHeight(move.position)
         case .waterPoint(let i, let k):
             // Redraw that line with the point where the pointer is.

@@ -101,7 +101,9 @@ struct NextActionsView: View {
                                       runTitle: plan.map { "Run \($0.line.name) \($0.minutes) min" },
                                       onRun: plan.map { p in {
                                           WaterRunner.shared.noteRun(p.line, minutes: p.minutes, beds: q.beds, context: context)
-                                          ActionCompleter.toggle(item, done: false, completions: q.completions, beds: q.beds, plants: q.plants, context: context)
+                                          // The run writes the watering down when it finishes; only tick the task here.
+                                          context.insert(ActionCompletion(key: item.id))
+                                          try? context.save()
                                       } })
                                 .overlay { if shown == item.id { Theme.shape.strokeBorder(Color.accentColor, lineWidth: 2) } }
                                 .id(item.id)

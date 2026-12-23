@@ -51,6 +51,16 @@ enum CareAdvisor {
             return PlantFeeding(months: [3, 6, 9, 11], what: "palm fertilizer (8-2-12 with magnesium and manganese) under the whole canopy; it stops the frizzled yellow fronds")
         case .hedge, .flowering:
             return PlantFeeding(months: [3, 6, 9], what: "a slow-release shrub fertilizer along the planting, watered in")
+        case .tropical:
+            return PlantFeeding(months: [3, 6, 9], what: "a slow-release palm or tropical fertilizer (8-2-12 with magnesium), a light handful around each clump, watered in")
+        case .fern:
+            return PlantFeeding(months: [4, 8], what: "a light sprinkle of slow-release fertilizer or a weak fish-emulsion drink; ferns burn easily")
+        case .ground:
+            return PlantFeeding(months: [3, 9], what: "a light sprinkle of slow-release fertilizer over the planting, watered in")
+        case .succulent:
+            return plant.kind == .groundcover || plant.kind == .shrub
+                ? PlantFeeding(months: [4], what: "a light sprinkle of slow-release fertilizer once a year; too much makes it soft and floppy")
+                : PlantFeeding(months: [3, 6, 9], what: "palm fertilizer (8-2-12 with magnesium and manganese), a light handful, watered in")
         case .shade:
             return PlantFeeding(months: [3], what: "a slow-release tree fertilizer while it's young; established shade trees need none")
         case .native:
@@ -59,7 +69,8 @@ enum CareAdvisor {
     }
 
     /// A string that stays the same for the same plant, for to-do ids.
-    static func key(_ plant: YardPlant) -> String { "plant-\(plant.name)-\(plant.createdAt.timeIntervalSince1970)" }
+    /// Uses the id shared with Home Assistant when there is one, so a to-do ticked on the phone is ticked here too.
+    static func key(_ plant: YardPlant) -> String { plant.syncID.map { "plant-\($0)" } ?? "plant-\(plant.name)-\(plant.createdAt.timeIntervalSince1970)" }
 
     static func daysAgo(_ d: Date, _ now: Date) -> String {
         let days = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: d), to: Calendar.current.startOfDay(for: now)).day ?? 0

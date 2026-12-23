@@ -49,6 +49,12 @@ struct HomeAssistantView: View {
                 if let t = sync.lastSync {
                     LabeledContent("Last Synced", value: t.formatted(date: .abbreviated, time: .shortened))
                 }
+                if sync.needsIntegrationUpdate {
+                    Label("Home Assistant is running an older Garden OS add-on. Beds, plantings and watering sync as usual, but trees and shrubs, the care log and water lines stay on this Mac until you update Garden OS inside Home Assistant and restart it.",
+                          systemImage: "arrow.down.circle")
+                        .font(.callout).foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if sync.state == .connected {
                     HStack {
                         Button("Check the Connection") { Task { await check() } }.disabled(checking)

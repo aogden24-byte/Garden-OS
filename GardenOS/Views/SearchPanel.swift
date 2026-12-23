@@ -60,7 +60,8 @@ struct SearchPanel: View {
         .floatingPanel()
         .onAppear {
             mine = Search.garden(beds: q.beds, seeds: q.seeds, zones: q.zones, soils: q.soils, compost: q.compost, expenses: q.expenses,
-                                 todos: ActionPlanner.plan(q.inputs, weather: weather).filter { !q.doneKeys.contains($0.id) })
+                                 todos: ActionPlanner.plan(q.inputs, weather: weather).filter { !q.doneKeys.contains($0.id) },
+                                 plants: q.inputs.yardPlants.sorted { $0.name < $1.name })
             keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { key($0) }
             #if DEBUG
             // `-uiSearchPick 2` opens the third result, for checking where results lead.

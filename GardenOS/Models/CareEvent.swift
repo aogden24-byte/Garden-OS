@@ -83,7 +83,7 @@ final class CareEvent {
     }
     /// A string that stays the same for the same bed, crop or plant, for to-do ids.
     var targetKey: String {
-        if let plant { return "plant-\(plant.name)-\(plant.createdAt.timeIntervalSince1970)" }
+        if let plant { return plant.syncID.map { "plant-\($0)" } ?? "plant-\(plant.name)-\(plant.createdAt.timeIntervalSince1970)" }
         if let planting { return planting.stableKey(noBed: bed?.name ?? "bed") }
         return "bed-\(bed?.name ?? "garden")"
     }

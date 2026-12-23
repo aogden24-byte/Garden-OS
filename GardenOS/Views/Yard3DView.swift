@@ -46,6 +46,9 @@ struct Yard3DView: View {
     /// A loop or a drop waiting to be named.
     @State private var identifying: PlantArea?
     @State private var confirmingPlantDelete = false
+    /// A traced tree, building, fence or panel array picked in the yard.
+    @State private var selectedObstacle: PersistentIdentifier?
+    @State private var confirmingObstacleDelete = false
     @State private var selectedLine: PersistentIdentifier?
     /// Laying a water line point by point.
     @State private var drawingWater = false
@@ -79,6 +82,7 @@ struct Yard3DView: View {
     private var zone: SunZone? { zones.first { $0.persistentModelID == selectedZone } }
     private var plant: YardPlant? { plants.first { $0.persistentModelID == selectedPlant } }
     private var line: WaterLine? { waterLines.first { $0.persistentModelID == selectedLine } }
+    private var obstruction: Obstruction? { showTraced ? obstructions.first { $0.persistentModelID == selectedObstacle } : nil }
     /// The plants drawn in the yard, in the order the 3D view numbers them.
     private var shownPlants: [YardPlant] { plants.filter(\.isActive) }
     /// The zones drawn in the yard, in the order the 3D view numbers them.
@@ -138,7 +142,9 @@ struct Yard3DView: View {
         c.houseDeg = houseDeg
         if showTraced {
             c.obstacles = obstructions.map {
-                YardObstacleShape(position: frame.toXY($0.coordinate), heightM: $0.heightFt * 0.3048, isTree: !$0.kind.isRectangular,
+                YardObstacleShape(name: $0.name, selected: $0.persistentModelID == selectedObstacle,
+                                  outline: $0.kind == .boundary, fixedWidth: $0.kind == .fence,
+                                  position: frame.toXY($0.coordinate), heightM: $0.heightFt * 0.3048, isTree: !$0.kind.isRectangular,
                                   radiusM: $0.radiusFt * 0.3048, widthM: $0.widthFt * 0.3048, lengthM: $0.lengthFt * 0.3048, rotationDeg: $0.rotationDeg)
             }
         }
@@ -196,6 +202,10 @@ struct Yard3DView: View {
             .confirmDelete("Delete \(bed?.name ?? "this bed")?", message: deleteMessage, isPresented: $confirmingDelete, action: deleteBed)
             .confirmDelete("Delete \(plant?.name ?? "this plant")?", message: "It comes off the map and stops casting shade. This can't be undone.",
                            isPresented: $confirmingPlantDelete, action: deletePlant)
+            .confirmDelete("Delete \(obstruction?.name ?? "this shape")?", message: "It comes off the yard and the Sun Map and stops casting shade. This can't be undone.",
+                           isPresented: $confirmingObstacleDelete, action: deleteObstacle)
+            // Picking anything else lets go of the traced shape.
+            .onChange(of: [selectedBed, selectedZone, selectedPlant, selectedLine]) { _, now in if now.contains(where: { $0 != nil }) { selectedObstacle = nil } }
             .confirmDelete("Delete \(line?.name ?? "this water line")?", message: "The beds and plants on it are taken off its valve. Nothing changes in Home Assistant. This can't be undone.",
                            isPresented: $confirmingLineDelete, action: deleteLine)
             .sheet(item: $draftLine) { d in
@@ -222,6 +232,8 @@ struct Yard3DView: View {
                 if let s = scans.selected { scans.remove(s) }
             }
             .onChange(of: scans.selectedID) { aligning = false; placingBed = false; marking = false }
+            .onAppear(perform: showTarget)
+            .onChange(of: app.target) { showTarget() }
             .task(id: notice) {
                 guard notice != nil else { return }
                 try? await Task.sleep(for: .seconds(8))
@@ -248,6 +260,19 @@ struct Yard3DView: View {
                     context.insert(YardPlant(name: "Podocarpus", catalogID: "podocarpus", kind: .hedge, latitude: h.latitude, longitude: h.longitude, heightFt: 6, spreadFt: 3,
                                              lengthFt: 20, rotationDeg: houseDeg.truncatingRemainder(dividingBy: 180)))
                     try? context.save()
+                }
+                // `-uiYardSeedShapes YES` drops a sample fence and property line, as the strip at the bottom would
+                // (throwaway copy only).
+                if d.bool(forKey: "uiYardSeedShapes"), UISnapshots.requested, !obstructions.contains(where: { $0.kind == .boundary }) {
+                    dropped("boundary", at: SIMD2(2, -2))
+                    dropped("fence", at: SIMD2(16, 4))
+                    try? await Task.sleep(for: .milliseconds(300))
+                }
+                // `-uiYardShape 0` selects a traced shape (in name order), as a click on it would.
+                if d.object(forKey: "uiYardShape") != nil {
+                    try? await Task.sleep(for: .seconds(1))
+                    let sorted = obstructions.sorted { $0.name < $1.name }, i = d.integer(forKey: "uiYardShape")
+                    if sorted.indices.contains(i) { select(sorted[i]) }
                 }
                 if d.object(forKey: "uiYardPlant") != nil {
                     try? await Task.sleep(for: .seconds(1))
@@ -305,7 +330,8 @@ struct Yard3DView: View {
                 .overlay(alignment: .bottomLeading) {
                     if !aligning {
                         VStack(alignment: .leading, spacing: 8) {
-                            YardDragReadout(live: live, notice: notice, beds: beds, zones: shownZones, frame: frame, houseDeg: houseDeg, plants: shownPlants)
+                            YardDragReadout(live: live, notice: notice, beds: beds, zones: shownZones, frame: frame, houseDeg: houseDeg, plants: shownPlants,
+                                            shapes: showTraced ? obstructions.map { $0.name.isEmpty ? $0.kind.shortLabel : $0.name } : [])
                             sunLine
                         }
                         .padding(12)
@@ -406,8 +432,8 @@ struct Yard3DView: View {
                         .help("Show the measured sun zones as blue patches on the ground. A bed dragged onto one takes on that zone's sun hours.")
                 }
                 if !obstructions.isEmpty {
-                    Toggle("Trees and Buildings You Traced", isOn: $showTraced)
-                        .help("Show the shapes traced on the Sun Map as see-through blocks")
+                    Toggle("Buildings, Fences and Property Line", isOn: $showTraced)
+                        .help("Show the traced shapes as see-through blocks. Click one to move, resize or change it")
                 }
             }
         }
@@ -515,6 +541,9 @@ struct Yard3DView: View {
         } else if let line {
             WaterLineInspector(line: line, beds: beds, plants: plants, onDone: { selectedLine = nil }) { confirmingLineDelete = true }
                 .id(line.persistentModelID)
+        } else if let obstruction {
+            YardShapeInspector(shape: obstruction, onDone: { selectedObstacle = nil }) { confirmingObstacleDelete = true }
+                .id(obstruction.persistentModelID)
         } else if let zone {
             ZoneYardInspector(zone: zone, onDone: { selectedZone = nil }, onChange: { refit(zone) }, openZones: { appSection = .zones })
                 .id(zone.persistentModelID)
@@ -548,6 +577,29 @@ struct Yard3DView: View {
                 }
             } header: {
                 Text("Plants in the yard")
+            }
+            if !obstructions.isEmpty {
+                Section {
+                    ForEach(obstructions.sorted { $0.name < $1.name }) { o in
+                        Button { select(o) } label: {
+                            HStack {
+                                Image(systemName: o.kind.symbol).foregroundStyle(.secondary).frame(width: 16).accessibilityHidden(true)
+                                Text(o.name.isEmpty ? o.kind.shortLabel : o.name)
+                                Spacer()
+                                Text(o.kind.castsShade ? "\(o.heightFt.formatted(.number.precision(.fractionLength(0...1)))) ft tall"
+                                                       : "\(Int(o.widthFt.rounded())) × \(Int(o.lengthFt.rounded())) ft").foregroundStyle(.secondary).font(.callout)
+                                Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(.tertiary)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help("Show \(o.name.isEmpty ? "this shape" : o.name) up close, to move, resize or change it")
+                    }
+                } header: {
+                    Text("Buildings, fences, panels and property line")
+                } footer: {
+                    Text("Click one here or in the yard to move it, resize it or set its height. Add more from the strip at the bottom of the yard.")
+                }
             }
             Section("Beds by sun") {
                 Picker("Sun for", selection: $period) {
@@ -642,19 +694,32 @@ struct Yard3DView: View {
 
     /// Things to drag onto the yard.
     private var palette: some View {
-        HStack(spacing: 12) {
-            Text("Drag onto the yard:").font(.callout).foregroundStyle(.secondary)
-            paletteChip("Bed", "square.dashed", item: "bed", help: "Drop a new 4 × 8 ft bed where it goes")
-            paletteChip("Tree or Shrub", "tree.fill", item: "plant", help: "Drop a plant where it goes, then say what it is")
-            paletteChip("Solar Panels", "rectangle.grid.3x2.fill", item: "panel", help: "Drop a panel array where it stands. It casts shade like a fence")
+        // Every chip keeps its whole name. In a narrow window the words in front go first, then the strip scrolls sideways.
+        ViewThatFits(in: .horizontal) {
+            paletteRow(lead: true)
+            paletteRow(lead: false)
+            ScrollView(.horizontal, showsIndicators: false) { paletteRow(lead: false) }
         }
         .padding(.horizontal, 14).padding(.vertical, 8)
         .background(.regularMaterial, in: Capsule())
         .shadow(color: .black.opacity(0.2), radius: 8, y: 2)
     }
 
+    private func paletteRow(lead: Bool) -> some View {
+        HStack(spacing: 10) {
+            if lead { Text("Drag onto the yard:").font(.callout).foregroundStyle(.secondary).lineLimit(1).fixedSize() }
+            paletteChip("Bed", "square.dashed", item: "bed", help: "Drop a new 4 × 8 ft bed where it goes")
+            paletteChip("Tree or Shrub", "tree.fill", item: "plant", help: "Drop a plant where it goes, then say what it is")
+            paletteChip("Solar Panels", "rectangle.grid.3x2.fill", item: "panel", help: "Drop a panel array where it stands, then drag, turn and resize it to match. It casts shade")
+            paletteChip("Fence", "rectangle.split.3x1", item: "fence", help: "Drop a run of fence or wall, then drag it into place, pull an end to its real length and set its height. It casts shade")
+            paletteChip("Property Line", "square.dashed.inset.filled", item: "boundary", help: "Drop the outline of your property, then drag it, turn it and pull its corners to match the real edges. It casts no shade")
+        }
+    }
+
     private func paletteChip(_ title: String, _ symbol: String, item: String, help: String) -> some View {
         Label(title, systemImage: symbol)
+            .lineLimit(1)
+            .fixedSize()
             .font(.callout.weight(.medium))
             .padding(.horizontal, 10).padding(.vertical, 5)
             .background(.fill.tertiary, in: Capsule())
@@ -677,18 +742,30 @@ struct Yard3DView: View {
         .transition(.move(edge: .top).combined(with: .opacity))
     }
 
+    /// Selects the plant another screen asked to see, once the yard is on screen.
+    private func showTarget() {
+        guard case .plantInYard(let id)? = app.target else { return }
+        app.target = nil
+        if let i = shownPlants.firstIndex(where: { $0.persistentModelID == id }) { clicked(.plant(i)) }
+    }
+
     private func clicked(_ hit: YardHit) {
         guard !aligning, !marking else { return }
         if app.pickingSpot { pickSpot(hit); return }
         if drawingWater {
             // Each click on the ground adds a point to the line being drawn.
             switch hit {
-            case .ground(let p), .zone(_, let p): draftPoints.append(p)
+            case .ground(let p), .zone(_, let p), .obstacle(_, let p): draftPoints.append(p)
             default: break
             }
             return
         }
         switch hit {
+        case .obstacle(let i, let p):
+            // While a bed is being placed, a click through a traced shape is a click on the ground behind it.
+            if placingBed { addBed(at: p); return }
+            guard obstructions.indices.contains(i) else { return }
+            select(obstructions[i])
         case .water(let i):
             guard !placingBed, waterLines.indices.contains(i) else { return }
             let l = waterLines[i]
@@ -721,11 +798,28 @@ struct Yard3DView: View {
             selectedZone = shownZones[i].persistentModelID
             inspectorShown = true
         case .ground(let p):
-            guard placingBed else { selectedBed = nil; selectedZone = nil; selectedPlant = nil; selectedLine = nil; return }
+            guard placingBed else { selectedBed = nil; selectedZone = nil; selectedPlant = nil; selectedLine = nil; selectedObstacle = nil; return }
             addBed(at: p)
         case .nothing:
-            if !placingBed { selectedBed = nil; selectedZone = nil; selectedPlant = nil; selectedLine = nil }
+            if !placingBed { selectedBed = nil; selectedZone = nil; selectedPlant = nil; selectedLine = nil; selectedObstacle = nil }
         }
+    }
+
+    /// Picks a traced shape, shows it up close and opens its panel.
+    private func select(_ o: Obstruction) {
+        showTraced = true
+        selectedBed = nil; selectedZone = nil; selectedPlant = nil; selectedLine = nil
+        selectedObstacle = o.persistentModelID
+        inspectorShown = true
+        let across = o.kind.isRectangular ? max(o.widthFt, o.lengthFt) : o.radiusFt * 2
+        moveCamera(.focus(frame.toXY(o.coordinate), min(18, max(across, o.heightFt) * 0.3048)))
+    }
+
+    private func deleteObstacle() {
+        guard let obstruction else { return }
+        context.delete(obstruction)
+        try? context.save()
+        selectedObstacle = nil
     }
 
     private func deleteLine() {
@@ -749,8 +843,32 @@ struct Yard3DView: View {
         case "bed": addBed(at: p)
         case "plant": identifying = PlantArea(center: p, lengthFt: 5, spreadFt: 5, rotationDeg: houseDeg.truncatingRemainder(dividingBy: 180), fromLoop: false)
         case "panel": addPanels(at: p)
+        case "fence":
+            let n = obstructions.filter { $0.kind == .fence }.count
+            addShape(Obstruction(name: n == 0 ? "Fence" : "Fence \(n + 1)", kind: .fence, latitude: 0, longitude: 0, heightFt: 6, radiusFt: 4, widthFt: 0.5, lengthFt: 30,
+                                 rotationDeg: houseDeg.truncatingRemainder(dividingBy: 180)), at: p,
+                     notice: "Fence added. Drag it onto the real fence, pull a corner knob to its true length, pull the white ball to turn it, and set its height in the side panel.")
+        case "boundary":
+            if let have = obstructions.first(where: { $0.kind == .boundary }) {
+                select(have)
+                notice = "Your property line is already on the map. Drag it, turn it and pull its corners to match the real edges."
+            } else {
+                addShape(Obstruction(name: "Property line", kind: .boundary, latitude: 0, longitude: 0, heightFt: 0, radiusFt: 4, widthFt: 70, lengthFt: 110,
+                                     rotationDeg: houseDeg.truncatingRemainder(dividingBy: 180)), at: p,
+                         notice: "Property line added as a 70 × 110 ft outline. Drag it, pull the white ball to turn it, and pull the corner knobs out to your real edges.")
+            }
         default: break
         }
+    }
+
+    /// Puts a new traced shape where it was dropped and selects it, ready to be adjusted.
+    private func addShape(_ o: Obstruction, at p: SIMD2<Double>, notice text: String) {
+        let c = frame.toCoord(p)
+        o.latitude = c.latitude; o.longitude = c.longitude
+        context.insert(o)
+        try? context.save()
+        select(o)
+        notice = text
     }
 
     /// A ground-mounted panel array, the size of the one in the side yard, lined up with the house.
@@ -760,7 +878,8 @@ struct Yard3DView: View {
                             radiusFt: 4, widthFt: 7.5, lengthFt: 50, rotationDeg: houseDeg.truncatingRemainder(dividingBy: 180))
         context.insert(o)
         try? context.save()
-        notice = "Solar panels added. Resize or turn them on the Sun Map; plants near them should stay under the low edge."
+        select(o)
+        notice = "Solar panels added. Drag them into place, pull a corner to resize, and set the height in the side panel. Plants near them should stay under the low edge."
     }
 
     private func deletePlant() {
@@ -776,7 +895,7 @@ struct Yard3DView: View {
         case .bed(let i):
             guard beds.indices.contains(i) else { return }
             app.pickedSpot(.bed(beds[i].persistentModelID))
-        case .zone(_, let p), .ground(let p):
+        case .zone(_, let p), .ground(let p), .obstacle(_, let p):
             // A click inside a bed's outline that missed its box still means that bed.
             if let bed = beds.first(where: { ZonePlacement.rect($0, frame: frame).contains(p) }) {
                 app.pickedSpot(.bed(bed.persistentModelID))
@@ -808,6 +927,25 @@ struct Yard3DView: View {
     private func moved(_ m: YardMove) {
         let c = frame.toCoord(m.position)
         switch m.item {
+        case .obstacle(let i):
+            guard obstructions.indices.contains(i) else { return }
+            let o = obstructions[i]
+            o.latitude = c.latitude; o.longitude = c.longitude
+            if o.kind.isRectangular {
+                o.rotationDeg = m.rotationDeg
+                if m.corner != nil { o.widthFt = max(0.5, m.widthM / 0.3048); o.lengthFt = max(0.5, m.lengthM / 0.3048) }
+            } else if m.corner != nil {
+                o.radiusFt = max(0.5, m.widthM / 0.3048 / 2)
+            }
+            try? context.save()
+            let name = o.name.isEmpty ? o.kind.shortLabel : o.name
+            notice = m.corner != nil ? (o.kind == .fence ? "\(name) is now about \(Int(o.lengthFt.rounded())) ft long. Its shade changes with it."
+                                        : o.kind == .boundary ? "Your property line is now about \(Int(o.widthFt.rounded())) × \(Int(o.lengthFt.rounded())) ft."
+                                        : o.kind.isRectangular ? "\(name) is now about \(Int(o.widthFt.rounded())) × \(Int(o.lengthFt.rounded())) ft. Its shade changes with it."
+                                                             : "\(name) is now about \(Int((o.radiusFt * 2).rounded())) ft across. Its shade changes with it.")
+                   : m.turning ? "\(name) turned to \(Int(m.rotationDeg.rounded()))° from north."
+                   : o.kind.castsShade ? "\(name) moved. Sun hours everywhere are worked out again from where it stands now." : "\(name) moved."
+            return
         case .plant(let i):
             guard shownPlants.indices.contains(i) else { return }
             let p = shownPlants[i]
@@ -986,6 +1124,8 @@ private struct YardDragReadout: View {
     let frame: LocalFrame
     let houseDeg: Double
     var plants: [YardPlant] = []
+    /// The names of the traced shapes, in the order the 3D view numbers them.
+    var shapes: [String] = []
 
     var body: some View {
         if let text = live.move.flatMap(words) ?? notice {
@@ -1011,6 +1151,11 @@ private struct YardDragReadout: View {
             return p.name
         case .waterPoint:
             return "Moving a point of the water line"
+        case .obstacle(let i):
+            guard shapes.indices.contains(i) else { return nil }
+            if m.corner != nil { return "\(shapes[i]) · about \(Int((m.widthM / 0.3048).rounded())) × \(Int((m.lengthM / 0.3048).rounded())) ft" }
+            if m.turning { return "\(shapes[i]) · turned \(Int(m.rotationDeg.rounded()))° from north" }
+            return shapes[i]
         case .bed(let i):
             if m.corner != nil, beds.indices.contains(i) {
                 return "\(beds[i].name) · about \(Int((m.widthM / 0.3048).rounded())) × \(Int((m.lengthM / 0.3048).rounded())) ft"
@@ -1050,6 +1195,56 @@ private struct YardDragReadout: View {
 }
 
 /// The side panel for a measured sun zone picked in the 3D yard: what it measured, and where it sits.
+/// The side panel for a traced tree, building, fence or panel array picked in the 3D Yard.
+private struct YardShapeInspector: View {
+    @Bindable var shape: Obstruction
+    let onDone: () -> Void
+    let onDelete: () -> Void
+
+    var body: some View {
+        Form {
+            InspectorHeader(title: shape.kind.shortLabel, onDone: onDone)
+            Section {
+                TextField("Name", text: $shape.name)
+                Picker("What it is", selection: $shape.kind) { ForEach(ObstructionKind.allCases) { Text($0.label).tag($0) } }
+            }
+            Section {
+                if shape.kind.castsShade {
+                    TextField(shape.kind == .solarPanel ? "Height of the top edge" : "Height", value: $shape.heightFt, format: .number.precision(.fractionLength(0...1)))
+                }
+                if shape.kind.isRectangular {
+                    TextField(shape.kind == .fence ? "Thickness" : "Width", value: $shape.widthFt, format: .number.precision(.fractionLength(0...1)))
+                    TextField("Length", value: $shape.lengthFt, format: .number.precision(.fractionLength(0...1)))
+                    TextField("Runs toward (degrees from north)", value: $shape.rotationDeg, format: .number.precision(.fractionLength(0)))
+                } else {
+                    TextField("Canopy width", value: Binding(get: { shape.radiusFt * 2 }, set: { shape.radiusFt = max(0.5, $0 / 2) }),
+                              format: .number.precision(.fractionLength(0...1)))
+                }
+            } header: {
+                Text("Size, in feet")
+            } footer: {
+                Text((shape.kind.castsShade ? "Shade everywhere in the yard is worked out from these. " : "") + "In the yard, drag the shape to move it, pull a corner knob to resize it\(shape.kind.isRectangular ? ", and pull the white ball to turn it" : "").")
+            }
+            Section {
+                Label(shadeText, systemImage: "sun.max.trianglebadge.exclamationmark").foregroundStyle(.secondary)
+            }
+            Section { Button("Delete This Shape…", role: .destructive, action: onDelete) }
+        }
+        .formStyle(.grouped)
+    }
+
+    private var shadeText: String {
+        switch shape.kind {
+        case .building, .fence: "Blocks all direct sun behind it."
+        case .boundary: "Marks the edge of your property. It casts no shade."
+        case .solarPanel: "Blocks all direct sun behind it. Plants beside the low edge should stay shorter than that edge so they don't shade the panels."
+        case .evergreenTree: "Lets a little light through its leaves all year."
+        case .deciduousTree: "Lets most winter sun through (December to February), and little the rest of the year."
+        case .palm: "Lets about half the light through."
+        }
+    }
+}
+
 private struct ZoneYardInspector: View {
     @Bindable var zone: SunZone
     let onDone: () -> Void

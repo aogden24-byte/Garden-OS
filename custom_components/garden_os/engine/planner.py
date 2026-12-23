@@ -5,7 +5,7 @@ Ported from the Swift RecommendationEngine / ActionPlanner / SetupProgress / Edu
 """
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from . import astro as A
 from . import knowledge as K
@@ -34,6 +34,74 @@ def viability(seed: dict, today: date) -> tuple[str, float]:
     return label, g
 
 
+def crop_feeding(c: dict) -> tuple[int, int, str] | None:
+    """(days until the first feed, days between feeds, what to use) for a crop in Florida sand. None = needs none."""
+    fam = c.get("family", "")
+    if fam.startswith("Legume"):
+        return None  # beans and peas feed themselves
+    if c["id"] in HEAVY_FEEDERS:
+        return (21, 28, "Heavy feeder in sandy soil: scratch a band of balanced organic fertilizer (5-5-5 or so, about 1 cup per 10 ft of row) "
+                        "or blood or feather meal beside the plants, then water it in.")
+    if fam.startswith(("Carrot family", "Beet/spinach", "Allium", "Brassica")):
+        return (28, 35, "A light side-dressing of balanced organic fertilizer (about ½ cup per 10 ft of row), watered in.")
+    if fam.startswith(("Mint", "Aster", "Other")):
+        return (35, 60, "Herbs and flowers want little: a handful of compost or a weak fish-emulsion drink is plenty.")
+    return (28, 42, "A light side-dressing of balanced organic fertilizer, watered in.")
+
+
+def plant_feeding(p: dict) -> tuple[list[int], str] | None:
+    """(feeding months, what to use) for a tree or shrub. None = leave it alone."""
+    group = p.get("group") or ""
+    if p.get("catalog_id", "other") == "other" or not group:
+        return ([3, 6, 9], "a slow-release shrub and tree fertilizer, spread to the drip line and watered in")
+    if group == "Citrus":
+        return ([2, 5, 8], "citrus fertilizer (8-3-9 with minors), about 1 lb per inch of trunk width, spread from a foot off the trunk out to the drip line and watered in")
+    if group == "Other fruit":
+        return ([2, 6, 10], "a fruit-tree fertilizer with minors, spread to the drip line and watered in")
+    if group == "Berries & vines":
+        if p.get("catalog_id") == "blueberry":
+            return ([2, 4, 6, 8], "an acid (azalea and camellia) fertilizer, a small handful at a time; blueberries burn easily")
+        return ([3, 6], "a balanced organic fertilizer along the row, watered in")
+    if group == "Palms":
+        return ([3, 6, 9, 11], "palm fertilizer (8-2-12 with magnesium and manganese) under the whole canopy; it stops the frizzled yellow fronds")
+    if group in ("Hedges & shrubs", "Flowering shrubs"):
+        return ([3, 6, 9], "a slow-release shrub fertilizer along the planting, watered in")
+    if group == "Tropical foliage":
+        return ([3, 6, 9], "a slow-release palm or tropical fertilizer (8-2-12 with magnesium), a light handful around each clump, watered in")
+    if group == "Ferns":
+        return ([4, 8], "a light sprinkle of slow-release fertilizer or a weak fish-emulsion drink; ferns burn easily")
+    if group == "Ground covers & grasses":
+        return ([3, 9], "a light sprinkle of slow-release fertilizer over the planting, watered in")
+    if group == "Succulents & cycads":
+        if p.get("kind") in ("groundcover", "shrub"):
+            return ([4], "a light sprinkle of slow-release fertilizer once a year; too much makes it soft and floppy")
+        return ([3, 6, 9], "palm fertilizer (8-2-12 with magnesium and manganese), a light handful, watered in")
+    if group == "Shade trees":
+        return ([3], "a slow-release tree fertilizer while it's young; established shade trees need none")
+    return None
+
+
+def plant_display(p: dict) -> str:
+    return f"{p['name']} ({p['variety']})" if p.get("variety") else p["name"]
+
+
+def care_when(e: dict) -> datetime:
+    """When a care entry happened, as a time in the garden's time zone."""
+    s = e.get("date") or ""
+    try:
+        t = datetime.fromisoformat(s.replace("Z", "+00:00"))
+    except ValueError:
+        t = datetime(1970, 1, 1)
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=A.TZ)
+    return t.astimezone(A.TZ)
+
+
+def days_ago(d: date, today: date) -> str:
+    n = (today - d).days
+    return "today" if n <= 0 else "yesterday" if n == 1 else f"{n} days ago"
+
+
 SOWING = {"Good": "Sow at the normal rate.", "Declining": "Sow 1.5–2× thicker and thin later. Use these first.",
           "Test first": "Do a paper-towel test with 10 seeds before relying on them.",
           "Likely poor": "Likely mostly dead. Test it, and order fresh seed as a backup."}
@@ -46,7 +114,8 @@ class Garden:
         self.today = today
         home = data["settings"]["home"]
         self.frame = A.LocalFrame(home["latitude"], home["longitude"])
-        self.casters = [A.Caster.from_obstruction(o, self.frame) for o in data["obstructions"].values()]
+        self.casters = [A.Caster.from_obstruction(o, self.frame) for o in data["obstructions"].values() if o.get("kind") != "boundary"]
+        self.casters += [A.Caster.from_plant(p, self.frame) for p in data.get("yard_plants", {}).values() if p.get("is_active", True)]
         self.profile = data["profile"]
         self._model_cache: dict = {}
 
@@ -238,7 +307,7 @@ class Garden:
     # --- setup progress ---
     def setup_steps(self) -> list[dict]:
         pr, d = self.profile, self.d
-        trees = [o for o in d["obstructions"].values() if o.get("kind") not in ("building", "fence")]
+        trees = [o for o in d["obstructions"].values() if o.get("kind") not in ("building", "fence", "solarPanel", "boundary")]
         panel_zones = [z for z in d["zones"].values() if z.get("panel_shade_risk")]
         return [
             {"step": "Confirm your garden location", "done": pr.get("location_confirmed", False)},
@@ -378,9 +447,7 @@ class Garden:
             c = K.crop(p["crop_id"])
             ds = W.days_since(p["date_planted"], t)
             bed = d["beds"].get(p.get("bed_id"), {}).get("name", "bed")
-            if c and p["crop_id"] in HEAVY_FEEDERS and 21 <= ds <= 45:
-                add(f"feed-{p['crop_id']}-{p['date_planted'][:10]}-{bed}", "upkeep", f"Side-dress {c['name']} in {bed} (day {ds})",
-                    "Heavy feeder in sand. Band slow-release or organic nitrogen beside the row, then water it in.")
+            # Feeding reminders come from the care log (care_actions), which knows when each crop was last fed.
             if c and p["crop_id"] in SUCCESSION and ds >= 21 and K.is_plantable(c, t.month):
                 add(f"succ-{c['id']}-{week}", "upkeep", f"Succession-sow another round of {c['name']}", f"The last sowing was {ds} days ago.")
         for b in d["compost"].values():
@@ -390,6 +457,8 @@ class Garden:
                 if days >= 5:
                     add(f"turn-{b['name']}-{week}", "upkeep", f"Turn {b['name']} and check its temperature",
                         ("No turn logged yet." if days == 99 else f"Last turned {days} days ago.") + " Aim for 131–160°F.")
+        for a in self.care_actions():
+            out.append(a)
         # Ahead
         nxt_m = t.month % 12 + 1
         opening = [c["name"] for c in K.crops_sorted() if K.is_plantable(c, nxt_m) and not K.is_plantable(c, t.month)]
@@ -412,6 +481,112 @@ class Garden:
             if not a["done"]:
                 n += 1
                 a["order"] = n
+        return out
+
+    # --- care log ---
+    def care_events(self) -> list[dict]:
+        return list(self.d.get("care_events", {}).values())
+
+    def care_target(self, e: dict) -> tuple[str, str]:
+        """(what it's about in words, a key that stays the same for the same bed, crop or plant)."""
+        d = self.d
+        plant = d.get("yard_plants", {}).get(e.get("plant_id") or "")
+        if plant:
+            return f"the {plant_display(plant)}", f"plant-{plant['id']}"
+        bed = d["beds"].get(e.get("bed_id") or "")
+        pl = d["plantings"].get(e.get("planting_id") or "")
+        if pl:
+            c = K.crop(pl["crop_id"])
+            pbed = d["beds"].get(pl.get("bed_id") or "") or bed
+            where = pbed["name"] if pbed else "a bed"
+            key_bed = d["beds"].get(pl.get("bed_id") or "", {}).get("name") or (bed["name"] if bed else "bed")
+            return f"the {(c['name'] if c else pl['crop_id']).lower()} in {where}", f"{pl['crop_id']}-{pl['date_planted'][:10]}-{key_bed}"
+        return (bed["name"] if bed else "the garden"), f"bed-{bed['name'] if bed else 'garden'}"
+
+    def care_summary(self, e: dict) -> str:
+        kind, note = e.get("kind", "note"), e.get("note") or ""
+        pest = K.pest(e.get("pest_id") or "")
+        pname = pest["name"].lower() if pest else "a pest"
+        tail = f": {note}" if note else ""
+        if kind == "pest":
+            return f"Spotted {pname}{tail}"
+        if kind == "treated":
+            return f"Treated {pname}{tail}"
+        if kind == "growth":
+            return (f"{e['height_ft']:g} ft tall. " if e.get("height_ft") else "") + note
+        if kind == "fed":
+            return "Fed" + tail
+        if kind == "pruned":
+            return "Pruned" + tail
+        return note
+
+    def care_actions(self) -> list[dict]:
+        """To-dos that come out of the care log: feedings due, pests to deal with, and a look back after treating."""
+        t, d = self.today, self.d
+        out: list[dict] = []
+        add = lambda key, phase, title, detail, effect=None: out.append(
+            {"id": key, "phase": phase, "title": title, "detail": detail, "due": None, "effect": effect})
+        events = self.care_events()
+        fed = [e for e in events if e.get("kind") == "fed"]
+        # Crops in beds: a first feed a few weeks after planting, then on a cycle. A feeding logged for the whole bed counts.
+        for p in self.active_plantings():
+            c = K.crop(p["crop_id"])
+            bed = d["beds"].get(p.get("bed_id") or "")
+            f = crop_feeding(c) if c else None
+            if not (c and bed and f):
+                continue
+            mine = [care_when(e).date() for e in fed
+                    if e.get("planting_id") == p["id"] or (not e.get("planting_id") and e.get("bed_id") == bed["id"])]
+            last = max(mine) if mine else None
+            planted = W._d(p["date_planted"])
+            due = (last or planted) + timedelta(days=f[1] if last else f[0])
+            if t < due:
+                continue
+            # Not worth feeding in its last two weeks.
+            if last and t > planted + timedelta(days=c["days_to_maturity"][0] - 14):
+                continue
+            add(f"feed-{p['crop_id']}-{p['date_planted'][:10]}-{bed['name']}-{due.isoformat()}", "upkeep",
+                f"Feed the {c['name'].lower()} in {bed['name']}",
+                f[2] + (f" Last fed {days_ago(last, t)}." if last else f" Day {W.days_since(p['date_planted'], t)} since planting: its first feed.")
+                + " Checking this off logs the feeding.",
+                {"log_care": {"kind": "fed", "bed_id": bed["id"], "planting_id": p["id"], "plant_id": None, "pest_id": None}})
+        # Trees and shrubs: feeding months by kind, once a month.
+        for plant in d.get("yard_plants", {}).values():
+            if not plant.get("is_active", True):
+                continue
+            f = plant_feeding(plant)
+            if not f or t.month not in f[0]:
+                continue
+            if any(e.get("plant_id") == plant["id"] and care_when(e).date() >= t.replace(day=1) for e in fed):
+                continue
+            add(f"feed-plant-{plant['id']}-{t:%Y-%m}", "upkeep", f"Feed the {plant_display(plant)}",
+                f"{K.MONTH_NAME[t.month]} is a feeding month for it: {f[1]}. Checking this off logs the feeding.",
+                {"log_care": {"kind": "fed", "bed_id": None, "planting_id": None, "plant_id": plant["id"], "pest_id": None}})
+        # Pests you reported: what to do, then a look back a few days later.
+        same = lambda a, b: all((a.get(k) or None) == (b.get(k) or None) for k in ("plant_id", "bed_id", "planting_id"))
+        for e in events:
+            when = care_when(e)
+            days = (t - when.date()).days
+            pest = K.pest(e.get("pest_id") or "")
+            if e.get("kind") != "pest" or days >= 21 or not pest:
+                continue
+            later = [x for x in events if care_when(x) > when and same(x, e)]
+            treated = next((x for x in later if x.get("kind") == "treated" and x.get("pest_id") == pest["id"]), None)
+            name, key = self.care_target(e)
+            stamp = when.date().isoformat()
+            if treated is None:
+                dot = lambda s: s if s.endswith(".") else s + "."
+                steps = " ".join(dot(s) for s in pest["mechanical"][:2] + [f"Helpers: {b}" for b in pest["biological"][:1]])
+                spray = f" If that isn't enough: {pest['organic'][0]['product']}, {pest['organic'][0]['note'].lower()}." if pest["organic"] else ""
+                add(f"treat-{pest['id']}-{key}-{stamp}", "today" if days <= 3 else "upkeep", f"Deal with {pest['name'].lower()} on {name}",
+                    f"You spotted it {days_ago(when.date(), t)}. {steps}{spray} Checking this off logs the treatment.",
+                    {"log_care": {"kind": "treated", "bed_id": e.get("bed_id"), "planting_id": e.get("planting_id"),
+                                  "plant_id": e.get("plant_id"), "pest_id": pest["id"]}})
+            else:
+                tw = care_when(treated)
+                if (t - tw.date()).days >= 5 and not any(care_when(x) > tw and x.get("kind") in ("pest", "growth") for x in later):
+                    add(f"recheck-{pest['id']}-{key}-{stamp}", "upkeep", f"Check {name} again for {pest['name'].lower()}",
+                        f"Treated {days_ago(tw.date(), t)}. Look under the leaves and log what you find, so Garden OS knows whether it worked.")
         return out
 
     # --- crop guide ---

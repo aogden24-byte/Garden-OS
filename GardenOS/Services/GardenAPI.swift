@@ -30,6 +30,7 @@ final class GardenAPI {
         ("recommendations", "What to plant now (or on a date), ranked, with best bed, moon dates, seed on hand, cautions.", ["date": "string YYYY-MM-DD", "limit": "integer"], []),
         ("weather", "Past 21 days and 10-day forecast: rain, ET0, highs/lows, and where they came from. refresh=true fetches again first; ask again a few seconds later to see the new numbers.", ["refresh": "boolean"], []),
         ("water_status", "Per-bed soil-water balance and watering advice.", [:], []),
+        ("water_schedule", "Proposed runs for each water line over the next 7 days: when, how many minutes, and why. Proposals only; nothing is switched on.", [:], []),
         ("log_water", "Record irrigation applied to a bed (inches).", ["bed": "string", "inches": "number", "date": "string YYYY-MM-DD"], ["bed", "inches"]),
         ("log_rain", "Record a rain-gauge reading (inches) — overrides the weather service for that day.", ["inches": "number", "date": "string YYYY-MM-DD"], ["inches"]),
         ("beds", "All beds with size, soil, sun zone, sun hours this month, active plantings, free space.", [:], []),
@@ -120,6 +121,7 @@ final class GardenAPI {
         case "moon": return moon(days: try count(p, "days", 1...60) ?? 14)
         case "almanac": return almanac()
         case "add_almanac_note": return addNote(try str(p, "text"))
+        case "water_schedule": return waterSchedule()
         case "log_care": return try logCare(p)
         case "care_log": return careLogJSON(p)
         case "zones": return fetch(SunZone.self).sorted { $0.sortOrder < $1.sortOrder }.map(zoneJSON)
@@ -254,6 +256,18 @@ final class GardenAPI {
                              "next": "A to-do to deal with it is on the list now, and a reminder to check again follows the treatment."]
         }
         return out
+    }
+
+    private func waterSchedule() -> JSON {
+        let plans = WaterSchedule.plan(lines: fetch(WaterLine.self), beds: fetch(GardenBed.self), plants: fetch(YardPlant.self),
+                                       weather: weather.days, gauge: fetch(RainGaugeReading.self))
+        if plans.isEmpty { return ["lines": [JSON](), "note": "No water lines are drawn yet. Draw one in the 3D Yard on the Mac (Draw Water Line)."] }
+        return ["lines": plans.map { plan -> JSON in
+            ["line": plan.line.name, "valve": plan.line.valveEntity, "inches_per_hour": plan.line.ratePerHour,
+             "waters": plan.bedNames + plan.plantNames, "note": plan.note as Any,
+             "last_run": plan.line.lastRunAt.map { day($0) } as Any,
+             "runs": plan.runs.map { ["when": $0.whenText, "date": day($0.start), "minutes": $0.minutes, "inches": ($0.inches * 100).rounded() / 100, "why": $0.why] }]
+        }]
     }
 
     private func careLogJSON(_ p: JSON) -> JSON {

@@ -7,34 +7,62 @@ struct BedsView: View {
     @Query(sort: \GardenBed.name) private var beds: [GardenBed]
     @Query private var soils: [SoilProfile]
     @Query private var obstructions: [Obstruction]
-    @Query private var plants: [YardPlant]
+    @Query(sort: \YardPlant.name) private var plants: [YardPlant]
     @State private var selectedID: PersistentIdentifier?
     @State private var pendingDelete: GardenBed?
     @State private var confirmingDelete = false
+    @State private var pendingPlantDelete: YardPlant?
+    @State private var confirmingPlantDelete = false
 
     private var selected: GardenBed? { beds.first { $0.persistentModelID == selectedID } }
+    private var selectedPlant: YardPlant? { plants.first { $0.persistentModelID == selectedID } }
+
+    private func plantLine(_ p: YardPlant) -> String {
+        let size = "\(p.heightFt.formatted(.number.precision(.fractionLength(0...1)))) ft tall"
+        return p.isActive ? "\(p.kind.shortLabel) · \(size)" : "\(p.kind.shortLabel) · removed"
+    }
 
     var body: some View {
         SplitPage {
             List(selection: $selectedID) {
-                ForEach(beds) { bed in
-                    ListRow(bed.name, subtitle: "\(Int(bed.widthFt)) × \(Int(bed.lengthFt)) ft · \(bed.activePlantings.count) growing")
-                        .tag(bed.persistentModelID)
-                        .contextMenu { Button("Delete…", role: .destructive) { askDelete(bed) } }
+                Section("Beds") {
+                    ForEach(beds) { bed in
+                        ListRow(bed.name, subtitle: "\(Int(bed.widthFt)) × \(Int(bed.lengthFt)) ft · \(bed.activePlantings.count) growing")
+                            .tag(bed.persistentModelID)
+                            .contextMenu { Button("Delete…", role: .destructive) { askDelete(bed) } }
+                    }
+                    if beds.isEmpty && !plants.isEmpty {
+                        Text("No beds yet. Add one with the + button.").font(.callout).foregroundStyle(.secondary)
+                    }
+                }
+                if !plants.isEmpty {
+                    Section("Trees, shrubs and hedges") {
+                        ForEach(plants) { p in
+                            ListRow(p.displayName, subtitle: plantLine(p))
+                                .tag(p.persistentModelID)
+                                .contextMenu { Button("Delete…", role: .destructive) { askDelete(p) } }
+                        }
+                    }
                 }
             }
-            .onDeleteCommand { if let bed = selected { askDelete(bed) } }
+            .onDeleteCommand { if let bed = selected { askDelete(bed) } else if let p = selectedPlant { askDelete(p) } }
             .overlay {
-                if beds.isEmpty {
-                    EmptyHint(title: "No beds yet", symbol: "square.dashed", message: "Add a bed with the + button, or place one on the Sun Map so its sun hours are worked out for you.")
+                if beds.isEmpty && plants.isEmpty {
+                    EmptyHint(title: "No beds yet", symbol: "square.dashed", message: "Add a bed with the + button, or place one on the Sun Map so its sun hours are worked out for you. Trees and shrubs you mark in the 3D Yard show up here too.")
                 }
             }
         } detail: {
             if let bed = selected {
                 BedDetail(bed: bed, soils: soils, casters: ShadeCaster.all(obstructions, plants, frame: Home.frame)) { askDelete(bed) }
                     .id(bed.persistentModelID)
+            } else if let p = selectedPlant {
+                PlantInspector(plant: p, frame: Home.frame, casters: ShadeCaster.all(obstructions, plants, frame: Home.frame),
+                               onDone: { selectedID = nil }, onDelete: { askDelete(p) },
+                               showInYard: p.isActive ? { app.open(.plantInYard(p.persistentModelID)) } : nil)
+                    .frame(maxWidth: 820).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .id(p.persistentModelID)
             } else {
-                EmptyHint(title: beds.isEmpty ? "Beds and plantings" : "Select a bed", symbol: "square.grid.2x2",
+                EmptyHint(title: beds.isEmpty && plants.isEmpty ? "Beds and plantings" : plants.isEmpty ? "Select a bed" : "Select a bed or a plant", symbol: "square.grid.2x2",
                           message: "Each bed keeps its plantings, harvests and crop-rotation history.")
             }
         }
@@ -43,6 +71,8 @@ struct BedsView: View {
             // `-uiBed 0` selects the first bed for screen captures.
             let d = UserDefaults.standard
             if d.object(forKey: "uiBed") != nil, beds.indices.contains(d.integer(forKey: "uiBed")) { selectedID = beds[d.integer(forKey: "uiBed")].persistentModelID }
+            // `-uiBedPlant 0` selects the first tree or shrub instead.
+            if d.object(forKey: "uiBedPlant") != nil, plants.indices.contains(d.integer(forKey: "uiBedPlant")) { selectedID = plants[d.integer(forKey: "uiBedPlant")].persistentModelID }
         }
         #endif
         .toolbar {
@@ -58,13 +88,30 @@ struct BedsView: View {
             try? context.save()
             pendingDelete = nil
         }
+        .confirmDelete("Delete \(pendingPlantDelete?.displayName ?? "this plant")?",
+                       message: "It disappears from the yard and stops casting shade, and its history of updates goes with it. This can't be undone.",
+                       isPresented: $confirmingPlantDelete) {
+            guard let p = pendingPlantDelete else { return }
+            if selectedID == p.persistentModelID { selectedID = nil }
+            context.delete(p)
+            try? context.save()
+            pendingPlantDelete = nil
+        }
     }
 
-    /// Opens the bed a search result asked for.
+    /// Opens the bed or plant a search result asked for.
     private func showTarget() {
-        guard case .bed(let id)? = app.target else { return }
-        app.target = nil
-        selectedID = id
+        switch app.target {
+        case .bed(let id)?, .plant(let id)?:
+            app.target = nil
+            selectedID = id
+        default: break
+        }
+    }
+
+    private func askDelete(_ plant: YardPlant) {
+        pendingPlantDelete = plant
+        confirmingPlantDelete = true
     }
 
     private var deleteMessage: String {

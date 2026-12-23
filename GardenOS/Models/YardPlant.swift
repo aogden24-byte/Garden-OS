@@ -91,11 +91,11 @@ extension ShadeCaster {
 
     /// Everything in the yard that casts shade: traced trees and buildings, plus the plants on record.
     static func all(_ obstructions: [Obstruction], _ plants: [YardPlant], frame: LocalFrame) -> [ShadeCaster] {
-        obstructions.map { ShadeCaster($0, frame: frame) } + plants.filter(\.isActive).map { ShadeCaster($0, frame: frame) }
+        obstructions.filter(\.kind.castsShade).map { ShadeCaster($0, frame: frame) } + plants.filter(\.isActive).map { ShadeCaster($0, frame: frame) }
     }
 }
 
 extension LandscapePlants {
     /// Trees that drop their leaves in winter and let more sun through then.
-    static let deciduous: Set<String> = ["peach", "persimmon", "mulberry", "fig", "pomegranate", "crapemyrtle", "baldcypress", "redmaple", "blackberry", "muscadine"]
+    static let deciduous: Set<String> = ["peach", "persimmon", "mulberry", "fig", "pomegranate", "crapemyrtle", "baldcypress", "redmaple", "blackberry", "muscadine", "plumeria", "tabebuia", "jacaranda", "sugarapple", "sweetgum"]
 }

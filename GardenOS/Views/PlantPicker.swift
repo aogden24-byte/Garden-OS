@@ -185,7 +185,16 @@ struct PlantInspector: View {
     let casters: [ShadeCaster]
     let onDone: () -> Void
     let onDelete: () -> Void
+    /// Set when the panel is shown away from the yard (in Beds & Plantings): a button that leads to the plant in the 3D Yard.
+    var showInYard: (() -> Void)? = nil
     @State private var logging = false
+
+    /// "Feb, May and Aug: citrus fertilizer…", or that it needs none.
+    private var feedingText: String {
+        guard let f = CareAdvisor.feeding(for: plant) else { return "Needs no feeding once it's settled in." }
+        let names = f.months.map { Calendar.current.shortMonthSymbols[$0 - 1] }
+        return "Feed in \(names.formatted(.list(type: .and))) with \(f.what). Garden OS puts it on the To-Do List when the month comes."
+    }
 
     private var sunNow: Double {
         SunExposure.averageSunHours(at: frame.toXY(plant.coordinate), period: .month(Calendar.current.component(.month, from: .now)),
@@ -194,10 +203,14 @@ struct PlantInspector: View {
 
     var body: some View {
         Form {
-            InspectorHeader(title: plant.kind.label, onDone: onDone)
+            if showInYard == nil { InspectorHeader(title: plant.kind.label, onDone: onDone) }
             Section {
                 Button { logging = true } label: { Label("Log an Update…", systemImage: "square.and.pencil") }
                     .help("Note how it's growing, a pest you spotted, a feeding or a pruning")
+                if let showInYard {
+                    Button(action: showInYard) { Label("Show in the 3D Yard", systemImage: "view.3d") }
+                        .help("Opens the yard and flies to this plant")
+                }
             }
             Section {
                 TextField("Name", text: $plant.name)
@@ -234,10 +247,14 @@ struct PlantInspector: View {
                     }
                 }
             }
-            if let c = plant.catalog {
-                Section("Care") {
+            Section("Care") {
+                if let c = plant.catalog {
                     LabeledContent("Water", value: c.water)
                     Text(c.tip).font(.callout)
+                }
+                Text(feedingText).font(.callout)
+                if let valve = plant.waterSwitch, !valve.isEmpty {
+                    LabeledContent("On the water line run by", value: valve)
                 }
             }
             CareHistorySection(events: plant.careEvents)

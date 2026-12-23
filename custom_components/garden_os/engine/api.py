@@ -11,10 +11,15 @@ from datetime import date, datetime, timezone
 from . import astro as A
 from . import knowledge as K
 from . import water as W
+from . import planner as PL
 from .planner import Garden, SOWING, viability
 
-COLLECTIONS = ["beds", "plantings", "harvests", "water_logs", "rain_readings", "seeds", "soils", "compost",
-               "expenses", "zones", "obstructions"]
+# The collections every copy of the garden has always had. An upload from an older Mac app carries only these.
+CORE_COLLECTIONS = ["beds", "plantings", "harvests", "water_logs", "rain_readings", "seeds", "soils", "compost",
+                    "expenses", "zones", "obstructions"]
+# Trees and shrubs outside beds, the care log, and water lines drawn on the yard (added in 1.1).
+COLLECTIONS = CORE_COLLECTIONS + ["yard_plants", "care_events", "water_lines"]
+CARE_KINDS = ["growth", "pest", "fed", "treated", "pruned", "note"]
 
 BED_LOCATIONS = {
     "sideWall": ("NE side yard: beside house wall", "Beside house wall"),
@@ -103,11 +108,16 @@ CATALOG = [
     ("update_zone", "Set a zone's panel height limit, one month's hours/window, or its solar-panel power sensor for automatic sun measurement.", {"zone": "string", "max_plant_height_ft": "number", "month": "integer", "hours": "number", "window": "string", "measured": "boolean", "power_sensor": "string"}, ["zone"]),
     ("setup_progress", "Which setup items are complete.", {}, []),
     ("profile", "Read the garden profile (irrigation, mulch, goals, favorites, house, sensors).", {}, []),
+    ("yard_plants", "Trees, shrubs and hedges on record outside the beds: size, age, feeding months, the valve that waters them.", {}, []),
+    ("log_care", "Log an update about a bed, a crop in it, or a tree/shrub: kind = growth|pest|fed|treated|pruned|note. A pest report needs 'pest' and returns what to do.",
+     {"kind": "string", "bed": "string", "crop": "string", "plant": "string", "pest": "string", "note": "string", "height_ft": "number", "date": "string"}, ["kind"]),
+    ("care_log", "Recent updates you logged: growth, pests, feedings, treatments.", {"limit": "integer"}, []),
+    ("water_lines", "Water lines drawn on the yard: the valve each one runs, how fast it waters, and the beds and plants on it.", {}, []),
     ("update_profile", "Change profile answers. irrigation: hand|drip|soaker|sprinkler; goal: maxValue|maxPounds|favorites|balanced; favorites/avoid: comma-separated crop names.", {"irrigation": "string", "mulched": "boolean", "goal": "string", "favorites": "string", "avoid": "string", "panel_lower_edge_ft": "number"}, []),
 ]
 READ_ONLY = {"catalog", "status", "actions", "recommendations", "weather", "water_status", "beds", "plantings", "seeds", "crop_guide", "crops",
              "pests", "pest_guide", "critters", "soils", "compost", "finance", "crop_values", "moon", "almanac", "zones",
-             "setup_progress", "profile"}
+             "setup_progress", "profile", "yard_plants", "care_log", "water_lines"}
 
 
 # --- param helpers ---------------------------------------------------------------
@@ -429,8 +439,18 @@ class GardenAPI:
             eff = item.get("effect") or {}
             if "log_water" in eff and eff["log_water"]["inches"] > 0:
                 self._add("water_logs", {"date": self.today.isoformat(), "inches": eff["log_water"]["inches"], "note": f"From the To-Do List ({aid})", "bed_id": eff["log_water"]["bed_id"]})
+            # Ticking a feeding or a pest treatment writes it into the care log, once.
+            note = f"From the To-Do List ({aid})"
+            if "log_care" in eff and not any(e.get("note") == note for e in self.d["care_events"].values()):
+                c = eff["log_care"]
+                self._add("care_events", {"date": now_iso(), "kind": c["kind"], "note": note, "pest_id": c.get("pest_id"), "height_ft": None,
+                                          "bed_id": c.get("bed_id"), "planting_id": c.get("planting_id"), "plant_id": c.get("plant_id"), "created": now_iso()})
         else:
             self.d["completions"].pop(aid, None)
+            # Un-ticking takes that same care entry back out.
+            note = f"From the To-Do List ({aid})"
+            for k in [k for k, e in self.d["care_events"].items() if e.get("note") == note]:
+                del self.d["care_events"][k]
         return {"ok": True, "action": item["title"], "done": done}
 
     def a_uncomplete_action(self, p):
@@ -544,8 +564,81 @@ class GardenAPI:
         for coll, key in (("harvests", "planting_id"), ("water_logs", "bed_id")):
             for k in [k for k, x in self.d[coll].items() if x.get(key) in (pids if key == "planting_id" else [b["id"]])]:
                 del self.d[coll][k]
+        for k in [k for k, x in self.d["care_events"].items() if x.get("bed_id") == b["id"] or x.get("planting_id") in pids]:
+            del self.d["care_events"][k]
         del self.d["beds"][b["id"]]
         return {"ok": True, "deleted": b["name"]}
+
+    # --- plants outside beds, the care log, water lines ---
+    def yard_plant(self, q: str) -> dict:
+        plants = [p for p in self.d["yard_plants"].values() if p.get("is_active", True)]
+        if not plants:
+            raise APIError("No trees or shrubs are on record yet. Mark them in the 3D Yard on the Mac (Mark a Plant).")
+        return _match(plants, q, lambda p: [p["name"], PL.plant_display(p)] + ([p["catalog_name"]] if p.get("catalog_name") else []), "plant")
+
+    def plant_json(self, p):
+        f = PL.plant_feeding(p)
+        return {"name": PL.plant_display(p), "id": p["id"], "what": p.get("catalog_name") or None, "kind": p.get("kind"),
+                "height_ft": p.get("height_ft"), "spread_ft": p.get("spread_ft"),
+                "planted": p.get("planted") or "Already here when Garden OS started", "active": p.get("is_active", True),
+                "feeding_months": [K.MONTH_ABBR[m] for m in f[0]] if f else [], "feed_with": f[1] if f else "Needs no feeding",
+                "water_switch": p.get("water_switch"), "notes": p.get("notes", "")}
+
+    def a_yard_plants(self, p):
+        return [self.plant_json(x) for x in sorted(self.d["yard_plants"].values(), key=lambda x: x["name"])]
+
+    def a_water_lines(self, p):
+        out = []
+        for l in sorted(self.d["water_lines"].values(), key=lambda l: l.get("name", "")):
+            valve = l.get("valve_entity") or None
+            out.append({"name": l.get("name"), "kind": l.get("kind"), "valve": valve, "inches_per_hour": l.get("rate_in_per_hr"),
+                        "beds": [b["name"] for b in self.g.beds() if valve and b.get("water_switch") == valve],
+                        "plants": [PL.plant_display(x) for x in self.d["yard_plants"].values() if valve and x.get("water_switch") == valve and x.get("is_active", True)]})
+        return out
+
+    def care_json(self, e):
+        pest = K.pest(e.get("pest_id") or "")
+        return {"date": PL.care_when(e).date().isoformat(), "kind": e.get("kind"), "about": self.g.care_target(e)[0],
+                "summary": self.g.care_summary(e), "pest": pest["name"] if pest else None}
+
+    def a_care_log(self, p):
+        events = sorted(self.d["care_events"].values(), key=PL.care_when, reverse=True)
+        return {"entries": [self.care_json(e) for e in events[: int(_n(p, "limit") or 30)]]}
+
+    def a_log_care(self, p):
+        kind = (_s(p, "kind") or "note").lower()
+        if kind not in CARE_KINDS:
+            raise APIError(f"'kind' must be one of {', '.join(CARE_KINDS)}")
+        bed = planting = plant = None
+        if _s(p, "plant"):
+            plant = self.yard_plant(_s(p, "plant"))
+        elif _s(p, "bed"):
+            bed = self.bed(_s(p, "bed"))
+            if _s(p, "crop"):
+                planting = self.planting(_s(p, "crop"), _s(p, "bed"))
+        elif _s(p, "crop"):
+            planting = self.planting(_s(p, "crop"), None)
+            bed = self.d["beds"].get(planting.get("bed_id") or "")
+        else:
+            raise APIError("Say what it's about: 'bed' (with an optional 'crop'), 'crop', or 'plant'")
+        pest = _match(K.pests(), _s(p, "pest"), lambda x: [x["name"], x["id"]], "pest") if _s(p, "pest") else None
+        if kind == "pest" and not pest:
+            raise APIError("A pest report needs 'pest' (a name from the pest list)")
+        when = _date(p, "date", self.today)
+        stamp = now_iso() if when == self.today else datetime(when.year, when.month, when.day, 12, tzinfo=A.TZ).astimezone(timezone.utc).isoformat(timespec="seconds")
+        height = _n(p, "height_ft")
+        e = self._add("care_events", {"date": stamp, "kind": kind, "note": _s(p, "note") or "", "pest_id": pest["id"] if pest else None,
+                                      "height_ft": height, "bed_id": bed["id"] if bed else None, "planting_id": planting["id"] if planting else None,
+                                      "plant_id": plant["id"] if plant else None, "created": now_iso()})
+        if plant and kind == "growth" and height and height > 0:
+            plant["height_ft"] = height
+            plant["updated"] = now_iso()
+        out = {"ok": True, "logged": self.g.care_summary(e), "about": self.g.care_target(e)[0], "date": when.isoformat()}
+        if pest and kind == "pest":
+            out["advice"] = {"signs": pest["signs"], "do_first": pest["mechanical"], "helpers": pest["biological"],
+                             "if_needed": [f"{s['product']}: {s['note']}" for s in pest["organic"]],
+                             "next": "A to-do to deal with it is on the list now, and a reminder to check again follows the treatment."}
+        return out
 
     def a_add_planting(self, p):
         c, b = find_crop(_s(p, "crop", True)), self.bed(_s(p, "bed", True))

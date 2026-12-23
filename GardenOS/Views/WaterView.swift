@@ -7,6 +7,8 @@ struct WaterView: View {
     @Environment(WeatherService.self) private var weather
     @Query(sort: \GardenBed.name) private var beds: [GardenBed]
     @Query(sort: \RainGaugeReading.date, order: .reverse) private var gauge: [RainGaugeReading]
+    @Query(sort: \WaterLine.name) private var lines: [WaterLine]
+    @Query private var plants: [YardPlant]
     @State private var gaugeDate = Date()
     @State private var gaugeInches: Double?
 
@@ -40,6 +42,8 @@ struct WaterView: View {
                     }
                     .font(.callout).fixedSize()
                 }
+
+                WaterScheduleCard(plans: WaterSchedule.plan(lines: lines, beds: beds, plants: plants, weather: weather.days, gauge: gauge), beds: beds)
 
                 Text("Beds").font(.title2.weight(.semibold)).padding(.top, 4).accessibilityAddTraits(.isHeader)
                 if beds.isEmpty {
@@ -82,6 +86,20 @@ struct WaterView: View {
                     ])
                 }
         }
+        #if DEBUG
+        .task {
+            // `-uiSeedSchedule YES` lays a sample mister line over the beds, a kale planting and the first tree or shrub, so the
+            // schedule has something to work out. Only ever on the throwaway copy that `-uiSnapshots` works on.
+            guard UserDefaults.standard.bool(forKey: "uiSeedSchedule"), UISnapshots.requested, lines.isEmpty else { return }
+            let l = WaterLine(name: "Side-yard misters", kind: .mister, valveEntity: "switch.mist_control",
+                              points: [Home.frame.toCoord(SIMD2(9.5, 1)), Home.frame.toCoord(SIMD2(12.5, 13))], ratePerHour: 0.3)
+            context.insert(l)
+            for b in beds.prefix(2) { b.waterSwitch = l.valveEntity; b.applicationRateInPerHr = l.ratePerHour }
+            if let b = beds.first { context.insert(Planting(cropID: "kale", datePlanted: .now.addingTimeInterval(-40 * 86400), quantity: 6, bed: b)) }
+            plants.first { $0.isActive }?.waterSwitch = l.valveEntity
+            try? context.save()
+        }
+        #endif
         .toolbar {
             Button { Task { await weather.refresh(latitude: Home.latitude, longitude: Home.longitude) } } label: {
                 Label("Refresh Weather", systemImage: "arrow.clockwise")
@@ -156,5 +174,73 @@ struct BedWaterCard: View {
     private func log(_ inches: Double) {
         context.insert(WaterLog(inches: inches, bed: bed))
         try? context.save()
+    }
+}
+
+/// The coming week's proposed runs for every water line, with a button to start the one that's due today.
+struct WaterScheduleCard: View {
+    @Environment(\.modelContext) private var context
+    let plans: [WaterSchedule.LinePlan]
+    let beds: [GardenBed]
+    private var runner: WaterRunner { WaterRunner.shared }
+
+    var body: some View {
+        Card("Watering schedule", symbol: "calendar.badge.clock", tint: .cyan) {
+            if plans.isEmpty {
+                Text("No water lines yet. In the 3D Yard, choose Draw Water Line, click along your misters or drip line, then pick its valve and tick the beds and plants it waters. Garden OS will then work out when to run it and for how long.")
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("Proposed runs for the next \(WaterSchedule.days) days, from how dry each bed is, the forecast, and how fast each line waters. Nothing runs by itself: press Run Now, or run it from the To-Do List.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            ForEach(plans) { plan in
+                Divider()
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(plan.line.name).font(.callout.weight(.semibold))
+                        Text("\(plan.line.kind.label) · puts down \(plan.line.ratePerHour.inches) an hour").font(.caption).foregroundStyle(.secondary)
+                        Spacer()
+                        if let ends = runner.endTime(for: plan.line.valveEntity) {
+                            Label("Running until \(ends.formatted(date: .omitted, time: .shortened))", systemImage: "drop.fill").font(.callout).foregroundStyle(.cyan)
+                            Button("Stop Now") { runner.stop(plan.line, beds: beds, context: context) }.controlSize(.small)
+                        }
+                    }
+                    let waters = plan.bedNames + plan.plantNames
+                    if !waters.isEmpty {
+                        Text("Waters \(waters.formatted(.list(type: .and)))").font(.caption).foregroundStyle(.secondary)
+                    }
+                    if let last = plan.line.lastRunAt {
+                        Text("Last run \(last.formatted(.relative(presentation: .named)))" + (plan.line.lastRunMinutes.map { " for \(Int($0)) min" } ?? "")).font(.caption).foregroundStyle(.secondary)
+                    }
+                    if let note = plan.note {
+                        Label(note, systemImage: plan.runs.isEmpty && !waters.isEmpty && !plan.line.valveEntity.isEmpty ? "checkmark.circle" : "info.circle")
+                            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                    ForEach(plan.runs) { run in
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: run.isToday ? "drop.fill" : "drop").foregroundStyle(run.isToday ? Color.cyan : Color.secondary).frame(width: 18)
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                    Text(run.whenText).fontWeight(run.isToday ? .semibold : .regular)
+                                    Text(run.amountText).monospacedDigit().foregroundStyle(.secondary)
+                                }
+                                Text(run.why).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer()
+                            if run.isToday, runner.endTime(for: plan.line.valveEntity) == nil {
+                                Button { runner.noteRun(plan.line, minutes: run.minutes, beds: beds, context: context) } label: { Label("Run Now", systemImage: "play.fill") }
+                                    .controlSize(.small)
+                                    .disabled(!runner.canRun)
+                                    .help(runner.canRun ? "Turns \(plan.line.valveEntity) on through Home Assistant, off again after \(run.minutes) minutes, and logs the water"
+                                                        : "Connect to Home Assistant in Settings to run valves from here")
+                            }
+                        }
+                        .font(.callout)
+                    }
+                }
+            }
+            if let e = runner.lastError { Text(e).font(.caption).foregroundStyle(.orange) }
+        }
     }
 }

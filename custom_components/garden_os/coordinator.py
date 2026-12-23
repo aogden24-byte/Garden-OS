@@ -155,7 +155,8 @@ class GardenHub:
         return self.api().call(action, params)
 
     def snapshot(self) -> dict:
-        return {"revision": self.revision, "data": copy.deepcopy(self.data)}
+        # "collections" tells the Mac app which kinds of record this version keeps, so it only sends those.
+        return {"revision": self.revision, "data": copy.deepcopy(self.data), "collections": list(API.COLLECTIONS)}
 
     async def async_import(self, data: dict) -> int:
         async with self.lock:

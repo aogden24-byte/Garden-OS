@@ -25,6 +25,54 @@ enum UISnapshots {
         return try ModelContainer(for: schema, configurations: ModelConfiguration(url: copyDir.appendingPathComponent("default.store")))
     }
 
+    /// `-uiSyncCheck YES`: on the throwaway copy, adds a sample tree, care entries and a water line, then checks that
+    /// sending the garden to Home Assistant and taking it straight back changes nothing. The answer goes to the log.
+    @MainActor static func syncCheck(_ ctx: ModelContext) {
+        guard requested, UserDefaults.standard.bool(forKey: "uiSyncCheck") else { return }
+        let bed = try? ctx.fetch(FetchDescriptor<GardenBed>()).first
+        let tree = YardPlant(name: "Check tree", catalogID: "tangelo", kind: .tree, latitude: Home.latitude, longitude: Home.longitude,
+                             heightFt: 12, spreadFt: 10, plantedAt: .now, variety: "Minneola")
+        ctx.insert(tree)
+        ctx.insert(CareEvent(kind: .growth, note: "check", heightFt: 12.5, plant: tree))
+        ctx.insert(CareEvent(kind: .pest, note: "check", pestID: "aphid", bed: bed, planting: bed?.plantings.first))
+        ctx.insert(WaterLine(name: "Check line", kind: .mister, valveEntity: "switch.mist_control",
+                             points: [.init(latitude: 28.5115123456789, longitude: -81.3314987654321), .init(latitude: 28.51161, longitude: -81.33152)], ratePerHour: 0.3))
+        try? ctx.save()
+        HASyncCodec.remoteCollections = Set(HASyncCodec.core + HASyncCodec.extra)
+        var lines: [String] = []
+        func counts() -> String {
+            let n = [(try? ctx.fetchCount(FetchDescriptor<YardPlant>())) ?? -1, (try? ctx.fetchCount(FetchDescriptor<CareEvent>())) ?? -1,
+                     (try? ctx.fetchCount(FetchDescriptor<WaterLine>())) ?? -1, (try? ctx.fetchCount(FetchDescriptor<GardenBed>())) ?? -1]
+            return "plants \(n[0]) care \(n[1]) lines \(n[2]) beds \(n[3])"
+        }
+        lines.append("before: " + counts())
+        // Round 1 settles times to whole seconds, the way a first sync does. Round 2 must then change nothing.
+        var sent = HASyncCodec.export(ctx)
+        for round in 1...2 {
+            // Through JSON text and back, as it would travel.
+            let wire = (try? JSONSerialization.jsonObject(with: JSONSerialization.data(withJSONObject: sent))) as? [String: Any] ?? [:]
+            HASyncCodec.apply(wire, to: ctx)
+            let back = HASyncCodec.export(ctx)
+            let a = HASyncCodec.fingerprint(sent), b = HASyncCodec.fingerprint(back)
+            let diff = Set(a.keys).union(b.keys).filter { a[$0] != b[$0] }.sorted()
+            lines.append("round \(round): \(a.count) records, \(diff.count) differ \(diff.prefix(6).map { "\($0): \(a[$0] ?? "-") => \(b[$0] ?? "-")" })")
+            sent = back
+        }
+        // An older Home Assistant that doesn't keep the new kinds must leave them alone on this Mac.
+        HASyncCodec.remoteCollections = Set(HASyncCodec.core)
+        var old = sent
+        for c in HASyncCodec.extra { old[c] = nil }
+        HASyncCodec.apply(old, to: ctx)
+        lines.append("after an older Home Assistant: " + counts())
+        // A newer one that has none of them removes them, like any other record.
+        HASyncCodec.remoteCollections = Set(HASyncCodec.core + HASyncCodec.extra)
+        for c in HASyncCodec.extra { old[c] = [String: Any]() }
+        HASyncCodec.apply(old, to: ctx)
+        lines.append("after a newer, empty one: " + counts())
+        HASyncCodec.remoteCollections = Set(HASyncCodec.core)
+        FileHandle.standardError.write(Data(lines.map { "SYNCCHECK \($0)\n" }.joined().utf8))
+    }
+
     @MainActor static func run(_ app: AppState) async {
         let fm = FileManager.default
         try? fm.removeItem(at: folder)

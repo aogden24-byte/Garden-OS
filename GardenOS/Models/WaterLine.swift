@@ -39,6 +39,9 @@ final class WaterLine {
     var pointsJSON: String
     var ratePerHour: Double
     var createdAt: Date
+    /// When the valve was last run from Garden OS, and for how many minutes. The schedule spaces runs from this.
+    var lastRunAt: Date?
+    var lastRunMinutes: Double?
 
     init(name: String, kind: WaterKind, valveEntity: String, points: [CLLocationCoordinate2D], ratePerHour: Double) {
         self.name = name

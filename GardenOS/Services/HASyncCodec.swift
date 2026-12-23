@@ -1,12 +1,21 @@
 import Foundation
 import SwiftData
+import CoreLocation
 
 /// Converts between the Mac's SwiftData records and the Garden OS Home Assistant data format
 /// (custom_components/garden_os/engine/api.py). Field names are the HA (snake_case) ones.
 @MainActor
 enum HASyncCodec {
-    static let collections = ["beds", "plantings", "harvests", "water_logs", "rain_readings", "seeds", "soils", "compost",
-                              "expenses", "zones", "obstructions"]
+    /// The kinds of record every version of the Home Assistant integration keeps.
+    static let core = ["beds", "plantings", "harvests", "water_logs", "rain_readings", "seeds", "soils", "compost",
+                       "expenses", "zones", "obstructions"]
+    /// Trees and shrubs outside beds, the care log and water lines. Integration 1.1 and later keeps these too.
+    static let extra = ["yard_plants", "care_events", "water_lines"]
+    /// What the connected Home Assistant said it keeps. Until it says otherwise, only the core kinds are sent,
+    /// and the rest stay safely on this Mac.
+    static var remoteCollections: Set<String> = Set(core)
+    /// The kinds of record that are synced with the Home Assistant connected right now.
+    static var collections: [String] { (core + extra).filter(remoteCollections.contains) }
 
     // MARK: Dates
 
@@ -47,6 +56,9 @@ enum HASyncCodec {
         fix(Expense.self, { $0.syncID }, { $0.syncID = $1 })
         fix(SunZone.self, { $0.syncID }, { $0.syncID = $1 })
         fix(Obstruction.self, { $0.syncID }, { $0.syncID = $1 })
+        fix(YardPlant.self, { $0.syncID }, { $0.syncID = $1 })
+        fix(CareEvent.self, { $0.syncID }, { $0.syncID = $1 })
+        fix(WaterLine.self, { $0.syncID }, { $0.syncID = $1 })
         if changed { try? ctx.save() }
         return changed
     }
@@ -106,6 +118,23 @@ enum HASyncCodec {
         d["obstructions"] = keyed(all(Obstruction.self), { $0.syncID }) { o in
             ["name": o.name, "kind": o.kindRaw, "latitude": o.latitude, "longitude": o.longitude, "height_ft": o.heightFt,
              "radius_ft": o.radiusFt, "width_ft": o.widthFt, "length_ft": o.lengthFt, "rotation_deg": o.rotationDeg]
+        }
+        d["yard_plants"] = keyed(all(YardPlant.self), { $0.syncID }) { p in
+            // "catalog_name", "group" and "deciduous" are looked up from the plant list so Home Assistant can give
+            // feeding and shade advice without carrying the whole list. They are not read back.
+            ["name": p.name, "catalog_id": p.catalogID, "catalog_name": p.catalog?.name ?? "", "group": p.catalog?.group.rawValue ?? "",
+             "deciduous": LandscapePlants.deciduous.contains(p.catalogID), "kind": p.kindRaw, "latitude": p.latitude, "longitude": p.longitude,
+             "height_ft": p.heightFt, "spread_ft": p.spreadFt, "length_ft": p.lengthFt, "rotation_deg": p.rotationDeg,
+             "planted": day(p.plantedAt), "variety": p.variety, "notes": p.notes, "is_active": p.isActive, "created": ts(p.createdAt),
+             "water_switch": opt(p.waterSwitch)]
+        }
+        d["care_events"] = keyed(all(CareEvent.self), { $0.syncID }) { e in
+            ["date": ts(e.date), "kind": e.kindRaw, "note": e.note, "pest_id": opt(e.pestID), "height_ft": opt(e.heightFt),
+             "bed_id": opt(e.bed?.syncID), "planting_id": opt(e.planting?.syncID), "plant_id": opt(e.plant?.syncID), "created": ts(e.createdAt)]
+        }
+        d["water_lines"] = keyed(all(WaterLine.self), { $0.syncID }) { l in
+            ["name": l.name, "valve_entity": l.valveEntity, "kind": l.kindRaw, "points": l.points.map { [$0.latitude, $0.longitude] },
+             "rate_in_per_hr": l.ratePerHour, "created": ts(l.createdAt), "last_run": ts(l.lastRunAt), "last_run_minutes": opt(l.lastRunMinutes)]
         }
         d["completions"] = Dictionary(all(ActionCompletion.self).map { ($0.key, iso.string(from: $0.completedAt)) }, uniquingKeysWith: { a, _ in a })
         d["profile"] = profileToHA(GardenProfile.current)
@@ -171,6 +200,8 @@ enum HASyncCodec {
             let existing = (try? ctx.fetch(FetchDescriptor<T>())) ?? []
             var byID: [String: T] = [:]
             for m in existing { if let i = id(m) { byID[i] = m } }
+            // A Home Assistant that doesn't keep this kind of record has nothing to say about it: leave this Mac's as they are.
+            guard data[c] is [String: Any] else { return byID }
             let remote = recs(c)
             // Anything HA no longer has is removed: HA is the source of truth here. A record with no sync id
             // was created on this Mac a moment ago and hasn't been sent yet, so it is kept.
@@ -248,6 +279,31 @@ enum HASyncCodec {
             m.syncID = r["id"] as? String; m.name = s(r, "name"); m.kindRaw = r["kind"] as? String ?? "evergreenTree"
             m.latitude = n(r["latitude"]) ?? 0; m.longitude = n(r["longitude"]) ?? 0; m.heightFt = n(r["height_ft"]) ?? 0
             m.radiusFt = n(r["radius_ft"]) ?? 10; m.widthFt = n(r["width_ft"]) ?? 40; m.lengthFt = n(r["length_ft"]) ?? 50; m.rotationDeg = n(r["rotation_deg"]) ?? 0
+        }
+        let plants = sync("yard_plants", YardPlant.self, id: { $0.syncID },
+                          make: { YardPlant(name: "", catalogID: "other", kind: .shrub, latitude: 0, longitude: 0, heightFt: 0, spreadFt: 0) }) { m, r in
+            m.syncID = r["id"] as? String; m.name = s(r, "name"); m.catalogID = r["catalog_id"] as? String ?? "other"; m.kindRaw = r["kind"] as? String ?? "shrub"
+            m.latitude = n(r["latitude"]) ?? Home.latitude; m.longitude = n(r["longitude"]) ?? Home.longitude
+            m.heightFt = n(r["height_ft"]) ?? 6; m.spreadFt = n(r["spread_ft"]) ?? 4; m.lengthFt = n(r["length_ft"]) ?? m.spreadFt
+            m.rotationDeg = n(r["rotation_deg"]) ?? 0; m.plantedAt = date(r["planted"]); m.variety = s(r, "variety"); m.notes = s(r, "notes")
+            m.isActive = r["is_active"] as? Bool ?? true; m.createdAt = date(r["created"]) ?? m.createdAt; m.waterSwitch = r["water_switch"] as? String
+        }
+        _ = sync("care_events", CareEvent.self, id: { $0.syncID }, make: { CareEvent(kind: .note) }) { m, r in
+            m.syncID = r["id"] as? String; m.date = date(r["date"]) ?? m.date; m.kindRaw = r["kind"] as? String ?? "note"; m.note = s(r, "note")
+            m.pestID = r["pest_id"] as? String; m.heightFt = n(r["height_ft"]); m.createdAt = date(r["created"]) ?? m.createdAt
+            m.bed = (r["bed_id"] as? String).flatMap { beds[$0] }; m.planting = (r["planting_id"] as? String).flatMap { plantings[$0] }
+            m.plant = (r["plant_id"] as? String).flatMap { plants[$0] }
+        }
+        _ = sync("water_lines", WaterLine.self, id: { $0.syncID }, make: { WaterLine(name: "", kind: .drip, valveEntity: "", points: [], ratePerHour: 0) }) { m, r in
+            m.syncID = r["id"] as? String; m.name = s(r, "name"); m.valveEntity = s(r, "valve_entity"); m.kindRaw = r["kind"] as? String ?? "drip"
+            let pts = (r["points"] as? [[Any]] ?? []).compactMap { p -> CLLocationCoordinate2D? in
+                guard p.count == 2, let lat = n(p[0]), let lon = n(p[1]) else { return nil }
+                return CLLocationCoordinate2D(latitude: lat, longitude: lon)
+            }
+            // Re-writing identical points would only churn the saved text; keep what's here when nothing moved.
+            if pts.map({ [$0.latitude, $0.longitude] }) != m.points.map({ [$0.latitude, $0.longitude] }) { m.points = pts }
+            m.ratePerHour = n(r["rate_in_per_hr"]) ?? m.ratePerHour; m.createdAt = date(r["created"]) ?? m.createdAt
+            m.lastRunAt = date(r["last_run"]); m.lastRunMinutes = n(r["last_run_minutes"])
         }
         // Completions
         let comps = data["completions"] as? [String: Any] ?? [:]

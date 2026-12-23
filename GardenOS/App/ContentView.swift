@@ -210,7 +210,7 @@ struct ContentView: View {
                 seedDefaultsIfNeeded()
                 await weather.refresh(latitude: Home.latitude, longitude: Home.longitude)
                 #if DEBUG
-                if UISnapshots.requested { await UISnapshots.run(app) }
+                if UISnapshots.requested { UISnapshots.syncCheck(context); await UISnapshots.run(app) }
                 #endif
             }
     }

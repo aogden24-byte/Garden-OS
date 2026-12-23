@@ -84,7 +84,7 @@ final class Planting {
 // MARK: - Shade-casting obstructions (trees, house, fences)
 
 enum ObstructionKind: String, CaseIterable, Identifiable, Codable {
-    case building, fence, evergreenTree, deciduousTree, palm, solarPanel
+    case building, fence, evergreenTree, deciduousTree, palm, solarPanel, boundary
     var id: String { rawValue }
     var label: String {
         switch self {
@@ -94,9 +94,24 @@ enum ObstructionKind: String, CaseIterable, Identifiable, Codable {
         case .deciduousTree: "Deciduous tree"
         case .palm: "Palm"
         case .solarPanel: "Solar panels"
+        case .boundary: "Property line"
         }
     }
-    var isRectangular: Bool { self == .building || self == .fence || self == .solarPanel }
+    var isRectangular: Bool { self == .building || self == .fence || self == .solarPanel || self == .boundary }
+    /// A property line is only an outline on the ground. Everything else blocks sun.
+    var castsShade: Bool { self != .boundary }
+    /// A word or two for lists and titles.
+    var shortLabel: String {
+        switch self {
+        case .building: "Building"
+        case .fence: "Fence or wall"
+        case .evergreenTree: "Evergreen tree"
+        case .deciduousTree: "Deciduous tree"
+        case .palm: "Palm"
+        case .solarPanel: "Solar panels"
+        case .boundary: "Property line"
+        }
+    }
     /// Fraction of direct light blocked when the sun is behind it.
     func opacity(month: Int) -> Double {
         switch self {
@@ -104,6 +119,7 @@ enum ObstructionKind: String, CaseIterable, Identifiable, Codable {
         case .evergreenTree: 0.85
         case .deciduousTree: (month == 12 || month <= 2) ? 0.3 : 0.85
         case .palm: 0.5
+        case .boundary: 0
         }
     }
     var symbol: String {
@@ -113,6 +129,7 @@ enum ObstructionKind: String, CaseIterable, Identifiable, Codable {
         case .evergreenTree, .deciduousTree: "tree.fill"
         case .palm: "leaf.fill"
         case .solarPanel: "rectangle.grid.3x2.fill"
+        case .boundary: "square.dashed"
         }
     }
 }

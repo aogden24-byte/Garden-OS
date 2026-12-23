@@ -11,6 +11,10 @@ enum Destination: Hashable {
     case glossary(String)
     case seed(PersistentIdentifier)
     case bed(PersistentIdentifier)
+    /// A tree, shrub or hedge on record, opened in Beds & Plantings.
+    case plant(PersistentIdentifier)
+    /// The same plant, shown where it stands in the 3D Yard.
+    case plantInYard(PersistentIdentifier)
     case zone(PersistentIdentifier)
     case todo(String)
     case expense(PersistentIdentifier)
@@ -23,7 +27,8 @@ enum Destination: Hashable {
         case .critter: .critters
         case .lesson, .glossary: .learn
         case .seed: .seeds
-        case .bed: .beds
+        case .bed, .plant: .beds
+        case .plantInYard: .yard3D
         case .zone: .zones
         case .todo: .next
         case .expense: .expenses
@@ -35,7 +40,7 @@ enum Destination: Hashable {
 /// One thing search can find.
 struct SearchItem: Identifiable {
     enum Kind: Int, CaseIterable {
-        case pest, critter, crop, seed, planting, bed, zone, todo, lesson, glossary, soil, expense, screen
+        case pest, critter, crop, seed, planting, bed, plant, zone, todo, lesson, glossary, soil, expense, screen
 
         var title: String {
             switch self {
@@ -45,6 +50,7 @@ struct SearchItem: Identifiable {
             case .seed: "Your seeds"
             case .planting: "Growing now"
             case .bed: "Your beds"
+            case .plant: "Your trees and shrubs"
             case .zone: "Your sun zones"
             case .todo: "To-dos"
             case .lesson: "Lessons"
@@ -244,7 +250,7 @@ enum Search {
 
     /// The user's own records. To-dos are passed in already worked out, with finished ones left off.
     @MainActor static func garden(beds: [GardenBed], seeds: [SeedPacket], zones: [SunZone], soils: [SoilProfile], compost: [CompostBatch],
-                                  expenses: [Expense], todos: [ActionItem]) -> [SearchItem] {
+                                  expenses: [Expense], todos: [ActionItem], plants: [YardPlant] = []) -> [SearchItem] {
         var out: [SearchItem] = []
         let day = Date.FormatStyle(date: .abbreviated, time: .omitted)
         for (n, s) in seeds.enumerated() {
@@ -265,6 +271,16 @@ enum Search {
                                       subtitle: "Growing now · planted \(p.datePlanted.formatted(day))" + (p.variety.isEmpty ? "" : " · \(p.variety)"),
                                       symbol: "leaf.fill", destination: .bed(b.persistentModelID), words: "planting growing \(p.variety)", body: p.notes))
             }
+        }
+        for (n, p) in plants.enumerated() {
+            let listed = p.catalog.map { $0.name == p.name ? "" : " · \($0.name)" } ?? ""
+            let size = "\(p.heightFt.formatted(.number.precision(.fractionLength(0...1)))) ft tall"
+            let last = p.careEvents.map(\.date).max().map { " · last update \($0.formatted(day))" } ?? ""
+            out.append(SearchItem(id: "plant-\(n)", kind: .plant, title: p.displayName,
+                                  subtitle: "\(p.kind.shortLabel)\(listed) · \(size)" + (p.isActive ? last : " · removed"),
+                                  symbol: p.kind.symbol, destination: .plant(p.persistentModelID),
+                                  words: "plant tree shrub hedge bush landscape \(p.kind.label) \(p.catalog?.name ?? "") \(p.catalog?.aka ?? "") \(p.catalog?.group.rawValue ?? "") \(p.variety)",
+                                  body: ([p.notes, p.catalog?.tip ?? ""] + p.careEvents.map(\.summary)).joined(separator: ". ")))
         }
         for (n, z) in zones.enumerated() {
             out.append(SearchItem(id: "zone-\(n)", kind: .zone, title: z.name, subtitle: "Sun zone · \(z.area) · \(z.sunThisMonth())",
@@ -304,7 +320,7 @@ extension AppSection {
         case .yard3D: "your scanned yard: drag beds and sun zones into place"
         case .map: "the satellite map with shade from the house, fences and trees"
         case .zones: "spots where you measured the hours of sun"
-        case .beds: "each bed with its plantings and harvests"
+        case .beds: "each bed with its plantings and harvests, and your trees and shrubs"
         case .planner: "crops in their planting window, best fits first"
         case .calendar: "the months each crop can be planted"
         case .water: "rain against what each bed needs"
@@ -331,7 +347,7 @@ extension AppSection {
         case .yard3D: "3d yard scan lidar model arrange drag move bed"
         case .map: "sun map satellite shade shadow trees house fence trace best spots"
         case .zones: "sun zones measured hours light shade side yard"
-        case .beds: "beds plantings harvest rotation raised bed"
+        case .beds: "beds plantings harvest rotation raised bed trees shrubs hedges plants"
         case .planner: "what to plant now recommendations suggestions sow"
         case .calendar: "planting calendar months windows schedule when"
         case .water: "water watering irrigation rain rainfall gauge sprinkler drip mist hose"
