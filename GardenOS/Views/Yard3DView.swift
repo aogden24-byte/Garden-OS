@@ -128,8 +128,8 @@ struct Yard3DView: View {
                     Toggle(isOn: $placingBed) { Label("Add Bed", systemImage: "square.dashed") }
                         .help("Add a bed: turn this on, then click the ground where the bed goes")
                         .disabled(scans.loaded == nil || aligning || app.pickingSpot)
-                    Button { moveCamera(.wholeYard) } label: { Label("Whole Yard", systemImage: "view.3d") }
-                        .help("Show the whole yard, looking north")
+                    Button { moveCamera(.wholeYard) } label: { Label("Reset View", systemImage: "arrow.counterclockwise") }
+                        .help("Go back to the starting view: the whole yard from the south, looking north")
                         .disabled(scans.loaded == nil)
                     Button { moveCamera(.straightDown) } label: { Label("Top View", systemImage: "map") }
                         .help("Look straight down, like a map")
@@ -379,7 +379,7 @@ struct Yard3DView: View {
             Text("How to use the 3D yard").font(.headline)
             Text("This is your yard as the iPhone scanned it. Shade here comes from the real walls, fences and plants in the scan.")
                 .font(.callout).foregroundStyle(.secondary)
-            Label("**Drag open ground** to turn the yard. **Pinch** to zoom. **Scroll with two fingers** to slide it. **Whole Yard** and **Top View** in the toolbar bring you back.", systemImage: "rotate.3d")
+            Label("**Drag open ground** to turn the yard. **Pinch** to zoom. **Scroll with two fingers** to slide it. **Reset View** and **Top View** in the toolbar bring you back.", systemImage: "rotate.3d")
             Label("Move the **Time** slider and pick a **Date** to watch the shadows move across the beds.", systemImage: "sun.max")
             Label("Turn on **Add Bed**, then click the ground. Click a bed to change it. Press Delete to remove it.", systemImage: "square.dashed")
             Label("**Drag a bed** to move it. Click it and **drag its white ball** to turn it; it clicks into line with the house. The **arrow keys** slide it 3 inches (a foot with Shift). **Top View** is the most exact, and **⌘Z** undoes a move.", systemImage: "hand.draw")
