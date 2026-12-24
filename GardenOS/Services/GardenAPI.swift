@@ -44,6 +44,8 @@ final class GardenAPI {
         ("seeds", "Seed vault with age, viability, next planting window.", [:], []),
         ("seed_starts", "From the seed in the vault: what to start inside now, what to sow outside now, and what comes up next, with reasons.", [:], []),
         ("seedlings", "Seeds started inside (house, shed) that are not in the garden yet: age, where, when to plant out, what to do now.", [:], []),
+        ("habitats", "Seedling habitats (shelves with a grow light): the seedlings in each, the light's switch, the advised hours, and the schedule saved in Home Assistant.", [:], []),
+        ("grow_light", "Turn a seedling habitat's grow light on or off now, through Home Assistant. The daily schedule is set in the app.", ["habitat": "string", "on": "boolean"], ["on"]),
         ("add_seed", "Add seed to the vault. unit: seeds|packets|grams|ounces|slipsOrSets.", ["crop": "string", "variety": "string", "quantity": "number", "unit": "string", "year": "integer", "source": "string", "storage": "string", "notes": "string"], ["crop"]),
         ("update_seed", "Change quantity or log a germination test (%) for a seed lot.", ["crop": "string", "variety": "string", "quantity": "number", "germ_test_percent": "number"], ["crop"]),
         ("crop_guide", "Full growing guide for a crop: timing, Almanac windows, sun, spacing, pH, water, harvest signs, pests, value.", ["crop": "string"], ["crop"]),
@@ -125,6 +127,21 @@ final class GardenAPI {
         case "add_almanac_note": return addNote(try str(p, "text"))
         case "water_schedule": return waterSchedule()
         case "seed_starts": return seedStarts()
+        case "habitats": return habitats().map { h -> [String: Any] in
+            let a = GrowLightAdvisor.advice(for: h.trays)
+            return ["name": h.name, "light_switch": h.lightEntity ?? "", "seedlings": h.growingTrays.map { ["crop": $0.displayName, "count": $0.count, "days_old": $0.daysOld] },
+                    "advised_hours": a.hours, "advice": a.headline + ". " + a.why, "tips": a.tips,
+                    "schedule_in_home_assistant": h.savedScheduleText ?? "none set"] }
+        case "grow_light":
+            let hs = habitats(), want = (p["habitat"] as? String ?? "").lowercased()
+            guard let h = hs.first(where: { want.isEmpty ? hs.count == 1 : $0.name.lowercased().contains(want) }) else {
+                throw APIError(message: hs.isEmpty ? "There is no seedling habitat yet. Drag one into the 3D Yard." : "Which habitat? \(hs.map(\.name).joined(separator: ", "))")
+            }
+            guard let e = h.lightEntity, !e.isEmpty else { throw APIError(message: "\(h.name) has no grow-light switch chosen yet. Pick it in the 3D Yard.") }
+            guard let ha = WaterRunner.shared.haSync, ha.isUp else { throw APIError(message: "Home Assistant isn't connected, so the light can't be switched.") }
+            let on = p["on"] as? Bool ?? false
+            Task { try? await ha.setValve(e, on: on) }
+            return ["habitat": h.name, "switch": e, "asked_for": on ? "on" : "off"]
         case "seedlings": return fetch(SeedTray.self).sorted { $0.dateSown > $1.dateSown }.map { t -> [String: Any] in
             ["crop": t.crop?.name ?? t.cropID, "variety": t.variety, "count": t.count, "where": t.place.label, "status": t.statusRaw,
              "date_sown": t.dateSown.formatted(.iso8601.year().month().day()), "days_old": t.daysOld,
@@ -140,6 +157,8 @@ final class GardenAPI {
         default: throw APIError(message: "Unknown action '\(action)'. Valid: \(Self.catalog.map(\.name).joined(separator: ", "))")
         }
     }
+
+    private func habitats() -> [Obstruction] { fetch(Obstruction.self).filter { $0.kind == .habitat }.sorted { $0.name < $1.name } }
 
     private func seedStarts() -> Any {
         let plan = SeedStartAdvisor.plan(seeds: fetch(SeedPacket.self))

@@ -84,7 +84,7 @@ final class Planting {
 // MARK: - Shade-casting obstructions (trees, house, fences)
 
 enum ObstructionKind: String, CaseIterable, Identifiable, Codable {
-    case building, fence, evergreenTree, deciduousTree, palm, solarPanel, boundary
+    case building, fence, evergreenTree, deciduousTree, palm, solarPanel, boundary, habitat
     var id: String { rawValue }
     var label: String {
         switch self {
@@ -95,11 +95,12 @@ enum ObstructionKind: String, CaseIterable, Identifiable, Codable {
         case .palm: "Palm"
         case .solarPanel: "Solar panels"
         case .boundary: "Property line"
+        case .habitat: "Seedling habitat (shelf with a grow light)"
         }
     }
-    var isRectangular: Bool { self == .building || self == .fence || self == .solarPanel || self == .boundary }
-    /// A property line is only an outline on the ground. Everything else blocks sun.
-    var castsShade: Bool { self != .boundary }
+    var isRectangular: Bool { self == .building || self == .fence || self == .solarPanel || self == .boundary || self == .habitat }
+    /// A property line is only an outline on the ground, and a seedling habitat sits under cover. Everything else blocks sun.
+    var castsShade: Bool { self != .boundary && self != .habitat }
     /// A word or two for lists and titles.
     var shortLabel: String {
         switch self {
@@ -110,6 +111,7 @@ enum ObstructionKind: String, CaseIterable, Identifiable, Codable {
         case .palm: "Palm"
         case .solarPanel: "Solar panels"
         case .boundary: "Property line"
+        case .habitat: "Seedling habitat"
         }
     }
     /// Fraction of direct light blocked when the sun is behind it.
@@ -119,7 +121,7 @@ enum ObstructionKind: String, CaseIterable, Identifiable, Codable {
         case .evergreenTree: 0.85
         case .deciduousTree: (month == 12 || month <= 2) ? 0.3 : 0.85
         case .palm: 0.5
-        case .boundary: 0
+        case .boundary, .habitat: 0
         }
     }
     var symbol: String {
@@ -130,6 +132,7 @@ enum ObstructionKind: String, CaseIterable, Identifiable, Codable {
         case .palm: "leaf.fill"
         case .solarPanel: "rectangle.grid.3x2.fill"
         case .boundary: "square.dashed"
+        case .habitat: "lightbulb.fill"
         }
     }
 }
@@ -148,6 +151,17 @@ final class Obstruction {
     var widthFt: Double
     var lengthFt: Double
     var rotationDeg: Double
+    // A seedling habitat's grow light. All empty for every other kind of shape.
+    /// The switch in Home Assistant that turns the grow light on.
+    var lightEntity: String?
+    /// The schedule being edited: minutes after midnight the light comes on, and hours it stays on.
+    var lightOnMinute: Int?
+    var lightHours: Double?
+    /// The schedule last saved into Home Assistant. Empty when none is set there.
+    var lightScheduleOn: Int?
+    var lightScheduleHours: Double?
+    var habitatKey: String?
+    @Relationship(deleteRule: .nullify, inverse: \SeedTray.habitat) var trays: [SeedTray] = []
 
     init(name: String, kind: ObstructionKind, latitude: Double, longitude: Double, heightFt: Double,
          radiusFt: Double = 10, widthFt: Double = 40, lengthFt: Double = 50, rotationDeg: Double = 0) {

@@ -11,6 +11,7 @@ When the user messages about the garden, especially from their phone via Remote 
 - Log what they report as it happens: "watered the side bed half an inch" → `log_water`, "picked 2 lb of tomatoes" → `log_harvest`, "spent $34 at Lowe's on mulch" → `add_expense` (category compost), "gauge says 1.2 in" → `log_rain`, "planted 6 broccoli in back bed 1" → `add_planting`.
 - Mark finished tasks with `complete_action` using the id from `status`/`actions`.
 - Names match loosely ("tomato", "back bed"). If a tool says a name is ambiguous, ask which one.
+- Seeds started inside: `seed_starts` (what to start now), `seedlings` (trays growing), `habitats` (seedling shelves and their grow-light schedule). `grow_light` switches a habitat's real light on or off; the daily schedule is set in the app.
 - Answer how-to questions with `crop_guide`, `pest_guide`, `pests`, `critters`, `recommendations`.
 - Keep replies short, because they're read on a phone outdoors. Lead with the answer or the action taken, then at most a few bullets.
 - Confirm before anything destructive or bulk (ending plantings, overwriting soil test numbers, many writes at once).

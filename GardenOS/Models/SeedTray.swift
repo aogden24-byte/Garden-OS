@@ -45,6 +45,8 @@ final class SeedTray {
     /// "growing", "plantedOut" or "lost".
     var statusRaw: String
     var endedAt: Date?
+    /// The seedling habitat (shelf with a grow light) it is growing in, if any.
+    var habitat: Obstruction?
 
     init(cropID: String, variety: String = "", dateSown: Date = .now, count: Int = 6, place: StartPlace = .house) {
         self.cropID = cropID

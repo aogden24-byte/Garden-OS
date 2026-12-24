@@ -16,7 +16,7 @@ enum Finance {
         "dill": 15.0, "parsley": 10.0,
         "celery": 2.0, "chives": 20.0, "mint": 20.0, "pennyroyal": 0, "lemonmint": 0, "anise": 12.0, "yarrow": 0,
         "rosemary": 20.0, "thyme": 25.0, "sage": 25.0, "lavender": 0, "lemongrass": 6.0, "borage": 0, "calendula": 0,
-        "echinacea": 0,
+        "echinacea": 0, "brusselssprouts": 3.5, "leek": 3.0, "butterflyweed": 0, "cleome": 0, "englishdaisy": 0,
     ]
 
     /// Typical home-garden season yield per plant (lb) with good care in Central Florida.
@@ -30,7 +30,7 @@ enum Finance {
         "dill": 0.3, "parsley": 0.5,
         "celery": 1.5, "chives": 0.25, "mint": 0.75, "pennyroyal": 0, "lemonmint": 0, "anise": 0.1, "yarrow": 0,
         "rosemary": 0.5, "thyme": 0.2, "sage": 0.4, "lavender": 0, "lemongrass": 2, "borage": 0, "calendula": 0,
-        "echinacea": 0,
+        "echinacea": 0, "brusselssprouts": 0.75, "leek": 0.35, "butterflyweed": 0, "cleome": 0, "englishdaisy": 0,
     ]
 
     /// Orlando-area residential water and sewer is roughly $4–8 per 1,000 gal combined. Editable in Finances.

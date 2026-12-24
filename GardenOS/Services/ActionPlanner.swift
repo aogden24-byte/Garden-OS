@@ -298,6 +298,30 @@ enum ActionPlanner {
                                  detail: t.stageAdvice, section: .beds, due: range))
             }
         }
+        // Seedling habitats: is the grow light set up for what's growing under it?
+        for h in i.obstructions where h.kind == .habitat {
+            let advice = GrowLightAdvisor.advice(for: h.trays)
+            let key = h.habitatKey ?? h.name
+            if advice.hours > 0 {
+                if (h.lightEntity ?? "").isEmpty {
+                    out.append(.init(id: "growlight-switch-\(key)", phase: .today, title: "Choose the grow light's switch for \(h.name)",
+                                     detail: "Seedlings are growing there, but Garden OS doesn't know which switch runs the light. In the 3D Yard, select \(h.name) and pick the smart plug.",
+                                     section: .yard3D))
+                } else if h.lightScheduleOn == nil {
+                    out.append(.init(id: "growlight-set-\(key)", phase: .today, title: "Set the grow-light schedule for \(h.name)",
+                                     detail: "\(advice.headline). \(advice.why) In the 3D Yard, select \(h.name) and press Set This Schedule.",
+                                     section: .yard3D))
+                } else if let have = h.lightScheduleHours, have < advice.hours - 1 || have > 16 {
+                    out.append(.init(id: "growlight-change-\(key)-\(Int(advice.hours))", phase: .today, title: "Change the grow light at \(h.name) to \(Int(advice.hours)) hours a day",
+                                     detail: "It is set to \(have.formatted()) hours. \(advice.why) In the 3D Yard, select \(h.name) and press Change the Schedule.",
+                                     section: .yard3D))
+                }
+            } else if h.lightScheduleOn != nil {
+                out.append(.init(id: "growlight-off-\(key)", phase: .upkeep, title: "Remove the grow-light schedule at \(h.name)",
+                                 detail: "Nothing is growing there now, so the light is running for nothing. In the 3D Yard, select \(h.name) and press Remove the Schedule.",
+                                 section: .yard3D))
+            }
+        }
         let started = Set(i.trays.filter(\.isGrowing).map(\.cropID))
         for (crop, wins, win, open, _) in indoor where !started.contains(crop.id) {
             let have = i.seeds.contains { $0.cropID == crop.id && $0.quantity > 0 }

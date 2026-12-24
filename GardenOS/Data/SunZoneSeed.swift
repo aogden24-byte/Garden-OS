@@ -88,6 +88,7 @@ extension CropDatabase {
         "onion": 1.5, "greenonion": 1.5, "garlic": 2, "potato": 2, "cilantro": 2, "dill": 3, "parsley": 1,
         "celery": 2, "chives": 1, "mint": 2, "pennyroyal": 1, "lemonmint": 2.5, "anise": 2, "yarrow": 2.5, "rosemary": 4,
         "thyme": 1, "sage": 2, "lavender": 2, "lemongrass": 4, "borage": 2.5, "calendula": 1.5, "echinacea": 2.5,
+        "brusselssprouts": 3, "leek": 2, "butterflyweed": 2.5, "cleome": 4.5, "englishdaisy": 0.5,
     ]
 
     /// Months a crop occupies the ground, starting with the planting month.

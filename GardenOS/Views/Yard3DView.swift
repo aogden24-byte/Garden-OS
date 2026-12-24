@@ -143,7 +143,7 @@ struct Yard3DView: View {
         if showTraced {
             c.obstacles = obstructions.map {
                 YardObstacleShape(name: $0.name, selected: $0.persistentModelID == selectedObstacle,
-                                  outline: $0.kind == .boundary, fixedWidth: $0.kind == .fence,
+                                  outline: $0.kind == .boundary, glow: $0.kind == .habitat, fixedWidth: $0.kind == .fence,
                                   position: frame.toXY($0.coordinate), heightM: $0.heightFt * 0.3048, isTree: !$0.kind.isRectangular,
                                   radiusM: $0.radiusFt * 0.3048, widthM: $0.widthFt * 0.3048, lengthM: $0.lengthFt * 0.3048, rotationDeg: $0.rotationDeg)
             }
@@ -268,6 +268,17 @@ struct Yard3DView: View {
                     dropped("fence", at: SIMD2(16, 4))
                     try? await Task.sleep(for: .milliseconds(300))
                 }
+                // `-uiYardSeedHabitat YES` drops a sample seedling habitat with tomato seedlings in it (throwaway copy only).
+                if d.bool(forKey: "uiYardSeedHabitat"), UISnapshots.requested, !obstructions.contains(where: { $0.kind == .habitat }) {
+                    dropped("habitat", at: SIMD2(3, 2))
+                    try? await Task.sleep(for: .milliseconds(300))
+                    if let h = obstructions.first(where: { $0.kind == .habitat }) {
+                        let t = SeedTray(cropID: "tomato", variety: "Brandywine Pink", dateSown: .now.addingTimeInterval(-2 * 86400), count: 12, place: .house)
+                        context.insert(t); t.habitat = h
+                        h.lightEntity = "switch.grow_light"
+                        try? context.save()
+                    }
+                }
                 // `-uiYardShape 0` selects a traced shape (in name order), as a click on it would.
                 if d.object(forKey: "uiYardShape") != nil {
                     try? await Task.sleep(for: .seconds(1))
@@ -335,6 +346,8 @@ struct Yard3DView: View {
                             sunLine
                         }
                         .padding(12)
+                        // The strip of things to drag sits along the bottom; stay clear of it.
+                        .padding(.bottom, !marking && !app.pickingSpot ? 50 : 0)
                     }
                 }
                 .overlay(alignment: .top) { hint }
@@ -596,7 +609,7 @@ struct Yard3DView: View {
                         .help("Show \(o.name.isEmpty ? "this shape" : o.name) up close, to move, resize or change it")
                     }
                 } header: {
-                    Text("Buildings, fences, panels and property line")
+                    Text("Buildings, fences, panels, habitats and property line")
                 } footer: {
                     Text("Click one here or in the yard to move it, resize it or set its height. Add more from the strip at the bottom of the yard.")
                 }
@@ -712,6 +725,7 @@ struct Yard3DView: View {
             paletteChip("Tree or Shrub", "tree.fill", item: "plant", help: "Drop a plant where it goes, then say what it is")
             paletteChip("Solar Panels", "rectangle.grid.3x2.fill", item: "panel", help: "Drop a panel array where it stands, then drag, turn and resize it to match. It casts shade")
             paletteChip("Fence", "rectangle.split.3x1", item: "fence", help: "Drop a run of fence or wall, then drag it into place, pull an end to its real length and set its height. It casts shade")
+            paletteChip("Seedling Habitat", "lightbulb.fill", item: "habitat", help: "Drop a seedling shelf with a grow light where it stands, in the house or the shed. Garden OS switches its light through Home Assistant")
             paletteChip("Property Line", "square.dashed.inset.filled", item: "boundary", help: "Drop the outline of your property, then drag it, turn it and pull its corners to match the real edges. It casts no shade")
         }
     }
@@ -848,6 +862,11 @@ struct Yard3DView: View {
             addShape(Obstruction(name: n == 0 ? "Fence" : "Fence \(n + 1)", kind: .fence, latitude: 0, longitude: 0, heightFt: 6, radiusFt: 4, widthFt: 0.5, lengthFt: 30,
                                  rotationDeg: houseDeg.truncatingRemainder(dividingBy: 180)), at: p,
                      notice: "Fence added. Drag it onto the real fence, pull a corner knob to its true length, pull the white ball to turn it, and set its height in the side panel.")
+        case "habitat":
+            let n = obstructions.filter { $0.kind == .habitat }.count
+            addShape(Obstruction(name: n == 0 ? "Seedling habitat" : "Seedling habitat \(n + 1)", kind: .habitat, latitude: 0, longitude: 0, heightFt: 5, radiusFt: 2,
+                                 widthFt: 2, lengthFt: 4, rotationDeg: houseDeg.truncatingRemainder(dividingBy: 180)), at: p,
+                     notice: "Seedling habitat added. Drag it to where the shelf really is, then choose its grow light's switch in the side panel.")
         case "boundary":
             if let have = obstructions.first(where: { $0.kind == .boundary }) {
                 select(have)
@@ -1225,8 +1244,12 @@ private struct YardShapeInspector: View {
             } footer: {
                 Text((shape.kind.castsShade ? "Shade everywhere in the yard is worked out from these. " : "") + "In the yard, drag the shape to move it, pull a corner knob to resize it\(shape.kind.isRectangular ? ", and pull the white ball to turn it" : "").")
             }
-            Section {
-                Label(shadeText, systemImage: "sun.max.trianglebadge.exclamationmark").foregroundStyle(.secondary)
+            if shape.kind == .habitat {
+                HabitatSections(habitat: shape)
+            } else {
+                Section {
+                    Label(shadeText, systemImage: "sun.max.trianglebadge.exclamationmark").foregroundStyle(.secondary)
+                }
             }
             Section { Button("Delete This Shape…", role: .destructive, action: onDelete) }
         }
@@ -1237,6 +1260,7 @@ private struct YardShapeInspector: View {
         switch shape.kind {
         case .building, .fence: "Blocks all direct sun behind it."
         case .boundary: "Marks the edge of your property. It casts no shade."
+        case .habitat: "A seedling shelf under cover. It casts no shade."
         case .solarPanel: "Blocks all direct sun behind it. Plants beside the low edge should stay shorter than that edge so they don't shade the panels."
         case .evergreenTree: "Lets a little light through its leaves all year."
         case .deciduousTree: "Lets most winter sun through (December to February), and little the rest of the year."

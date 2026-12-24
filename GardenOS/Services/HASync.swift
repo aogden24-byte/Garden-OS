@@ -237,6 +237,9 @@ final class HASync {
         }
     }
 
+    /// For other files of this class: a command whose answer is a list.
+    func rawCommand(_ type: String, _ fields: [String: Any] = [:]) async throws -> Any { try await commandRaw(type, fields) }
+
     // MARK: Watering valves
 
     struct ValveInfo: Identifiable, Hashable {

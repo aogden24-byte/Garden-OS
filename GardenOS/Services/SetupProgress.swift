@@ -144,6 +144,8 @@ final class PlantDraft {
     /// True when the seeds are being started in trays under cover instead of planted in the garden.
     var indoors = false
     var indoorPlace = StartPlace.house
+    /// The seedling habitat (shelf with a grow light) the tray goes in, if any.
+    var habitatID: PersistentIdentifier?
     /// Set when this planting is a tray of seedlings going out into the garden.
     var trayID: PersistentIdentifier?
     #if DEBUG

@@ -718,7 +718,7 @@ struct ObstructionInspector: View {
 
     var body: some View {
         Form {
-            InspectorHeader(title: o.kind.castsShade ? "Casts shade" : "Property line", onDone: onDone)
+            InspectorHeader(title: o.kind.castsShade ? "Casts shade" : o.kind.shortLabel, onDone: onDone)
             Section {
                 TextField("Name", text: $o.name)
                 Picker("Type", selection: Binding(get: { o.kind }, set: { o.kind = $0 })) {
@@ -748,6 +748,7 @@ struct ObstructionInspector: View {
         case .evergreenTree: "Live oaks run 40–60 ft, slash and longleaf pines 50–80 ft. Match the circle to the edge of the leaves in the photo."
         case .deciduousTree: "Counted as bare (30% shade) December–February and full shade the rest of the year."
         case .palm: "Sabal (cabbage) palms run 30–50 ft with thin fronds, counted as about 50% shade."
+        case .habitat: "A shelf or table under cover where seedlings grow under a light. It casts no shade. Set up its grow light in the 3D Yard."
         case .boundary: "The edge of your property, as an outline. It casts no shade. It's easiest to drag and resize in the 3D Yard."
         case .solarPanel: "A ground-mounted array: set the length and width to its footprint and the height to its high edge. The one in the side yard is 50 × 7.5 ft, low edge 1.7 ft, high edge 6.7 ft."
         }

@@ -114,7 +114,7 @@ class Garden:
         self.today = today
         home = data["settings"]["home"]
         self.frame = A.LocalFrame(home["latitude"], home["longitude"])
-        self.casters = [A.Caster.from_obstruction(o, self.frame) for o in data["obstructions"].values() if o.get("kind") != "boundary"]
+        self.casters = [A.Caster.from_obstruction(o, self.frame) for o in data["obstructions"].values() if o.get("kind") not in ("boundary", "habitat")]
         self.casters += [A.Caster.from_plant(p, self.frame) for p in data.get("yard_plants", {}).values() if p.get("is_active", True)]
         self.profile = data["profile"]
         self._model_cache: dict = {}
@@ -307,7 +307,7 @@ class Garden:
     # --- setup progress ---
     def setup_steps(self) -> list[dict]:
         pr, d = self.profile, self.d
-        trees = [o for o in d["obstructions"].values() if o.get("kind") not in ("building", "fence", "solarPanel", "boundary")]
+        trees = [o for o in d["obstructions"].values() if o.get("kind") not in ("building", "fence", "solarPanel", "boundary", "habitat")]
         panel_zones = [z for z in d["zones"].values() if z.get("panel_shade_risk")]
         return [
             {"step": "Confirm your garden location", "done": pr.get("location_confirmed", False)},

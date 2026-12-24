@@ -24,6 +24,7 @@ struct PlantSheet: View {
     @Query private var plants: [YardPlant]
     @Query(sort: \SeedPacket.packedForYear) private var seeds: [SeedPacket]
     @Query private var trays: [SeedTray]
+    private var habitats: [Obstruction] { obstructions.filter { $0.kind == .habitat }.sorted { $0.name < $1.name } }
     @State private var filter = ""
     /// Sun, soil and zone for the chosen place. Worked out once per place, after the first draw.
     @State private var facts: PlaceFacts?
@@ -198,7 +199,7 @@ struct PlantSheet: View {
                 .help("Hide this window and click where you want to plant in the 3D Yard")
 
                 if draft.trayID == nil {
-                    Button { draft.indoors = true; draft.spot = nil; if draft.quantity == 1 { draft.quantity = 6 }; draft.step = .crop } label: {
+                    Button { draft.indoors = true; draft.spot = nil; if draft.quantity == 1 { draft.quantity = 6 }; if draft.habitatID == nil { draft.habitatID = habitats.first?.persistentModelID }; draft.step = .crop } label: {
                         HStack(spacing: 14) {
                             Image(systemName: "house.fill").font(.title).foregroundStyle(Color.accentColor).frame(width: 36).accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 3) {
@@ -498,6 +499,11 @@ struct PlantSheet: View {
                     Picker("Where are you starting them?", selection: $draft.indoorPlace) {
                         ForEach(StartPlace.allCases) { Text($0.label).tag($0) }
                     }
+                    habitatPicker(draft)
+                    if let h = habitats.first(where: { $0.persistentModelID == draft.habitatID }) {
+                        Label(h.savedScheduleText.map { "Its grow light runs \($0)." } ?? "Its grow light has no schedule yet. After saving, set one in the 3D Yard: select \(h.name).",
+                              systemImage: "lightbulb.fill").font(.callout).foregroundStyle(h.lightScheduleOn == nil ? .orange : .green)
+                    }
                     ForEach(a.tips) { tipRow($0) }
                     if let t = trays.first(where: { $0.isGrowing && $0.cropID == crop.id }) {
                         Text("You already have \(t.count) \(crop.name.lowercased()) started \(t.place.short), sown \(t.dateSown.formatted(date: .abbreviated, time: .omitted)).")
@@ -517,6 +523,7 @@ struct PlantSheet: View {
                     LabeledContent("Crop", value: crop.name)
                     TextField("Variety", text: $draft.variety, prompt: Text("Optional"))
                     Picker("Where", selection: $draft.indoorPlace) { ForEach(StartPlace.allCases) { Text($0.label).tag($0) } }
+                    habitatPicker(draft)
                     DatePicker("Date sown", selection: $draft.date, in: ...Date.now, displayedComponents: .date)
                     HStack {
                         NumberField("Cells or Pots", count: $draft.quantity, in: 1...10_000)
@@ -542,12 +549,24 @@ struct PlantSheet: View {
         .formStyle(.grouped)
     }
 
+    @ViewBuilder private func habitatPicker(_ draft: PlantDraft) -> some View {
+        @Bindable var draft = draft
+        if !habitats.isEmpty {
+            Picker("Seedling habitat", selection: $draft.habitatID) {
+                Text("None").tag(PersistentIdentifier?.none)
+                ForEach(habitats) { Text($0.name).tag(Optional($0.persistentModelID)) }
+            }
+            .help("The shelf with a grow light these seedlings sit on")
+        }
+    }
+
     private func saveTray(_ draft: PlantDraft) {
         guard let crop = draft.crop else { return }
         let packet = seeds.first { $0.persistentModelID == draft.seedPacketID }
         let t = SeedTray(cropID: crop.id, variety: draft.variety.isEmpty ? (packet?.variety ?? "") : draft.variety,
                          dateSown: draft.date, count: draft.quantity, place: draft.indoorPlace)
         context.insert(t)
+        t.habitat = habitats.first { $0.persistentModelID == draft.habitatID }
         if let s = packet, let used = draft.seedsUsed, used > 0 { s.quantity = max(0, s.quantity - used) }
         try? context.save()
         app.finishPlanting()

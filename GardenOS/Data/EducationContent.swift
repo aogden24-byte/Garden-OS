@@ -355,6 +355,11 @@ enum Education {
         "borage": "Pick flowers as they open for salads and drinks. Young leaves taste like cucumber.",
         "calendula": "Pick flowers when fully open, every 2–3 days. Dry the petals for teas and salves.",
         "echinacea": "Cut flowers for vases when the petals have just opened. Leave late ones for the birds.",
+        "brusselssprouts": "Twist off sprouts from the bottom of the stalk up once they're firm and 1 to 2 inches across.",
+        "leek": "Pull or fork out once the white stem is about 1 inch thick. They hold in the ground for weeks.",
+        "butterflyweed": "Grown for monarchs, not picking. Leave the pods if you want it to seed around, or snip them to keep it tidy.",
+        "cleome": "Cut for vases when the lowest flowers on a spike open. Snip seed pods if you don't want volunteers.",
+        "englishdaisy": "Pick or pinch off spent flowers every few days to keep it blooming.",
     ]
 
     static func cropArticle(_ c: Crop, seeds: [SeedPacket], plantings: [Planting]) -> Article {

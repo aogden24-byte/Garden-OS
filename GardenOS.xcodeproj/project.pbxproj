@@ -37,6 +37,7 @@
 		828A6877B473E551823B8C81 /* SeedTray.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BC720FE26D7F9194898F476 /* SeedTray.swift */; };
 		859245EB052B9846B3C57CEA /* NextActionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF2F26DF9304B93C830A2EF5 /* NextActionsView.swift */; };
 		85FFB46DCCE5E0076B48D29D /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EAC109A0A4865E16294AD2B /* Models.swift */; };
+		87155BBE0A4C6B553FD4A1F6 /* HabitatSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ABEC447014AF56764846CD0 /* HabitatSections.swift */; };
 		9409075FA5C824A05250200A /* LandscapePlants.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D32FC4BF0AB5030BA1179B3 /* LandscapePlants.swift */; };
 		9590E163D0818E39CED6DE53 /* Yard3DView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4595084972F0C27385FC6F3E /* Yard3DView.swift */; };
 		9F216618A7D7AB5946929548 /* YardPlant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8187568F71D8BCD3C50F0A02 /* YardPlant.swift */; };
@@ -54,6 +55,7 @@
 		B74E319D38BDA02EF742AF14 /* ScanStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DF36A2991BBBE718C02D7ED /* ScanStore.swift */; };
 		BB391C37B217BE3C067CC8C5 /* SeedStartAdvisor.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEAC71445F87FDE712252099 /* SeedStartAdvisor.swift */; };
 		BD1BC9B51AD00F75035E5FED /* CareLogSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D971662B32D45C3A3C6527C /* CareLogSheet.swift */; };
+		BD26335F173115CE55F960CB /* GrowLight.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA5C2E1115B88C20C2E8061B /* GrowLight.swift */; };
 		BDCBF0744FAC1323039A180E /* ClaudeBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = D99296E9ED672A21B0BC6913 /* ClaudeBridge.swift */; };
 		C2C76AC230D38F79ED6F48EE /* MoonCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4BBB12E3C32178925EA8B9F /* MoonCalculator.swift */; };
 		C3FF95DDB70BA7BB884FAF17 /* PestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDC15E4B2FB7DF311543219F /* PestView.swift */; };
@@ -87,6 +89,7 @@
 		17A0DD2614722A4260B6708F /* RecommendationEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecommendationEngine.swift; sourceTree = "<group>"; };
 		194E15050CB6C9D50CE9C10B /* PlantPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlantPicker.swift; sourceTree = "<group>"; };
 		1A4A6FCB0E06E591DF6C66F7 /* WaterSchedule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaterSchedule.swift; sourceTree = "<group>"; };
+		1ABEC447014AF56764846CD0 /* HabitatSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitatSections.swift; sourceTree = "<group>"; };
 		1EAC109A0A4865E16294AD2B /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		21BB73DAA7567097D32CB05C /* scans */ = {isa = PBXFileReference; lastKnownFileType = folder; path = scans; sourceTree = SOURCE_ROOT; };
 		25D6FDE24164E06B74CE6A12 /* ActionPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionPlanner.swift; sourceTree = "<group>"; };
@@ -145,6 +148,7 @@
 		E4BBB12E3C32178925EA8B9F /* MoonCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoonCalculator.swift; sourceTree = "<group>"; };
 		EADE7B4D0CF5F31E95DACCFA /* EducationContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EducationContent.swift; sourceTree = "<group>"; };
 		F169DAB78A2548700A515A92 /* GardenAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GardenAPI.swift; sourceTree = "<group>"; };
+		FA5C2E1115B88C20C2E8061B /* GrowLight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrowLight.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -191,6 +195,7 @@
 				3D3506AFD725634374AA6825 /* EducationView.swift */,
 				3ABE2D3BBFD0838311E1624D /* FinanceView.swift */,
 				B01AC74DC9E85E7D472FAD6A /* GardenMapView.swift */,
+				1ABEC447014AF56764846CD0 /* HabitatSections.swift */,
 				4967AAAF7995034059460CD2 /* HomeAssistantView.swift */,
 				AF2F26DF9304B93C830A2EF5 /* NextActionsView.swift */,
 				BDEC8835D9FECD1A9FF05977 /* OnboardingView.swift */,
@@ -220,6 +225,7 @@
 				D99296E9ED672A21B0BC6913 /* ClaudeBridge.swift */,
 				665FE108148BB59E60F24724 /* Finance.swift */,
 				F169DAB78A2548700A515A92 /* GardenAPI.swift */,
+				FA5C2E1115B88C20C2E8061B /* GrowLight.swift */,
 				0B53CB510DC75370ACAF4F9E /* HASync.swift */,
 				DEFE131EB598DE3C1F79DC5C /* HASyncCodec.swift */,
 				E4BBB12E3C32178925EA8B9F /* MoonCalculator.swift */,
@@ -380,8 +386,10 @@
 				9FD62FAA88AAE7D82D902826 /* GardenMapView.swift in Sources */,
 				C48BAADBD7C8E2D19A72DB29 /* GardenOSApp.swift in Sources */,
 				F1878439CED1F5343E9EC604 /* GardenProfile.swift in Sources */,
+				BD26335F173115CE55F960CB /* GrowLight.swift in Sources */,
 				4DB589C4951B968DF86651EE /* HASync.swift in Sources */,
 				A9CAD27FE2C8DF48164A9CFE /* HASyncCodec.swift in Sources */,
+				87155BBE0A4C6B553FD4A1F6 /* HabitatSections.swift in Sources */,
 				655268348CA68C1687AD6C08 /* HomeAssistantView.swift in Sources */,
 				9409075FA5C824A05250200A /* LandscapePlants.swift in Sources */,
 				85FFB46DCCE5E0076B48D29D /* Models.swift in Sources */,

@@ -63,6 +63,8 @@ struct YardObstacleShape: Equatable {
     var selected = false
     /// A property line: drawn as an outline on the ground, not as a block.
     var outline = false
+    /// A seedling habitat: a small glowing shelf, bright enough to find inside a building's block.
+    var glow = false
     /// A fence: pulling a corner changes how long it is and leaves its thickness alone.
     var fixedWidth = false
     var position: SIMD2<Double>
@@ -862,6 +864,12 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
                 }
             } else {
                 m.diffuse.contents = NSColor(calibratedWhite: 0.7, alpha: 1)
+                if o.glow {
+                    m.lightingModel = .constant
+                    m.transparency = o.selected ? 1 : 0.9
+                    m.diffuse.contents = o.selected ? NSColor.white : NSColor(calibratedRed: 0.85, green: 0.45, blue: 1, alpha: 1)
+                    m.readsFromDepthBuffer = false
+                }
                 let box = SCNBox(width: o.widthM, height: o.heightM, length: o.lengthM, chamferRadius: 0)
                 box.materials = [m]
                 let body = SCNNode(geometry: box)
@@ -1148,8 +1156,10 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
     /// is on it and nothing but open ground or the scan (or nothing at all) lies behind.
     private func target(at point: CGPoint) -> Target? {
         let hits = view.hitTest(point, options: [.searchMode: SCNHitTestSearchMode.all.rawValue as NSNumber, .ignoreHiddenNodes: true])
-        let traced = hits.first { $0.node.name?.hasPrefix("obs:") == true }.flatMap { h in Int(h.node.name!.dropFirst(4)) }
-            .flatMap { config.obstacles.indices.contains($0) ? $0 : nil }
+        // Of the traced shapes under the pointer, the smallest wins, so a habitat inside the house can be picked.
+        let traced = hits.compactMap { h in h.node.name.flatMap { $0.hasPrefix("obs:") ? Int($0.dropFirst(4)) : nil } }
+            .filter { config.obstacles.indices.contains($0) }
+            .min { config.obstacles[$0].widthM * config.obstacles[$0].lengthM < config.obstacles[$1].widthM * config.obstacles[$1].lengthM }
         let behind = target(in: hits)
         guard let i = traced else { return behind }
         switch behind {

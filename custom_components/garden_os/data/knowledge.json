@@ -3460,6 +3460,219 @@
       "spacing_in" : 12,
       "tip" : "Comes back each year and feeds butterflies; goldfinches eat the seed heads. It may not flower until its second year. Needs soil that drains well in summer rain.",
       "yield_per_plant_lbs" : 0
+    },
+    {
+      "days_to_maturity" : [
+        90,
+        120
+      ],
+      "family" : "Brassica (Brassicaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Twist off sprouts from the bottom of the stalk up once they're firm and 1 to 2 inches across.",
+      "id" : "brusselssprouts",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.69999999999999996,
+        1.05,
+        0.94999999999999996
+      ],
+      "mature_height_ft" : 3,
+      "method" : "Transplant",
+      "min_sun_hours" : 6,
+      "moon_group" : "above",
+      "name" : "Brussels sprouts",
+      "pests" : [
+        "aphid",
+        "cabbagelooper",
+        "diamondback",
+        "nematode"
+      ],
+      "ph" : [
+        6,
+        7
+      ],
+      "plant_months" : [
+        10,
+        11,
+        12
+      ],
+      "price_per_lb" : 3.5,
+      "root_depth_in" : 18,
+      "season" : "Cool season",
+      "seed_longevity" : 4,
+      "spacing_in" : 24,
+      "tip" : "The hardest cabbage-family crop here: it needs about four cool months, and Orlando barely has them. Start seed in September or October so the sprouts form in January and February. Warm spells make loose, leafy sprouts. Snap off the lower leaves as sprouts start to swell.",
+      "yield_per_plant_lbs" : 0.75
+    },
+    {
+      "days_to_maturity" : [
+        120,
+        150
+      ],
+      "family" : "Allium (Amaryllidaceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Pull or fork out once the white stem is about 1 inch thick. They hold in the ground for weeks.",
+      "id" : "leek",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.69999999999999996,
+        1,
+        0.94999999999999996
+      ],
+      "mature_height_ft" : 2,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 6,
+      "moon_group" : "below",
+      "name" : "Leek",
+      "pests" : [
+        "thrips"
+      ],
+      "ph" : [
+        6,
+        7
+      ],
+      "plant_months" : [
+        9,
+        10,
+        11,
+        12,
+        1,
+        2
+      ],
+      "price_per_lb" : 3,
+      "root_depth_in" : 14,
+      "season" : "Cool season",
+      "seed_longevity" : 2,
+      "spacing_in" : 4,
+      "tip" : "Slow: four to five months from seed. Start in trays and set out pencil-thick seedlings deep in a 6 inch hole or trench, then pull soil up around the stems as they grow to blanch them white. Shrugs off frost.",
+      "yield_per_plant_lbs" : 0.34999999999999998
+    },
+    {
+      "days_to_maturity" : [
+        300,
+        400
+      ],
+      "family" : "Other",
+      "frost_tender" : false,
+      "harvest_signs" : "Grown for monarchs, not picking. Leave the pods if you want it to seed around, or snip them to keep it tidy.",
+      "id" : "butterflyweed",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.40000000000000002,
+        0.80000000000000004,
+        0.69999999999999996
+      ],
+      "mature_height_ft" : 2.5,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 6,
+      "moon_group" : "above",
+      "name" : "Butterfly flower (butterfly weed)",
+      "pests" : [
+        "aphid"
+      ],
+      "ph" : [
+        6,
+        7
+      ],
+      "plant_months" : [
+        10,
+        11,
+        12,
+        1,
+        2,
+        3
+      ],
+      "price_per_lb" : 0,
+      "root_depth_in" : 24,
+      "season" : "Cool season",
+      "seed_longevity" : 3,
+      "spacing_in" : 12,
+      "tip" : "A native orange milkweed that monarchs lay eggs on. It flowers in its second year and comes back for many more. Seed sprouts best after a month in a damp paper towel in the fridge. Grow it in deep pots and move it young: the taproot hates being disturbed. Needs dry, sandy soil; it rots where water stands. Yellow aphids are normal, so hose them off and never spray.",
+      "yield_per_plant_lbs" : 0
+    },
+    {
+      "days_to_maturity" : [
+        60,
+        80
+      ],
+      "family" : "Other",
+      "frost_tender" : true,
+      "harvest_signs" : "Cut for vases when the lowest flowers on a spike open. Snip seed pods if you don't want volunteers.",
+      "id" : "cleome",
+      "ideal_sun_hours" : 8,
+      "kc" : [
+        0.5,
+        1,
+        0.84999999999999998
+      ],
+      "mature_height_ft" : 4.5,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 6,
+      "moon_group" : "above",
+      "name" : "Cleome (spider flower)",
+      "pests" : [
+        "aphid",
+        "whitefly"
+      ],
+      "ph" : [
+        6,
+        7
+      ],
+      "plant_months" : [
+        3,
+        4,
+        5,
+        6
+      ],
+      "price_per_lb" : 0,
+      "root_depth_in" : 18,
+      "season" : "Warm season",
+      "seed_longevity" : 3,
+      "spacing_in" : 12,
+      "tip" : "A 4 to 5 ft summer flower that takes heat and dry spells. The seed needs light to sprout, so press it onto the surface and barely cover it. It sows itself for next year. Stems are a little thorny and sticky.",
+      "yield_per_plant_lbs" : 0
+    },
+    {
+      "days_to_maturity" : [
+        90,
+        150
+      ],
+      "family" : "Aster (Asteraceae)",
+      "frost_tender" : false,
+      "harvest_signs" : "Pick or pinch off spent flowers every few days to keep it blooming.",
+      "id" : "englishdaisy",
+      "ideal_sun_hours" : 6,
+      "kc" : [
+        0.5,
+        0.94999999999999996,
+        0.84999999999999998
+      ],
+      "mature_height_ft" : 0.5,
+      "method" : "Sow or transplant",
+      "min_sun_hours" : 4,
+      "moon_group" : "above",
+      "name" : "English daisy",
+      "pests" : [
+        "aphid",
+        "slug"
+      ],
+      "ph" : [
+        6,
+        7
+      ],
+      "plant_months" : [
+        10,
+        11,
+        12,
+        1
+      ],
+      "price_per_lb" : 0,
+      "root_depth_in" : 8,
+      "season" : "Cool season",
+      "seed_longevity" : 3,
+      "spacing_in" : 6,
+      "tip" : "A perennial up north, but in Florida a winter annual: sow in fall for flowers from late winter until the heat ends it in May. The seed is tiny and needs light, so press it onto the surface. Likes afternoon shade and steady moisture.",
+      "yield_per_plant_lbs" : 0
     }
   ],
   "default_zones" : [
@@ -3626,7 +3839,7 @@
       ]
     }
   ],
-  "generated" : "2026-12-23T01:18:02Z",
+  "generated" : "2026-12-24T21:46:21Z",
   "pests" : [
     {
       "biological" : [

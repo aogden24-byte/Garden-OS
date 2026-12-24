@@ -6,6 +6,8 @@ struct SeedTrayDetail: View {
     @Environment(AppState.self) private var app
     @Environment(\.modelContext) private var context
     @Bindable var tray: SeedTray
+    @Query private var obstructions: [Obstruction]
+    private var habitats: [Obstruction] { obstructions.filter { $0.kind == .habitat }.sorted { $0.name < $1.name } }
     let onDelete: () -> Void
 
     var body: some View {
@@ -33,6 +35,16 @@ struct SeedTrayDetail: View {
                     Stepper("Cells or pots: \(tray.count)", value: $tray.count, in: 1...10_000)
                     Picker("Where", selection: Binding(get: { tray.place }, set: { tray.placeRaw = $0.rawValue })) {
                         ForEach(StartPlace.allCases) { Text($0.label).tag($0) }
+                    }
+                    if !habitats.isEmpty {
+                        Picker("Seedling habitat", selection: $tray.habitat) {
+                            Text("None").tag(Obstruction?.none)
+                            ForEach(habitats) { Text($0.name).tag(Optional($0)) }
+                        }
+                        if let h = tray.habitat {
+                            Label(h.savedScheduleText.map { "Grow light: \($0)." } ?? "The grow light has no schedule yet. Set one in the 3D Yard: select \(h.name).",
+                                  systemImage: "lightbulb.fill").font(.callout).foregroundStyle(h.lightScheduleOn == nil ? .orange : .green)
+                        }
                     }
                     LabeledContent("Plant out", value: "\(tray.setOutFrom.formatted(.dateTime.month().day())) to \(tray.setOutBy.formatted(.dateTime.month().day()))")
                     TextField("Notes", text: $tray.notes, prompt: Text("Sprouted on…, how many came up…"), axis: .vertical).lineLimit(2...5)
