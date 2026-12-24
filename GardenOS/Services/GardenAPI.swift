@@ -42,6 +42,8 @@ final class GardenAPI {
         ("log_harvest", "Record harvest weight (lb) for a crop (and bed if more than one planting).", ["crop": "string", "bed": "string", "lbs": "number", "date": "string YYYY-MM-DD"], ["crop", "lbs"]),
         ("end_planting", "Mark a planting finished (pulled / done producing).", ["crop": "string", "bed": "string"], ["crop"]),
         ("seeds", "Seed vault with age, viability, next planting window.", [:], []),
+        ("seed_starts", "From the seed in the vault: what to start inside now, what to sow outside now, and what comes up next, with reasons.", [:], []),
+        ("seedlings", "Seeds started inside (house, shed) that are not in the garden yet: age, where, when to plant out, what to do now.", [:], []),
         ("add_seed", "Add seed to the vault. unit: seeds|packets|grams|ounces|slipsOrSets.", ["crop": "string", "variety": "string", "quantity": "number", "unit": "string", "year": "integer", "source": "string", "storage": "string", "notes": "string"], ["crop"]),
         ("update_seed", "Change quantity or log a germination test (%) for a seed lot.", ["crop": "string", "variety": "string", "quantity": "number", "germ_test_percent": "number"], ["crop"]),
         ("crop_guide", "Full growing guide for a crop: timing, Almanac windows, sun, spacing, pH, water, harvest signs, pests, value.", ["crop": "string"], ["crop"]),
@@ -122,6 +124,12 @@ final class GardenAPI {
         case "almanac": return almanac()
         case "add_almanac_note": return addNote(try str(p, "text"))
         case "water_schedule": return waterSchedule()
+        case "seed_starts": return seedStarts()
+        case "seedlings": return fetch(SeedTray.self).sorted { $0.dateSown > $1.dateSown }.map { t -> [String: Any] in
+            ["crop": t.crop?.name ?? t.cropID, "variety": t.variety, "count": t.count, "where": t.place.label, "status": t.statusRaw,
+             "date_sown": t.dateSown.formatted(.iso8601.year().month().day()), "days_old": t.daysOld,
+             "plant_out_from": t.setOutFrom.formatted(.iso8601.year().month().day()), "plant_out_by": t.setOutBy.formatted(.iso8601.year().month().day()),
+             "advice": t.stageAdvice] }
         case "log_care": return try logCare(p)
         case "care_log": return careLogJSON(p)
         case "zones": return fetch(SunZone.self).sorted { $0.sortOrder < $1.sortOrder }.map(zoneJSON)
@@ -131,6 +139,20 @@ final class GardenAPI {
         case "update_profile": return try updateProfile(p)
         default: throw APIError(message: "Unknown action '\(action)'. Valid: \(Self.catalog.map(\.name).joined(separator: ", "))")
         }
+    }
+
+    private func seedStarts() -> Any {
+        let plan = SeedStartAdvisor.plan(seeds: fetch(SeedPacket.self))
+        func rows(_ items: [SeedStartAdvisor.Item]) -> [[String: Any]] {
+            items.map { i in
+                var r: [String: Any] = ["crop": i.crop.name, "varieties": i.lots.map(\.variety).filter { !$0.isEmpty }, "where": i.place.rawValue,
+                                        "advice": i.why, "seed": i.lots.first?.viability.rawValue ?? ""]
+                if let d = i.startOn { r["start_on"] = d.formatted(.iso8601.year().month().day()) }
+                return r
+            }
+        }
+        return ["start_inside_now": rows(plan.inside), "sow_outside_now": rows(plan.outside), "next_8_weeks": rows(plan.soon),
+                "later": rows(plan.later), "no_timing_for": plan.unknown.map(\.displayName)]
     }
 
     // MARK: Lookup helpers
@@ -219,7 +241,7 @@ final class GardenAPI {
         ActionInputs(beds: fetch(GardenBed.self), seeds: fetch(SeedPacket.self), soils: fetch(SoilProfile.self),
                      obstructions: fetch(Obstruction.self), zones: fetch(SunZone.self), compost: fetch(CompostBatch.self),
                      plantings: fetch(Planting.self), gauge: fetch(RainGaugeReading.self), expenses: fetch(Expense.self),
-                     care: fetch(CareEvent.self), yardPlants: fetch(YardPlant.self))
+                     care: fetch(CareEvent.self), yardPlants: fetch(YardPlant.self), trays: fetch(SeedTray.self))
     }
 
     // MARK: Care log

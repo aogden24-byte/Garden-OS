@@ -23,6 +23,7 @@ struct PlantSheet: View {
     @Query private var soils: [SoilProfile]
     @Query private var plants: [YardPlant]
     @Query(sort: \SeedPacket.packedForYear) private var seeds: [SeedPacket]
+    @Query private var trays: [SeedTray]
     @State private var filter = ""
     /// Sun, soil and zone for the chosen place. Worked out once per place, after the first draw.
     @State private var facts: PlaceFacts?
@@ -52,8 +53,8 @@ struct PlantSheet: View {
                 switch draft.step {
                 case .place: placeStep(draft)
                 case .crop: cropStep(draft)
-                case .advice: adviceStep(draft)
-                case .record: recordStep(draft)
+                case .advice: if draft.indoors { indoorAdviceStep(draft) } else { adviceStep(draft) }
+                case .record: if draft.indoors { indoorRecordStep(draft) } else { recordStep(draft) }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -88,8 +89,16 @@ struct PlantSheet: View {
     }
 
     private func title(_ draft: PlantDraft) -> String {
-        switch draft.step {
-        case .place: "Where do you want to plant?"
+        if draft.indoors {
+            return switch draft.step {
+            case .place: "Where do you want to plant?"
+            case .crop: "What seeds are you starting?"
+            case .advice: draft.crop.map { "Starting \($0.name) inside" } ?? "Starting seeds inside"
+            case .record: "Write down what you sowed"
+            }
+        }
+        return switch draft.step {
+        case .place: draft.trayID == nil ? "Where do you want to plant?" : "Where are the seedlings going?"
         case .crop: "What do you want to plant?"
         case .advice: draft.crop.map { "How \($0.name) would do \(placeWords(withZone: false))" } ?? "How it would do there"
         case .record: "Write down the planting"
@@ -97,7 +106,15 @@ struct PlantSheet: View {
     }
 
     private func subtitle(_ draft: PlantDraft) -> String {
-        switch draft.step {
+        if draft.indoors {
+            return switch draft.step {
+            case .place: "Choose one of your beds, or click a spot in the 3D Yard."
+            case .crop: "In trays or pots, in the house or the shed. Crops you have seed for come first."
+            case .advice: "Judged on the time of year and how this crop takes to being moved."
+            case .record: "Garden OS keeps track of the seedlings and tells you when to plant them out."
+            }
+        }
+        return switch draft.step {
         case .place: "Choose one of your beds, or click a spot in the 3D Yard."
         case .crop: "Planting \(placeWords(withZone: true)). Crops you have seed for come first."
         case .advice: "Judged on the sun, soil, space and time of year \(placeWords(withZone: true))."
@@ -124,13 +141,21 @@ struct PlantSheet: View {
             case .place, .crop:
                 EmptyView()
             case .advice:
-                Button(advice(draft)?.fit == .poor ? "Plant It Anyway" : "Plant It") { draft.step = .record }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(advice(draft) == nil)
+                if draft.indoors {
+                    Button("Start Them") { draft.step = .record }.keyboardShortcut(.defaultAction).disabled(draft.crop == nil)
+                } else {
+                    Button(advice(draft)?.fit == .poor ? "Plant It Anyway" : "Plant It") { draft.step = .record }
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(advice(draft) == nil)
+                }
             case .record:
-                Button("Plant") { save(draft) }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(facts == nil || draft.crop == nil)
+                if draft.indoors {
+                    Button("Save") { saveTray(draft) }.keyboardShortcut(.defaultAction).disabled(draft.crop == nil)
+                } else {
+                    Button("Plant") { save(draft) }
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(facts == nil || draft.crop == nil)
+                }
             }
         }
         .padding(16)
@@ -139,8 +164,8 @@ struct PlantSheet: View {
     private func back(_ draft: PlantDraft) {
         switch draft.step {
         case .place: break
-        case .crop: draft.step = .place
-        case .advice: draft.step = .crop
+        case .crop: draft.step = .place; draft.indoors = false
+        case .advice: draft.step = draft.trayID == nil ? .crop : .place
         case .record: draft.step = .advice
         }
     }
@@ -172,13 +197,35 @@ struct PlantSheet: View {
                 .disabled(scans.loaded == nil)
                 .help("Hide this window and click where you want to plant in the 3D Yard")
 
+                if draft.trayID == nil {
+                    Button { draft.indoors = true; draft.spot = nil; if draft.quantity == 1 { draft.quantity = 6 }; draft.step = .crop } label: {
+                        HStack(spacing: 14) {
+                            Image(systemName: "house.fill").font(.title).foregroundStyle(Color.accentColor).frame(width: 36).accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Start Seeds Inside").font(.headline)
+                                Text("In trays or pots in the house or the shed. Garden OS tracks the seedlings and tells you when to plant them out.")
+                                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").foregroundStyle(.secondary).accessibilityHidden(true)
+                        }
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Theme.shape)
+                    }
+                    .buttonStyle(.plain)
+                    .background(.fill.quaternary, in: Theme.shape)
+                    .overlay(Theme.shape.strokeBorder(.separator.opacity(0.35), lineWidth: 0.5))
+                    .help("Record seeds you are starting in trays or pots under cover")
+                }
+
                 Text("Or choose a bed").font(.headline)
                 if beds.isEmpty {
                     Text("No beds yet. Pick a spot in the yard, and Garden OS makes a bed there when you plant.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
                 ForEach(beds) { bed in
-                    Button { draft.spot = .bed(bed.persistentModelID); draft.step = .crop } label: { bedRow(bed) }
+                    Button { draft.spot = .bed(bed.persistentModelID); draft.step = draft.cropID == nil ? .crop : .advice } label: { bedRow(bed) }
                         .buttonStyle(.plain)
                         .background(.fill.quaternary, in: Theme.shape)
                         .overlay(Theme.shape.strokeBorder(.separator.opacity(0.35), lineWidth: 0.5))
@@ -250,7 +297,7 @@ struct PlantSheet: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("See how \(crop.name.lowercased()) would do \(placeWords(withZone: false))")
+        .help(draft.indoors ? "See whether now is a good time to start \(crop.name.lowercased()) inside" : "See how \(crop.name.lowercased()) would do \(placeWords(withZone: false))")
     }
 
     private func seasonBadge(_ crop: Crop) -> some View {
@@ -431,6 +478,83 @@ struct PlantSheet: View {
         .formStyle(.grouped)
     }
 
+    // MARK: Starting seeds inside
+
+    private func indoorAdviceStep(_ draft: PlantDraft) -> some View {
+        @Bindable var draft = draft
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                if let crop = draft.crop {
+                    let a = SeedStartAdvisor.indoorAdvice(for: crop, place: draft.indoorPlace)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label { Text(a.headline).font(.headline) } icon: {
+                            Image(systemName: a.fit.symbol).foregroundStyle(a.fit.tint).accessibilityHidden(true)
+                        }
+                        Text(a.detail).font(.callout).fixedSize(horizontal: false, vertical: true).padding(.leading, 26)
+                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(a.fit.tint.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    Picker("Where are you starting them?", selection: $draft.indoorPlace) {
+                        ForEach(StartPlace.allCases) { Text($0.label).tag($0) }
+                    }
+                    ForEach(a.tips) { tipRow($0) }
+                    if let t = trays.first(where: { $0.isGrowing && $0.cropID == crop.id }) {
+                        Text("You already have \(t.count) \(crop.name.lowercased()) started \(t.place.short), sown \(t.dateSown.formatted(date: .abbreviated, time: .omitted)).")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .padding(20)
+        }
+    }
+
+    private func indoorRecordStep(_ draft: PlantDraft) -> some View {
+        @Bindable var draft = draft
+        return Form {
+            if let crop = draft.crop {
+                Section("Seeds started \(draft.indoorPlace.short)") {
+                    LabeledContent("Crop", value: crop.name)
+                    TextField("Variety", text: $draft.variety, prompt: Text("Optional"))
+                    Picker("Where", selection: $draft.indoorPlace) { ForEach(StartPlace.allCases) { Text($0.label).tag($0) } }
+                    DatePicker("Date sown", selection: $draft.date, in: ...Date.now, displayedComponents: .date)
+                    HStack {
+                        NumberField("Cells or Pots", count: $draft.quantity, in: 1...10_000)
+                        Stepper("Cells or pots", value: $draft.quantity, in: 1...10_000).labelsHidden()
+                    }
+                }
+                let matching = seeds.filter { $0.cropID == crop.id }
+                if !matching.isEmpty {
+                    Section("Seed vault") {
+                        Picker("Take seed from", selection: $draft.seedPacketID) {
+                            Text("Don't deduct").tag(PersistentIdentifier?.none)
+                            ForEach(matching) { s in
+                                Text("\(s.variety.isEmpty ? s.displayName : s.variety) (\(String(s.packedForYear)))").tag(Optional(s.persistentModelID))
+                            }
+                        }
+                        if let s = matching.first(where: { $0.persistentModelID == draft.seedPacketID }) {
+                            NumberField("Amount Used (\(s.unit.label))", optional: $draft.seedsUsed, in: 0...max(s.quantity, 0), prompt: "of \(s.quantity.formatted())")
+                        }
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func saveTray(_ draft: PlantDraft) {
+        guard let crop = draft.crop else { return }
+        let packet = seeds.first { $0.persistentModelID == draft.seedPacketID }
+        let t = SeedTray(cropID: crop.id, variety: draft.variety.isEmpty ? (packet?.variety ?? "") : draft.variety,
+                         dateSown: draft.date, count: draft.quantity, place: draft.indoorPlace)
+        context.insert(t)
+        if let s = packet, let used = draft.seedsUsed, used > 0 { s.quantity = max(0, s.quantity - used) }
+        try? context.save()
+        app.finishPlanting()
+        // Beds & Plantings selects whatever id it is handed, and the seedlings are listed there.
+        app.open(.bed(t.persistentModelID))
+    }
+
     // MARK: Work
 
     private func loadFacts(_ draft: PlantDraft) async {
@@ -463,6 +587,11 @@ struct PlantSheet: View {
                          datePlanted: draft.date, quantity: draft.quantity, bed: bed)
         context.insert(p)
         if let s = packet, let used = draft.seedsUsed, used > 0 { s.quantity = max(0, s.quantity - used) }
+        if let tray = trays.first(where: { $0.persistentModelID == draft.trayID }) {
+            tray.statusRaw = "plantedOut"
+            tray.endedAt = draft.date
+            p.notes = "Started from seed \(tray.place.short) on \(tray.dateSown.formatted(date: .abbreviated, time: .omitted))."
+        }
         try? context.save()
         app.finishPlanting()
         app.open(.bed(bed.persistentModelID))
@@ -479,6 +608,7 @@ struct PlantSheet: View {
             if let p = parts, p.count == 2 { draft.spot = .ground(SIMD2(p[0], p[1])) }
             else if let b = beds.first { draft.spot = .bed(b.persistentModelID) }
         }
+        if UserDefaults.standard.bool(forKey: "uiPlantInside") { draft.indoors = true; draft.spot = nil }
         if s == "advice" || s == "record", draft.cropID == nil {
             draft.cropID = UserDefaults.standard.string(forKey: "uiPlantCrop") ?? "tomato"
         }

@@ -67,6 +67,8 @@ struct ActionInputs {
     /// What you've logged about beds, crops and plants, and the trees and shrubs on record.
     var care: [CareEvent] = []
     var yardPlants: [YardPlant] = []
+    /// Seedlings started under cover.
+    var trays: [SeedTray] = []
 }
 
 @MainActor
@@ -281,7 +283,23 @@ enum ActionPlanner {
         }
         .sorted { ($0.3 ? 0 : 1, $0.4, $0.0.name) < ($1.3 ? 0 : 1, $1.4, $1.0.name) }
         var covered = Set<String>()
-        for (crop, wins, win, open, _) in indoor {
+        // Seedlings already started inside: when to toughen them up and plant them out.
+        for t in i.trays where t.isGrowing {
+            let stamp = "\(t.cropID)-\(Int(t.dateSown.timeIntervalSince1970 / 86_400))"
+            let range = "\(t.setOutFrom.formatted(.dateTime.month().day()))–\(t.setOutBy.formatted(.dateTime.month().day()))"
+            if t.daysOld >= 28 {
+                out.append(.init(id: "trayout-\(stamp)", phase: t.daysOld > 42 ? .today : .plant,
+                                 title: "Plant out your \(t.displayName) seedlings",
+                                 detail: "Sown \(t.daysOld) days ago \(t.place.short). \(t.stageAdvice) Open them in Beds & Plantings and press Plant Them Out.",
+                                 section: .beds, due: range))
+            } else if t.daysOld >= 21 {
+                out.append(.init(id: "trayharden-\(stamp)", phase: .plant,
+                                 title: "Start toughening up your \(t.displayName) seedlings",
+                                 detail: t.stageAdvice, section: .beds, due: range))
+            }
+        }
+        let started = Set(i.trays.filter(\.isGrowing).map(\.cropID))
+        for (crop, wins, win, open, _) in indoor where !started.contains(crop.id) {
             let have = i.seeds.contains { $0.cropID == crop.id && $0.quantity > 0 }
             covered.insert(crop.id)
             out.append(.init(id: "indoor-\(crop.id)-\(year)", phase: .plant,

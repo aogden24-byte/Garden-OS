@@ -563,6 +563,6 @@ enum ModelSchema {
     static let all: [any PersistentModel.Type] = [
         GardenBed.self, Planting.self, Obstruction.self, SoilProfile.self, CompostBatch.self,
         WaterLog.self, RainGaugeReading.self, SeedPacket.self, SunZone.self, ActionCompletion.self, HarvestLog.self, Expense.self,
-        YardPlant.self, CareEvent.self, WaterLine.self,
+        YardPlant.self, CareEvent.self, WaterLine.self, SeedTray.self,
     ]
 }

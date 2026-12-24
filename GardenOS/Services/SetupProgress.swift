@@ -78,7 +78,19 @@ final class AppState {
     /// Opens the planting flow, optionally already pointed at a bed.
     func startPlanting(in bed: PersistentIdentifier? = nil) {
         let draft = planting ?? PlantDraft()
-        if let bed { draft.spot = .bed(bed); draft.step = .crop }
+        if let bed { draft.spot = .bed(bed); draft.step = draft.cropID == nil ? .crop : .advice }
+        planting = draft
+        pickingSpot = false
+        showPlantSheet = true
+    }
+
+    /// Opens the planting flow for seedlings that were started inside, with the crop already chosen.
+    func plantOut(_ tray: SeedTray) {
+        let draft = PlantDraft()
+        draft.cropID = tray.cropID
+        draft.variety = tray.variety
+        draft.quantity = max(1, tray.count)
+        draft.trayID = tray.persistentModelID
         planting = draft
         pickingSpot = false
         showPlantSheet = true
@@ -94,7 +106,7 @@ final class AppState {
     func pickedSpot(_ spot: PlantSpot) {
         let draft = planting ?? PlantDraft()
         draft.spot = spot
-        draft.step = .crop
+        draft.step = draft.cropID == nil ? .crop : .advice
         planting = draft
         pickingSpot = false
         showPlantSheet = true
@@ -129,6 +141,11 @@ final class PlantDraft {
     var seedsUsed: Double?
     /// Name for the bed Garden OS makes when the spot is open ground.
     var newBedName = ""
+    /// True when the seeds are being started in trays under cover instead of planted in the garden.
+    var indoors = false
+    var indoorPlace = StartPlace.house
+    /// Set when this planting is a tray of seedlings going out into the garden.
+    var trayID: PersistentIdentifier?
     #if DEBUG
     /// `-uiPlant advice`: the step to jump to once the window has beds to work with.
     var debugStep: String?

@@ -8,6 +8,7 @@ struct SeedVaultView: View {
     @Query(sort: \GardenBed.name) private var beds: [GardenBed]
     @Query private var obstructions: [Obstruction]
     @Query private var plants: [YardPlant]
+    @Query private var trays: [SeedTray]
     @State private var selection: SeedPacket.ID?
     @State private var editing: SeedPacket?
     @State private var search = ""
@@ -72,6 +73,9 @@ struct SeedVaultView: View {
             .frame(minWidth: 320, idealWidth: 360, maxWidth: 440, maxHeight: .infinity)
         }
         .toolbar {
+            Button { selection = nil } label: { Label("What to Start Now", systemImage: "calendar.badge.clock") }
+                .help("Show which of your seeds to start inside or sow outside now")
+                .disabled(selection == nil)
             Button { editing = SeedPacket(cropID: CropDatabase.sorted.first?.id ?? "custom") } label: { Label("Add Seed", systemImage: "plus") }
                 .help("Add a packet or jar of seed")
         }
@@ -95,6 +99,30 @@ struct SeedVaultView: View {
         Task { proxy.scrollTo(id, anchor: UnitPoint(x: 0, y: 0.5)) }
     }
 
+    @ViewBuilder private func startGroup(_ title: String, symbol: String, items: [SeedStartAdvisor.Item], empty: String) -> some View {
+        Label(title, systemImage: symbol).font(.subheadline.weight(.semibold))
+        if items.isEmpty { Text(empty).foregroundStyle(.secondary) }
+        ForEach(items) { item in
+            Button { selection = item.lots.first?.id } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text(item.crop.name)
+                        Text(item.lots.map(\.variety).filter { !$0.isEmpty }.joined(separator: ", ")).foregroundStyle(.secondary).lineLimit(1)
+                        Spacer()
+                        if let s = item.lots.first { Badge(text: s.viability.rawValue, color: s.viability.swiftColor) }
+                    }
+                    Text(item.why).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    if let t = trays.first(where: { $0.isGrowing && $0.cropID == item.crop.id }) {
+                        Label("Already started \(t.place.short) on \(t.dateSown.formatted(.dateTime.month().day()))", systemImage: "checkmark.circle.fill")
+                            .font(.caption).foregroundStyle(.green)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
     private func askDelete(_ ids: Set<SeedPacket.ID>) {
         pendingDelete = ids
         confirmingDelete = true
@@ -110,12 +138,23 @@ struct SeedVaultView: View {
                         LabeledContent(v.rawValue, value: "\(seeds.filter { $0.viability == v }.count)")
                     }
                 }
-                let now = Calendar.current.component(.month, from: .now)
-                let plantNow = seeds.filter { $0.crop?.isPlantable(month: now) == true && $0.quantity > 0 }
-                Card("Sow from the vault this month", symbol: "leaf.fill", tint: .green) {
-                    if plantNow.isEmpty { Text("Nothing in your vault is in season right now.").foregroundStyle(.secondary) }
-                    ForEach(plantNow) { s in
-                        HStack { Text(s.displayName); Text(s.variety).foregroundStyle(.secondary); Spacer(); Badge(text: s.viability.rawValue, color: s.viability.swiftColor) }
+                let plan = SeedStartAdvisor.plan(seeds: seeds)
+                Card("What to start now", symbol: "calendar.badge.clock", tint: .green) {
+                    Text("From the seed you have, for \(Date.now.formatted(.dateTime.month(.wide).day())) in Central Florida. Click a crop to open its packet.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    startGroup("Start inside now", symbol: "house.fill", items: plan.inside, empty: "Nothing to start in trays right now.")
+                    Divider()
+                    startGroup("Sow outside now", symbol: "sun.max.fill", items: plan.outside, empty: "Nothing to sow in the beds right now.")
+                }
+                if !plan.soon.isEmpty || !plan.later.isEmpty || !plan.unknown.isEmpty {
+                    Card("Coming up", symbol: "calendar", tint: .blue) {
+                        if !plan.soon.isEmpty { startGroup("In the next 8 weeks", symbol: "hourglass", items: plan.soon, empty: "") }
+                        if !plan.soon.isEmpty && !plan.later.isEmpty { Divider() }
+                        if !plan.later.isEmpty { startGroup("Later this year", symbol: "moon.zzz.fill", items: plan.later, empty: "") }
+                        if !plan.unknown.isEmpty {
+                            Text("No timing for: \(plan.unknown.map(\.displayName).joined(separator: ", ")). Garden OS only knows the crops in its own list.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
                 Card("Storage tips", symbol: "snowflake", tint: .cyan) {

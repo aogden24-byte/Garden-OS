@@ -5,6 +5,7 @@ import SwiftData
 struct ActionQueries: DynamicProperty {
     @Query(sort: \GardenBed.name) var beds: [GardenBed]
     @Query var seeds: [SeedPacket]
+    @Query private var trays: [SeedTray]
     @Query var soils: [SoilProfile]
     @Query var obstructions: [Obstruction]
     @Query(sort: \SunZone.sortOrder) var zones: [SunZone]
@@ -27,7 +28,7 @@ struct ActionQueries: DynamicProperty {
 
     var inputs: ActionInputs {
         ActionInputs(beds: beds, seeds: seeds, soils: soils, obstructions: obstructions, zones: zones,
-                     compost: compost, plantings: plantings, gauge: gauge, expenses: expenses, care: care, yardPlants: plants)
+                     compost: compost, plantings: plantings, gauge: gauge, expenses: expenses, care: care, yardPlants: plants, trays: trays)
     }
     var doneKeys: Set<String> { Set(completions.map(\.key)) }
 }

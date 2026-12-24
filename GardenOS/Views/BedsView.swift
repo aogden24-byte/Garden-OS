@@ -8,6 +8,9 @@ struct BedsView: View {
     @Query private var soils: [SoilProfile]
     @Query private var obstructions: [Obstruction]
     @Query(sort: \YardPlant.name) private var plants: [YardPlant]
+    @Query(sort: \SeedTray.dateSown, order: .reverse) private var trays: [SeedTray]
+    @State private var pendingTrayDelete: SeedTray?
+    @State private var confirmingTrayDelete = false
     @State private var selectedID: PersistentIdentifier?
     @State private var pendingDelete: GardenBed?
     @State private var confirmingDelete = false
@@ -16,6 +19,7 @@ struct BedsView: View {
 
     private var selected: GardenBed? { beds.first { $0.persistentModelID == selectedID } }
     private var selectedPlant: YardPlant? { plants.first { $0.persistentModelID == selectedID } }
+    private var selectedTray: SeedTray? { trays.first { $0.persistentModelID == selectedID } }
 
     private func plantLine(_ p: YardPlant) -> String {
         let size = "\(p.heightFt.formatted(.number.precision(.fractionLength(0...1)))) ft tall"
@@ -33,6 +37,15 @@ struct BedsView: View {
                     }
                     if beds.isEmpty && !plants.isEmpty {
                         Text("No beds yet. Add one with the + button.").font(.callout).foregroundStyle(.secondary)
+                    }
+                }
+                if !trays.isEmpty {
+                    Section("Seedlings started inside") {
+                        ForEach(trays) { t in
+                            ListRow(t.displayName, subtitle: t.isGrowing ? "\(t.count) \(t.place.short) · \(t.daysOld) days old" : (t.statusRaw == "plantedOut" ? "Planted out" : "Didn't make it"))
+                                .tag(t.persistentModelID)
+                                .contextMenu { Button("Delete…", role: .destructive) { pendingTrayDelete = t; confirmingTrayDelete = true } }
+                        }
                     }
                 }
                 if !plants.isEmpty {
@@ -55,6 +68,9 @@ struct BedsView: View {
             if let bed = selected {
                 BedDetail(bed: bed, soils: soils, casters: ShadeCaster.all(obstructions, plants, frame: Home.frame)) { askDelete(bed) }
                     .id(bed.persistentModelID)
+            } else if let t = selectedTray {
+                SeedTrayDetail(tray: t) { pendingTrayDelete = t; confirmingTrayDelete = true }
+                    .id(t.persistentModelID)
             } else if let p = selectedPlant {
                 PlantInspector(plant: p, frame: Home.frame, casters: ShadeCaster.all(obstructions, plants, frame: Home.frame),
                                onDone: { selectedID = nil }, onDelete: { askDelete(p) },
@@ -71,6 +87,12 @@ struct BedsView: View {
             // `-uiBed 0` selects the first bed for screen captures.
             let d = UserDefaults.standard
             if d.object(forKey: "uiBed") != nil, beds.indices.contains(d.integer(forKey: "uiBed")) { selectedID = beds[d.integer(forKey: "uiBed")].persistentModelID }
+            // `-uiSeedTray YES` adds sample seedlings and selects them (throwaway copy only).
+            if d.bool(forKey: "uiSeedTray"), UISnapshots.requested {
+                let t = trays.first ?? SeedTray(cropID: "tomato", variety: "Brandywine Pink", dateSown: .now.addingTimeInterval(-30 * 86400), count: 12, place: .shed)
+                if trays.isEmpty { context.insert(t); try? context.save() }
+                selectedID = t.persistentModelID
+            }
             // `-uiBedPlant 0` selects the first tree or shrub instead.
             if d.object(forKey: "uiBedPlant") != nil, plants.indices.contains(d.integer(forKey: "uiBedPlant")) { selectedID = plants[d.integer(forKey: "uiBedPlant")].persistentModelID }
         }
@@ -87,6 +109,14 @@ struct BedsView: View {
             context.delete(bed)
             try? context.save()
             pendingDelete = nil
+        }
+        .confirmDelete("Delete \(pendingTrayDelete?.displayName ?? "these seedlings")?", message: "This removes the record of these seedlings. This can't be undone.",
+                       isPresented: $confirmingTrayDelete) {
+            guard let t = pendingTrayDelete else { return }
+            if selectedID == t.persistentModelID { selectedID = nil }
+            context.delete(t)
+            try? context.save()
+            pendingTrayDelete = nil
         }
         .confirmDelete("Delete \(pendingPlantDelete?.displayName ?? "this plant")?",
                        message: "It disappears from the yard and stops casting shade, and its history of updates goes with it. This can't be undone.",
