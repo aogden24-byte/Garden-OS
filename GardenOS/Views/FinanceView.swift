@@ -311,6 +311,8 @@ struct CropValueView: View {
                         if plantings.contains(where: { $0.cropID == r.crop.id }) {
                             Image(systemName: "leaf.fill").foregroundStyle(.green).help("You've grown this").accessibilityLabel("You've grown this")
                         }
+                        Spacer(minLength: 4)
+                        TraitTags(traits: .of(r.crop), compact: true)
                     }
                 }
                 TableColumn("Store Price per Pound", value: \.price) { r in

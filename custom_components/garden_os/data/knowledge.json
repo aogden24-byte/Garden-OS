@@ -1052,12 +1052,25 @@
   ],
   "crops" : [
     {
+      "caution" : "",
       "days_to_maturity" : [
         70,
         90
       ],
+      "edible" : "the ripe fruit (leaves and stems are not for eating)",
       "family" : "Nightshade (Solanaceae)",
       "frost_tender" : true,
+      "good_with" : [
+        "basil",
+        "carrot",
+        "onion",
+        "chives",
+        "garlic",
+        "parsley",
+        "borage",
+        "calendula",
+        "lettuce"
+      ],
       "harvest_signs" : "Pick at first blush (breaker stage) and ripen indoors to beat birds, squirrels, and splitting.",
       "id" : "tomato",
       "ideal_sun_hours" : 10,
@@ -1066,11 +1079,20 @@
         1.1499999999999999,
         0.80000000000000004
       ],
+      "keep_from" : [
+        "potato",
+        "corn",
+        "broccoli",
+        "cabbage",
+        "dill"
+      ],
       "mature_height_ft" : 6,
+      "medicinal" : "",
       "method" : "Transplant",
       "min_sun_hours" : 8,
       "moon_group" : "above",
       "name" : "Tomato",
+      "neighbor_note" : "Basil and borage draw pollinators and are said to throw hornworm moths off the scent. Potato shares its blights and corn shares its fruitworm.",
       "pests" : [
         "whitefly",
         "hornworm",
@@ -1079,6 +1101,7 @@
         "spidermite",
         "blight"
       ],
+      "pets" : "Toxic to pets: The green parts (leaves, stems, unripe fruit) hold a nightshade poison that causes drooling, stomach upset and weakness. Ripe red fruit is harmless.",
       "ph" : [
         6,
         6.7999999999999998
@@ -1095,16 +1118,31 @@
       "season" : "Warm season",
       "seed_longevity" : 5,
       "spacing_in" : 24,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Toxic to pets"
+      ],
       "tip" : "Use heat-set varieties (Heatmaster, Solar Fire, Everglades cherry). Fruit stops setting once nights stay above 75°F, so spring plants need to be in by mid-March.",
       "yield_per_plant_lbs" : 8
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         70,
         90
       ],
+      "edible" : "the fruit, green or ripe",
       "family" : "Nightshade (Solanaceae)",
       "frost_tender" : true,
+      "good_with" : [
+        "basil",
+        "onion",
+        "carrot",
+        "okra",
+        "parsley",
+        "lemongrass"
+      ],
       "harvest_signs" : "Pick green any time it's full size, or leave it to color for sweetness. Cut, don't pull.",
       "id" : "pepper",
       "ideal_sun_hours" : 9,
@@ -1113,11 +1151,16 @@
         1.05,
         0.90000000000000002
       ],
+      "keep_from" : [
+        "potato"
+      ],
       "mature_height_ft" : 3,
+      "medicinal" : "Hot peppers: the heat (capsaicin) is used in rubs for sore muscles and joints.",
       "method" : "Transplant",
       "min_sun_hours" : 7,
       "moon_group" : "above",
       "name" : "Pepper (sweet & hot)",
+      "neighbor_note" : "Taller okra gives it the light afternoon shade it likes in summer.",
       "pests" : [
         "aphid",
         "pepperweevil",
@@ -1125,6 +1168,7 @@
         "nematode",
         "thrips"
       ],
+      "pets" : "Pet safe: Not poisonous. Hot peppers burn a pet's mouth and upset its stomach, so keep the hot ones out of reach.",
       "ph" : [
         6,
         6.7999999999999998
@@ -1141,16 +1185,31 @@
       "season" : "Warm season",
       "seed_longevity" : 2,
       "spacing_in" : 18,
+      "tags" : [
+        "Edible",
+        "Medicinal",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Peppers often survive a Central Florida summer and bear again in fall. Light afternoon shade in June–August cuts sunscald.",
       "yield_per_plant_lbs" : 3
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         80,
         100
       ],
+      "edible" : "the fruit, cooked",
       "family" : "Nightshade (Solanaceae)",
       "frost_tender" : true,
+      "good_with" : [
+        "snapbean",
+        "pepper",
+        "thyme",
+        "calendula",
+        "malabar"
+      ],
       "harvest_signs" : "Glossy skin that springs back when pressed. Dull skin means overripe and seedy.",
       "id" : "eggplant",
       "ideal_sun_hours" : 10,
@@ -1159,17 +1218,23 @@
         1.05,
         0.90000000000000002
       ],
+      "keep_from" : [
+        "potato"
+      ],
       "mature_height_ft" : 3.5,
+      "medicinal" : "",
       "method" : "Transplant",
       "min_sun_hours" : 8,
       "moon_group" : "above",
       "name" : "Eggplant",
+      "neighbor_note" : "Bush beans feed the soil beside it. Potato draws the same beetles and blights.",
       "pests" : [
         "fleabeetle",
         "spidermite",
         "whitefly",
         "nematode"
       ],
+      "pets" : "Toxic to pets: The leaves and stems hold a nightshade poison that upsets the stomach. The ripe fruit is harmless.",
       "ph" : [
         5.5,
         6.7999999999999998
@@ -1185,16 +1250,31 @@
       "season" : "Warm season",
       "seed_longevity" : 4,
       "spacing_in" : 30,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Toxic to pets"
+      ],
       "tip" : "One of the few crops that keeps producing through Florida's summer heat. Asian long types tolerate humidity best.",
       "yield_per_plant_lbs" : 5
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         50,
         65
       ],
+      "edible" : "the young pods; the flowers and young leaves too",
       "family" : "Mallow (Malvaceae)",
       "frost_tender" : true,
+      "good_with" : [
+        "pepper",
+        "basil",
+        "southernpea",
+        "cucumber",
+        "sunflower",
+        "sweetpotato"
+      ],
       "harvest_signs" : "Pods at 2–4\", every 1–2 days. Large pods turn woody.",
       "id" : "okra",
       "ideal_sun_hours" : 10,
@@ -1203,17 +1283,23 @@
         1,
         0.80000000000000004
       ],
+      "keep_from" : [
+        "roselle"
+      ],
       "mature_height_ft" : 6,
+      "medicinal" : "",
       "method" : "Direct sow",
       "min_sun_hours" : 8,
       "moon_group" : "above",
       "name" : "Okra",
+      "neighbor_note" : "Tall and open, so it shades peppers and greens lightly. Roselle is a close cousin with the same pests.",
       "pests" : [
         "aphid",
         "stinkbug",
         "nematode",
         "fireant"
       ],
+      "pets" : "Pet safe: The plant and what you harvest from it are non-toxic to cats and dogs. A little of the vegetable is a fine treat.",
       "ph" : [
         6,
         7.5
@@ -1230,16 +1316,32 @@
       "season" : "Summer \/ tropical",
       "seed_longevity" : 2,
       "spacing_in" : 18,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Soak seed overnight before sowing. Pick pods at about 3 inches every 1–2 days, or the plant slows down.",
       "yield_per_plant_lbs" : 2
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         50,
         65
       ],
+      "edible" : "the fruit",
       "family" : "Cucurbit (Cucurbitaceae)",
       "frost_tender" : true,
+      "good_with" : [
+        "corn",
+        "snapbean",
+        "peas",
+        "radish",
+        "dill",
+        "sunflower",
+        "borage"
+      ],
       "harvest_signs" : "Firm and dark green, before it yellows. Slicers at 6–8\", picklers at 3–5\".",
       "id" : "cucumber",
       "ideal_sun_hours" : 9,
@@ -1248,11 +1350,18 @@
         1,
         0.75
       ],
+      "keep_from" : [
+        "potato",
+        "sage",
+        "rosemary"
+      ],
       "mature_height_ft" : 6,
+      "medicinal" : "",
       "method" : "Direct sow",
       "min_sun_hours" : 7,
       "moon_group" : "above",
       "name" : "Cucumber",
+      "neighbor_note" : "Climbs corn and sunflowers; dill and borage bring the bees it needs to set fruit.",
       "pests" : [
         "pickleworm",
         "cucumberbeetle",
@@ -1260,6 +1369,7 @@
         "downymildew",
         "nematode"
       ],
+      "pets" : "Pet safe: The plant and what you harvest from it are non-toxic to cats and dogs. A little of the vegetable is a fine treat.",
       "ph" : [
         5.5,
         7
@@ -1275,16 +1385,31 @@
       "season" : "Warm season",
       "seed_longevity" : 5,
       "spacing_in" : 12,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Trellis them for airflow, since downy mildew is the main Florida killer. Poinsett 76 and Dasher II were bred for Southern humidity.",
       "yield_per_plant_lbs" : 5
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         45,
         60
       ],
+      "edible" : "the fruit, the flowers and the young shoot tips",
       "family" : "Cucurbit (Cucurbitaceae)",
       "frost_tender" : true,
+      "good_with" : [
+        "corn",
+        "snapbean",
+        "borage",
+        "radish",
+        "calendula",
+        "cleome"
+      ],
       "harvest_signs" : "Zucchini at 6–8\", yellow squash at 4–6\". Check daily.",
       "id" : "squash",
       "ideal_sun_hours" : 9,
@@ -1293,11 +1418,16 @@
         0.94999999999999996,
         0.75
       ],
+      "keep_from" : [
+        "potato"
+      ],
       "mature_height_ft" : 2.5,
+      "medicinal" : "",
       "method" : "Direct sow",
       "min_sun_hours" : 7,
       "moon_group" : "above",
       "name" : "Summer squash \/ zucchini",
+      "neighbor_note" : "The old Three Sisters planting: corn for a pole, beans for nitrogen, squash to shade the ground.",
       "pests" : [
         "vineborer",
         "pickleworm",
@@ -1305,6 +1435,7 @@
         "whitefly",
         "powderymildew"
       ],
+      "pets" : "Pet safe: The plant and what you harvest from it are non-toxic to cats and dogs. A little of the vegetable is a fine treat.",
       "ph" : [
         6,
         7.5
@@ -1320,16 +1451,29 @@
       "season" : "Warm season",
       "seed_longevity" : 4,
       "spacing_in" : 24,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Plant early spring (Feb) to beat pickleworm and vine borer. Hand-pollinate if bees are scarce.",
       "yield_per_plant_lbs" : 5
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         85,
         120
       ],
+      "edible" : "the flesh, the seeds and the flowers",
       "family" : "Cucurbit (Cucurbitaceae)",
       "frost_tender" : true,
+      "good_with" : [
+        "corn",
+        "snapbean",
+        "sunflower",
+        "borage"
+      ],
       "harvest_signs" : "Rind too hard to dent with a fingernail and the stem drying. Cure 2 weeks.",
       "id" : "pumpkin",
       "ideal_sun_hours" : 10,
@@ -1338,16 +1482,22 @@
         1,
         0.80000000000000004
       ],
+      "keep_from" : [
+        "potato"
+      ],
       "mature_height_ft" : 2,
+      "medicinal" : "",
       "method" : "Direct sow",
       "min_sun_hours" : 8,
       "moon_group" : "above",
       "name" : "Pumpkin \/ winter squash",
+      "neighbor_note" : "Runs under corn and sunflowers and shades out weeds.",
       "pests" : [
         "vineborer",
         "pickleworm",
         "powderymildew"
       ],
+      "pets" : "Pet safe: The plant and what you harvest from it are non-toxic to cats and dogs. A little of the vegetable is a fine treat.",
       "ph" : [
         6,
         7
@@ -1361,16 +1511,29 @@
       "season" : "Warm season",
       "seed_longevity" : 4,
       "spacing_in" : 48,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Seminole pumpkin (C. moschata) is native to Florida, shrugs off vine borers, and stores for months.",
       "yield_per_plant_lbs" : 8
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         80,
         95
       ],
+      "edible" : "the fruit; the rind pickles and the seeds roast",
       "family" : "Cucurbit (Cucurbitaceae)",
       "frost_tender" : true,
+      "good_with" : [
+        "corn",
+        "radish",
+        "sunflower",
+        "borage"
+      ],
       "harvest_signs" : "The ground spot turns creamy yellow, the nearest tendril browns, and it thumps dull.",
       "id" : "watermelon",
       "ideal_sun_hours" : 10,
@@ -1379,17 +1542,23 @@
         1,
         0.75
       ],
+      "keep_from" : [
+        "potato"
+      ],
       "mature_height_ft" : 1.5,
+      "medicinal" : "",
       "method" : "Sow or transplant",
       "min_sun_hours" : 8,
       "moon_group" : "above",
       "name" : "Watermelon",
+      "neighbor_note" : "Needs bees: flowers nearby mean more melons.",
       "pests" : [
         "aphid",
         "downymildew",
         "nematode",
         "cucumberbeetle"
       ],
+      "pets" : "Pet safe: The plant and what you harvest from it are non-toxic to cats and dogs. A little of the vegetable is a fine treat.",
       "ph" : [
         5.7999999999999998,
         7
@@ -1405,16 +1574,29 @@
       "season" : "Warm season",
       "seed_longevity" : 5,
       "spacing_in" : 60,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Loves Florida sand. Icebox types (Sugar Baby) fit small yards. Cut back on water as fruit ripens for sweetness.",
       "yield_per_plant_lbs" : 15
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         80,
         90
       ],
+      "edible" : "the fruit",
       "family" : "Cucurbit (Cucurbitaceae)",
       "frost_tender" : true,
+      "good_with" : [
+        "corn",
+        "sunflower",
+        "radish",
+        "borage"
+      ],
       "harvest_signs" : "Slips off the vine with light pressure, with a sweet smell at the stem end.",
       "id" : "cantaloupe",
       "ideal_sun_hours" : 10,
@@ -1423,17 +1605,23 @@
         1,
         0.75
       ],
+      "keep_from" : [
+        "potato"
+      ],
       "mature_height_ft" : 1.5,
+      "medicinal" : "",
       "method" : "Sow or transplant",
       "min_sun_hours" : 8,
       "moon_group" : "above",
       "name" : "Cantaloupe \/ melon",
+      "neighbor_note" : "Needs bees: flowers nearby mean more melons.",
       "pests" : [
         "pickleworm",
         "aphid",
         "powderymildew",
         "downymildew"
       ],
+      "pets" : "Pet safe: The plant and what you harvest from it are non-toxic to cats and dogs. A little of the vegetable is a fine treat.",
       "ph" : [
         6,
         7
@@ -1447,16 +1635,33 @@
       "season" : "Warm season",
       "seed_longevity" : 5,
       "spacing_in" : 36,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Spring only. Fruit that ripens in the summer rains splits and loses flavor.",
       "yield_per_plant_lbs" : 5
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         70,
         90
       ],
+      "edible" : "the kernels",
       "family" : "Grass (Poaceae)",
       "frost_tender" : true,
+      "good_with" : [
+        "snapbean",
+        "limabean",
+        "southernpea",
+        "squash",
+        "pumpkin",
+        "cucumber",
+        "watermelon",
+        "sunflower"
+      ],
       "harvest_signs" : "About 20 days after silking: silks brown, and a kernel squirts milky juice.",
       "id" : "corn",
       "ideal_sun_hours" : 10,
@@ -1465,16 +1670,23 @@
         1.2,
         0.59999999999999998
       ],
+      "keep_from" : [
+        "tomato",
+        "celery"
+      ],
       "mature_height_ft" : 7,
+      "medicinal" : "Corn silk tea is an old remedy for the bladder and kidneys.",
       "method" : "Direct sow",
       "min_sun_hours" : 8,
       "moon_group" : "above",
       "name" : "Sweet corn",
+      "neighbor_note" : "Beans climb it and feed it; squash shades its roots. Tomato shares the earworm.",
       "pests" : [
         "armyworm",
         "earworm",
         "stinkbug"
       ],
+      "pets" : "Pet safe: The plant and kernels are non-toxic. The cob is the danger: swallowed, it blocks a dog's gut.",
       "ph" : [
         5.7999999999999998,
         6.7999999999999998
@@ -1489,16 +1701,34 @@
       "season" : "Warm season",
       "seed_longevity" : 2,
       "spacing_in" : 12,
+      "tags" : [
+        "Edible",
+        "Medicinal",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Plant in blocks at least 4 rows deep so the wind pollinates it. Heavy feeder: side-dress nitrogen at knee height.",
       "yield_per_plant_lbs" : 0.75
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         50,
         60
       ],
+      "edible" : "the pods and the beans",
       "family" : "Legume (Fabaceae)",
       "frost_tender" : true,
+      "good_with" : [
+        "corn",
+        "cucumber",
+        "carrot",
+        "squash",
+        "eggplant",
+        "strawberry",
+        "radish",
+        "potato"
+      ],
       "harvest_signs" : "Pencil-thick pods before the seeds bulge. Pick every 2–3 days.",
       "id" : "snapbean",
       "ideal_sun_hours" : 8,
@@ -1507,17 +1737,27 @@
         1.05,
         0.90000000000000002
       ],
+      "keep_from" : [
+        "onion",
+        "garlic",
+        "chives",
+        "leek",
+        "greenonion"
+      ],
       "mature_height_ft" : 2,
+      "medicinal" : "",
       "method" : "Direct sow",
       "min_sun_hours" : 7,
       "moon_group" : "above",
       "name" : "Snap bean",
+      "neighbor_note" : "Its roots add nitrogen for hungry neighbors. The onion family stunts beans.",
       "pests" : [
         "beanleafroller",
         "stinkbug",
         "spidermite",
         "whitefly"
       ],
+      "pets" : "Pet safe: The plant and what you harvest from it are non-toxic to cats and dogs. A little of the vegetable is a fine treat.",
       "ph" : [
         6,
         7
@@ -1534,16 +1774,28 @@
       "season" : "Warm season",
       "seed_longevity" : 3,
       "spacing_in" : 3,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Sow every 2–3 weeks through the window for a steady harvest. Pole types produce longer than bush types.",
       "yield_per_plant_lbs" : 0.40000000000000002
     },
     {
+      "caution" : "Raw lima beans hold a cyanide compound. Boil them 10 minutes and pour off the water.",
       "days_to_maturity" : [
         65,
         80
       ],
+      "edible" : "the beans, always cooked",
       "family" : "Legume (Fabaceae)",
       "frost_tender" : true,
+      "good_with" : [
+        "corn",
+        "cucumber",
+        "carrot"
+      ],
       "harvest_signs" : "Plump, green pods. Shell them promptly.",
       "id" : "limabean",
       "ideal_sun_hours" : 9,
@@ -1552,16 +1804,26 @@
         1.05,
         0.90000000000000002
       ],
+      "keep_from" : [
+        "onion",
+        "garlic",
+        "chives",
+        "leek",
+        "greenonion"
+      ],
       "mature_height_ft" : 2,
+      "medicinal" : "",
       "method" : "Direct sow",
       "min_sun_hours" : 7,
       "moon_group" : "above",
       "name" : "Lima bean",
+      "neighbor_note" : "Adds nitrogen to the soil. The onion family stunts beans.",
       "pests" : [
         "stinkbug",
         "beanleafroller",
         "spidermite"
       ],
+      "pets" : "",
       "ph" : [
         6,
         7
@@ -1577,16 +1839,30 @@
       "season" : "Warm season",
       "seed_longevity" : 3,
       "spacing_in" : 6,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Poisonous"
+      ],
       "tip" : "Henderson bush and Fordhook do well. Pole limas (Christmas, Willow Leaf) tolerate heat.",
       "yield_per_plant_lbs" : 0.29999999999999999
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         60,
         90
       ],
+      "edible" : "the peas, the young pods and the leaf tips",
       "family" : "Legume (Fabaceae)",
       "frost_tender" : true,
+      "good_with" : [
+        "corn",
+        "okra",
+        "cucumber",
+        "squash",
+        "sweetpotato"
+      ],
       "harvest_signs" : "For fresh shelling, pods just changing color. For dry, pods fully brown.",
       "id" : "southernpea",
       "ideal_sun_hours" : 9,
@@ -1595,16 +1871,23 @@
         1,
         0.59999999999999998
       ],
+      "keep_from" : [
+        "onion",
+        "garlic"
+      ],
       "mature_height_ft" : 2.5,
+      "medicinal" : "",
       "method" : "Direct sow",
       "min_sun_hours" : 7,
       "moon_group" : "above",
       "name" : "Southern pea \/ cowpea",
+      "neighbor_note" : "The best summer soil-builder here: it adds nitrogen and shades out weeds.",
       "pests" : [
         "stinkbug",
         "aphid",
         "nematode"
       ],
+      "pets" : "",
       "ph" : [
         5.5,
         6.5
@@ -1622,16 +1905,28 @@
       "season" : "Summer \/ tropical",
       "seed_longevity" : 3,
       "spacing_in" : 4,
+      "tags" : [
+        "Edible",
+        "Good neighbor"
+      ],
       "tip" : "A summer workhorse that also fixes nitrogen for the next fall crop. Pink-eye Purple Hull and Zipper Cream are reliable.",
       "yield_per_plant_lbs" : 0.29999999999999999
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         110,
         150
       ],
+      "edible" : "the roots, and the leaves as cooked greens",
       "family" : "Morning glory (Convolvulaceae)",
       "frost_tender" : true,
+      "good_with" : [
+        "okra",
+        "southernpea",
+        "thyme",
+        "dill"
+      ],
       "harvest_signs" : "110–150 days. Dig before soil temperatures drop. Cure before eating.",
       "id" : "sweetpotato",
       "ideal_sun_hours" : 9,
@@ -1640,16 +1935,23 @@
         1.1499999999999999,
         0.65000000000000002
       ],
+      "keep_from" : [
+        "squash",
+        "pumpkin"
+      ],
       "mature_height_ft" : 1.5,
+      "medicinal" : "",
       "method" : "Slips \/ sets \/ cloves",
       "min_sun_hours" : 7,
       "moon_group" : "below",
       "name" : "Sweet potato",
+      "neighbor_note" : "Covers the ground under tall okra. Squash and pumpkin fight it for the same space.",
       "pests" : [
         "sweetpotatoweevil",
         "wireworm",
         "nematode"
       ],
+      "pets" : "Toxic to pets: The vines and seeds upset the stomach and the seeds can cause confusion. Plain cooked sweet potato is a safe treat.",
       "ph" : [
         5.5,
         6.5
@@ -1665,16 +1967,28 @@
       "season" : "Summer \/ tropical",
       "seed_longevity" : 1,
       "spacing_in" : 14,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Toxic to pets"
+      ],
       "tip" : "Plant slips, not seed. Doubles as a summer ground cover that shades out weeds. Leaves are edible greens too.",
       "yield_per_plant_lbs" : 2
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         60,
         75
       ],
+      "edible" : "the leaves and shoot tips, raw or cooked",
       "family" : "Other",
       "frost_tender" : true,
+      "good_with" : [
+        "okra",
+        "pepper",
+        "eggplant"
+      ],
       "harvest_signs" : "Cut tender stem tips and leaves regularly.",
       "id" : "malabar",
       "ideal_sun_hours" : 8,
@@ -1683,14 +1997,20 @@
         1,
         0.94999999999999996
       ],
+      "keep_from" : [
+
+      ],
       "mature_height_ft" : 6,
+      "medicinal" : "",
       "method" : "Sow or transplant",
       "min_sun_hours" : 5,
       "moon_group" : "above",
       "name" : "Malabar spinach",
+      "neighbor_note" : "Climbs a trellis and shades the roots of summer crops.",
       "pests" : [
         "spidermite"
       ],
+      "pets" : "",
       "ph" : [
         6,
         7.5
@@ -1706,16 +2026,27 @@
       "season" : "Summer \/ tropical",
       "seed_longevity" : 2,
       "spacing_in" : 12,
+      "tags" : [
+        "Edible",
+        "Good neighbor"
+      ],
       "tip" : "Summer substitute for spinach. A climbing vine, so give it a trellis. Nick the seed coat before sowing.",
       "yield_per_plant_lbs" : 3
     },
     {
+      "caution" : "The tea can add to the effect of blood-pressure medicine.",
       "days_to_maturity" : [
         150,
         180
       ],
+      "edible" : "the red calyces for tea, jam and sauce; the young leaves as sour greens",
       "family" : "Mallow (Malvaceae)",
       "frost_tender" : true,
+      "good_with" : [
+        "southernpea",
+        "basil",
+        "sweetpotato"
+      ],
       "harvest_signs" : "Calyxes plump and red, about 10 days after flowering (Nov–Dec).",
       "id" : "roselle",
       "ideal_sun_hours" : 10,
@@ -1724,15 +2055,21 @@
         1,
         0.80000000000000004
       ],
+      "keep_from" : [
+        "okra"
+      ],
       "mature_height_ft" : 6,
+      "medicinal" : "Hibiscus tea from the calyces is drunk for blood pressure and as a cooling drink; studies back a mild effect.",
       "method" : "Sow or transplant",
       "min_sun_hours" : 8,
       "moon_group" : "above",
       "name" : "Roselle (Florida cranberry)",
+      "neighbor_note" : "Okra is a close cousin with the same pests and nematodes.",
       "pests" : [
         "nematode",
         "aphid"
       ],
+      "pets" : "",
       "ph" : [
         6,
         7.5
@@ -1747,16 +2084,33 @@
       "season" : "Summer \/ tropical",
       "seed_longevity" : 2,
       "spacing_in" : 48,
+      "tags" : [
+        "Edible",
+        "Medicinal",
+        "Good neighbor",
+        "Poisonous"
+      ],
       "tip" : "A short-day plant that flowers as days shorten and gives you calyxes in Nov–Dec. Harvest before the first frost.",
       "yield_per_plant_lbs" : 2
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         70,
         100
       ],
+      "edible" : "the seeds; the petals and unopened buds too",
       "family" : "Aster (Asteraceae)",
       "frost_tender" : true,
+      "good_with" : [
+        "corn",
+        "cucumber",
+        "squash",
+        "pumpkin",
+        "watermelon",
+        "cantaloupe",
+        "okra"
+      ],
       "harvest_signs" : "The back of the head turns yellow-brown and the seeds plump.",
       "id" : "sunflower",
       "ideal_sun_hours" : 10,
@@ -1765,14 +2119,21 @@
         1.05,
         0.40000000000000002
       ],
+      "keep_from" : [
+        "potato",
+        "snapbean"
+      ],
       "mature_height_ft" : 8,
+      "medicinal" : "",
       "method" : "Direct sow",
       "min_sun_hours" : 8,
       "moon_group" : "above",
       "name" : "Sunflower",
+      "neighbor_note" : "A living trellis and a magnet for bees and for birds that eat caterpillars. Its roots and hulls slow the growth of potatoes and pole beans.",
       "pests" : [
         "stinkbug"
       ],
+      "pets" : "Pet safe: Listed as non-toxic to cats and dogs.",
       "ph" : [
         6,
         7.5
@@ -1791,16 +2152,30 @@
       "season" : "Warm season",
       "seed_longevity" : 2,
       "spacing_in" : 18,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "A good trap crop that pulls stink bugs and leaf-footed bugs off tomatoes. Plant it on the north edge so it doesn't shade beds.",
       "yield_per_plant_lbs" : 0.5
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         60,
         70
       ],
+      "edible" : "the leaves and flowers",
       "family" : "Mint (Lamiaceae)",
       "frost_tender" : true,
+      "good_with" : [
+        "tomato",
+        "pepper",
+        "eggplant",
+        "okra",
+        "lemongrass"
+      ],
       "harvest_signs" : "Pinch tops above a leaf pair weekly, and remove flower spikes.",
       "id" : "basil",
       "ideal_sun_hours" : 8,
@@ -1809,15 +2184,21 @@
         1,
         0.90000000000000002
       ],
+      "keep_from" : [
+        "sage"
+      ],
       "mature_height_ft" : 2,
+      "medicinal" : "Basil tea is a folk remedy for an upset stomach and gas.",
       "method" : "Sow or transplant",
       "min_sun_hours" : 6,
       "moon_group" : "above",
       "name" : "Basil",
+      "neighbor_note" : "Left to flower, it feeds bees all summer. Likes the same water and heat as tomatoes and peppers; sage wants it drier.",
       "pests" : [
         "downymildew",
         "aphid"
       ],
+      "pets" : "Pet safe: Listed as non-toxic to cats and dogs.",
       "ph" : [
         6,
         7.5
@@ -1836,16 +2217,34 @@
       "season" : "Warm season",
       "seed_longevity" : 5,
       "spacing_in" : 12,
+      "tags" : [
+        "Edible",
+        "Medicinal",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Basil downy mildew is widespread in Florida. Grow resistant varieties (Prospera, Amazel, Rutgers Obsession).",
       "yield_per_plant_lbs" : 1
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         90,
         110
       ],
+      "edible" : "the fruit",
       "family" : "Rose (Rosaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "lettuce",
+        "spinach",
+        "onion",
+        "garlic",
+        "borage",
+        "thyme",
+        "snapbean",
+        "chives"
+      ],
       "harvest_signs" : "Fully red to the cap. Pick every 2 days.",
       "id" : "strawberry",
       "ideal_sun_hours" : 8,
@@ -1854,16 +2253,27 @@
         0.84999999999999998,
         0.75
       ],
+      "keep_from" : [
+        "broccoli",
+        "cabbage",
+        "cauliflower",
+        "collards",
+        "kale",
+        "brusselssprouts"
+      ],
       "mature_height_ft" : 1,
+      "medicinal" : "Strawberry leaf tea is an old remedy for a loose stomach.",
       "method" : "Transplant",
       "min_sun_hours" : 7,
       "moon_group" : "above",
       "name" : "Strawberry",
+      "neighbor_note" : "Borage brings bees and is said to sweeten the berries. The cabbage family stunts it.",
       "pests" : [
         "spidermite",
         "thrips",
         "slug"
       ],
+      "pets" : "Pet safe: The plant and what you harvest from it are non-toxic to cats and dogs. A little of the vegetable is a fine treat.",
       "ph" : [
         5.5,
         6.5
@@ -1877,16 +2287,37 @@
       "season" : "Cool season",
       "seed_longevity" : 1,
       "spacing_in" : 12,
+      "tags" : [
+        "Edible",
+        "Medicinal",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Grow as a winter annual from Florida-bred plugs (Florida Brilliance, Sensation). Use netting against birds and squirrels.",
       "yield_per_plant_lbs" : 1
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         60,
         75
       ],
+      "edible" : "the heads, stems and leaves",
       "family" : "Brassica (Brassicaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "onion",
+        "garlic",
+        "celery",
+        "dill",
+        "beet",
+        "chard",
+        "calendula",
+        "thyme",
+        "rosemary",
+        "sage",
+        "mint"
+      ],
       "harvest_signs" : "Tight green heads before the yellow buds open. Leave the plant for side shoots.",
       "id" : "broccoli",
       "ideal_sun_hours" : 8,
@@ -1895,16 +2326,23 @@
         1.05,
         0.94999999999999996
       ],
+      "keep_from" : [
+        "tomato",
+        "strawberry"
+      ],
       "mature_height_ft" : 2.5,
+      "medicinal" : "",
       "method" : "Transplant",
       "min_sun_hours" : 6,
       "moon_group" : "above",
       "name" : "Broccoli",
+      "neighbor_note" : "Strong-smelling herbs and onions make it harder for cabbage moths to find it, and dill and calendula bring in the tiny wasps that kill caterpillars.",
       "pests" : [
         "cabbagelooper",
         "diamondback",
         "aphid"
       ],
+      "pets" : "Pet safe: The plant and what you harvest from it are non-toxic to cats and dogs. A little of the vegetable is a fine treat.",
       "ph" : [
         6,
         6.7999999999999998
@@ -1922,16 +2360,36 @@
       "season" : "Cool season",
       "seed_longevity" : 5,
       "spacing_in" : 18,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Harvest side shoots for weeks after the main head. Bolts once days pass 85°F.",
       "yield_per_plant_lbs" : 1.5
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         70,
         90
       ],
+      "edible" : "the head and outer leaves",
       "family" : "Brassica (Brassicaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "onion",
+        "garlic",
+        "celery",
+        "dill",
+        "beet",
+        "chard",
+        "calendula",
+        "thyme",
+        "rosemary",
+        "sage",
+        "mint"
+      ],
       "harvest_signs" : "Firm heads. Cut before they split.",
       "id" : "cabbage",
       "ideal_sun_hours" : 8,
@@ -1940,16 +2398,23 @@
         1.05,
         0.94999999999999996
       ],
+      "keep_from" : [
+        "tomato",
+        "strawberry"
+      ],
       "mature_height_ft" : 1.5,
+      "medicinal" : "Cabbage juice is a folk remedy for stomach ulcers, and bruised leaves were laid on swellings.",
       "method" : "Transplant",
       "min_sun_hours" : 6,
       "moon_group" : "above",
       "name" : "Cabbage",
+      "neighbor_note" : "Strong-smelling herbs and onions make it harder for cabbage moths to find it, and dill and calendula bring in the tiny wasps that kill caterpillars.",
       "pests" : [
         "cabbagelooper",
         "diamondback",
         "aphid"
       ],
+      "pets" : "Pet safe: The plant and what you harvest from it are non-toxic to cats and dogs. A little of the vegetable is a fine treat.",
       "ph" : [
         6,
         6.7999999999999998
@@ -1966,16 +2431,37 @@
       "season" : "Cool season",
       "seed_longevity" : 4,
       "spacing_in" : 15,
+      "tags" : [
+        "Edible",
+        "Medicinal",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Steady water prevents split heads, which matters a lot in fast-draining sand.",
       "yield_per_plant_lbs" : 3
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         75,
         90
       ],
+      "edible" : "the head and leaves",
       "family" : "Brassica (Brassicaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "onion",
+        "garlic",
+        "celery",
+        "dill",
+        "beet",
+        "chard",
+        "calendula",
+        "thyme",
+        "rosemary",
+        "sage",
+        "mint"
+      ],
       "harvest_signs" : "Compact white curds, 6–8\" across.",
       "id" : "cauliflower",
       "ideal_sun_hours" : 8,
@@ -1984,16 +2470,23 @@
         1.05,
         0.94999999999999996
       ],
+      "keep_from" : [
+        "tomato",
+        "strawberry"
+      ],
       "mature_height_ft" : 2,
+      "medicinal" : "",
       "method" : "Transplant",
       "min_sun_hours" : 6,
       "moon_group" : "above",
       "name" : "Cauliflower",
+      "neighbor_note" : "Strong-smelling herbs and onions make it harder for cabbage moths to find it, and dill and calendula bring in the tiny wasps that kill caterpillars.",
       "pests" : [
         "cabbagelooper",
         "diamondback",
         "aphid"
       ],
+      "pets" : "Pet safe: The plant and what you harvest from it are non-toxic to cats and dogs. A little of the vegetable is a fine treat.",
       "ph" : [
         6,
         7
@@ -2009,16 +2502,36 @@
       "season" : "Cool season",
       "seed_longevity" : 4,
       "spacing_in" : 18,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Tie the leaves over the curd once it's egg-sized to keep it white (blanching).",
       "yield_per_plant_lbs" : 2
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         60,
         80
       ],
+      "edible" : "the leaves",
       "family" : "Brassica (Brassicaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "onion",
+        "garlic",
+        "celery",
+        "dill",
+        "beet",
+        "chard",
+        "calendula",
+        "thyme",
+        "rosemary",
+        "sage",
+        "mint"
+      ],
       "harvest_signs" : "Pick lower leaves continually and leave the crown.",
       "id" : "collards",
       "ideal_sun_hours" : 7,
@@ -2027,17 +2540,24 @@
         1,
         0.94999999999999996
       ],
+      "keep_from" : [
+        "tomato",
+        "strawberry"
+      ],
       "mature_height_ft" : 3,
+      "medicinal" : "",
       "method" : "Sow or transplant",
       "min_sun_hours" : 5,
       "moon_group" : "above",
       "name" : "Collards",
+      "neighbor_note" : "Strong-smelling herbs and onions make it harder for cabbage moths to find it, and dill and calendula bring in the tiny wasps that kill caterpillars.",
       "pests" : [
         "cabbagelooper",
         "diamondback",
         "aphid",
         "whitefly"
       ],
+      "pets" : "Pet safe: The plant and what you harvest from it are non-toxic to cats and dogs. A little of the vegetable is a fine treat.",
       "ph" : [
         6,
         7.5
@@ -2056,16 +2576,36 @@
       "season" : "Cool season",
       "seed_longevity" : 5,
       "spacing_in" : 18,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Tolerates more heat than other brassicas. Harvest lower leaves continually.",
       "yield_per_plant_lbs" : 3
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         55,
         65
       ],
+      "edible" : "the leaves",
       "family" : "Brassica (Brassicaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "onion",
+        "garlic",
+        "celery",
+        "dill",
+        "beet",
+        "chard",
+        "calendula",
+        "thyme",
+        "rosemary",
+        "sage",
+        "mint"
+      ],
       "harvest_signs" : "Lower leaves at 8–10\". Never strip more than a third.",
       "id" : "kale",
       "ideal_sun_hours" : 7,
@@ -2074,16 +2614,23 @@
         1,
         0.94999999999999996
       ],
+      "keep_from" : [
+        "tomato",
+        "strawberry"
+      ],
       "mature_height_ft" : 2.5,
+      "medicinal" : "",
       "method" : "Sow or transplant",
       "min_sun_hours" : 5,
       "moon_group" : "above",
       "name" : "Kale",
+      "neighbor_note" : "Strong-smelling herbs and onions make it harder for cabbage moths to find it, and dill and calendula bring in the tiny wasps that kill caterpillars.",
       "pests" : [
         "cabbagelooper",
         "diamondback",
         "aphid"
       ],
+      "pets" : "Pet safe: The plant and what you harvest from it are non-toxic to cats and dogs. A little of the vegetable is a fine treat.",
       "ph" : [
         6,
         7.5
@@ -2101,16 +2648,29 @@
       "season" : "Cool season",
       "seed_longevity" : 4,
       "spacing_in" : 15,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Light frost improves the flavor. Lacinato tolerates Florida heat a little better.",
       "yield_per_plant_lbs" : 2
     },
     {
+      "caution" : "A mustard plaster left on too long blisters the skin.",
       "days_to_maturity" : [
         35,
         45
       ],
+      "edible" : "the leaves; the flowers and seeds too",
       "family" : "Brassica (Brassicaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "peas",
+        "lettuce",
+        "onion",
+        "dill"
+      ],
       "harvest_signs" : "Young leaves at 4–6\" for salad, larger ones for cooking.",
       "id" : "mustard",
       "ideal_sun_hours" : 6,
@@ -2119,16 +2679,23 @@
         1,
         0.94999999999999996
       ],
+      "keep_from" : [
+        "strawberry",
+        "turnip"
+      ],
       "mature_height_ft" : 1.5,
+      "medicinal" : "Ground mustard seed made the old mustard plaster for chest colds and sore muscles.",
       "method" : "Direct sow",
       "min_sun_hours" : 4,
       "moon_group" : "above",
       "name" : "Mustard greens",
+      "neighbor_note" : "Flea beetles and harlequin bugs prefer it, so a row of mustard draws them off cabbage and broccoli.",
       "pests" : [
         "aphid",
         "cabbagelooper",
         "fleabeetle"
       ],
+      "pets" : "",
       "ph" : [
         6,
         7.5
@@ -2147,16 +2714,35 @@
       "season" : "Cool season",
       "seed_longevity" : 4,
       "spacing_in" : 6,
+      "tags" : [
+        "Edible",
+        "Medicinal",
+        "Good neighbor",
+        "Poisonous"
+      ],
       "tip" : "Very fast. Succession-sow every 3 weeks.",
       "yield_per_plant_lbs" : 0.75
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         45,
         60
       ],
+      "edible" : "the leaves",
       "family" : "Aster (Asteraceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "carrot",
+        "radish",
+        "strawberry",
+        "chives",
+        "onion",
+        "garlic",
+        "cilantro",
+        "calendula",
+        "beet"
+      ],
       "harvest_signs" : "Outer leaves as needed, or whole heads before bolting.",
       "id" : "lettuce",
       "ideal_sun_hours" : 6,
@@ -2165,16 +2751,22 @@
         1,
         0.94999999999999996
       ],
+      "keep_from" : [
+
+      ],
       "mature_height_ft" : 1,
+      "medicinal" : "",
       "method" : "Sow or transplant",
       "min_sun_hours" : 4,
       "moon_group" : "above",
       "name" : "Lettuce",
+      "neighbor_note" : "Tucks into the shade of taller crops, which keeps it from bolting. Chives and garlic put off aphids.",
       "pests" : [
         "aphid",
         "leafminer",
         "slug"
       ],
+      "pets" : "Pet safe: The plant and what you harvest from it are non-toxic to cats and dogs. A little of the vegetable is a fine treat.",
       "ph" : [
         6,
         7
@@ -2192,16 +2784,31 @@
       "season" : "Cool season",
       "seed_longevity" : 5,
       "spacing_in" : 10,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Bolts and turns bitter above about 80°F. In Feb plantings, use a spot with afternoon shade. Seed won't germinate in hot soil above 80°F.",
       "yield_per_plant_lbs" : 0.59999999999999998
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         40,
         50
       ],
+      "edible" : "the leaves",
       "family" : "Beet\/spinach (Amaranthaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "strawberry",
+        "peas",
+        "radish",
+        "lettuce",
+        "cilantro",
+        "onion"
+      ],
       "harvest_signs" : "Outer leaves at 3–4\". Harvest everything at the first sign of bolting.",
       "id" : "spinach",
       "ideal_sun_hours" : 6,
@@ -2210,15 +2817,21 @@
         1,
         0.94999999999999996
       ],
+      "keep_from" : [
+        "potato"
+      ],
       "mature_height_ft" : 1,
+      "medicinal" : "",
       "method" : "Direct sow",
       "min_sun_hours" : 4,
       "moon_group" : "above",
       "name" : "Spinach",
+      "neighbor_note" : "Peas shade it and feed it as the weather warms.",
       "pests" : [
         "leafminer",
         "aphid"
       ],
+      "pets" : "",
       "ph" : [
         6.5,
         7.5
@@ -2234,16 +2847,29 @@
       "season" : "Cool season",
       "seed_longevity" : 3,
       "spacing_in" : 4,
+      "tags" : [
+        "Edible",
+        "Good neighbor"
+      ],
       "tip" : "Needs higher pH than most crops. Lime acidic Florida sand first. The season is short, so sow promptly.",
       "yield_per_plant_lbs" : 0.29999999999999999
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         50,
         60
       ],
+      "edible" : "the leaves and stalks",
       "family" : "Beet\/spinach (Amaranthaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "onion",
+        "garlic",
+        "snapbean",
+        "cabbage",
+        "lettuce"
+      ],
       "harvest_signs" : "Outer stalks at 8–12\".",
       "id" : "chard",
       "ideal_sun_hours" : 6,
@@ -2252,15 +2878,21 @@
         1,
         0.94999999999999996
       ],
+      "keep_from" : [
+        "potato"
+      ],
       "mature_height_ft" : 2,
+      "medicinal" : "",
       "method" : "Sow or transplant",
       "min_sun_hours" : 4,
       "moon_group" : "above",
       "name" : "Swiss chard",
+      "neighbor_note" : "Beans feed it; onions and garlic put off leafminers and aphids.",
       "pests" : [
         "leafminer",
         "aphid"
       ],
+      "pets" : "",
       "ph" : [
         6,
         7.5
@@ -2279,16 +2911,32 @@
       "season" : "Cool season",
       "seed_longevity" : 4,
       "spacing_in" : 12,
+      "tags" : [
+        "Edible",
+        "Good neighbor"
+      ],
       "tip" : "Often lives into early summer in Central Florida. Pick outer leaves.",
       "yield_per_plant_lbs" : 2
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         55,
         70
       ],
+      "edible" : "the peas, the pods of snow and snap kinds, and the shoot tips",
       "family" : "Legume (Fabaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "carrot",
+        "radish",
+        "turnip",
+        "cucumber",
+        "corn",
+        "lettuce",
+        "spinach",
+        "mint"
+      ],
       "harvest_signs" : "Snow peas while flat, snap peas when plump and crisp.",
       "id" : "peas",
       "ideal_sun_hours" : 8,
@@ -2297,15 +2945,25 @@
         1.1499999999999999,
         1.1000000000000001
       ],
+      "keep_from" : [
+        "onion",
+        "garlic",
+        "chives",
+        "leek",
+        "greenonion"
+      ],
       "mature_height_ft" : 4,
+      "medicinal" : "",
       "method" : "Direct sow",
       "min_sun_hours" : 6,
       "moon_group" : "above",
       "name" : "English \/ snow pea",
+      "neighbor_note" : "Adds nitrogen for leafy neighbors. The onion family stunts peas.",
       "pests" : [
         "aphid",
         "powderymildew"
       ],
+      "pets" : "Pet safe: The plant and what you harvest from it are non-toxic to cats and dogs. A little of the vegetable is a fine treat.",
       "ph" : [
         6,
         7.5
@@ -2322,16 +2980,32 @@
       "season" : "Cool season",
       "seed_longevity" : 3,
       "spacing_in" : 2,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Snow and snap peas outperform shelling peas in Florida's short cool season.",
       "yield_per_plant_lbs" : 0.25
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         55,
         65
       ],
+      "edible" : "the roots and the leaves",
       "family" : "Beet\/spinach (Amaranthaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "onion",
+        "garlic",
+        "lettuce",
+        "broccoli",
+        "cabbage",
+        "kale",
+        "snapbean"
+      ],
       "harvest_signs" : "Golf-ball to tennis-ball size. Greens are edible too.",
       "id" : "beet",
       "ideal_sun_hours" : 7,
@@ -2340,15 +3014,21 @@
         1.05,
         0.94999999999999996
       ],
+      "keep_from" : [
+
+      ],
       "mature_height_ft" : 1,
+      "medicinal" : "",
       "method" : "Direct sow",
       "min_sun_hours" : 5,
       "moon_group" : "below",
       "name" : "Beet",
+      "neighbor_note" : "Its leaves are rich in minerals and make good mulch for the bed.",
       "pests" : [
         "leafminer",
         "nematode"
       ],
+      "pets" : "Pet safe: The plant and what you harvest from it are non-toxic to cats and dogs. A little of the vegetable is a fine treat.",
       "ph" : [
         6,
         7.5
@@ -2365,16 +3045,35 @@
       "season" : "Cool season",
       "seed_longevity" : 4,
       "spacing_in" : 3,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Each seed is a cluster, so thin to 3 inches. Boron deficiency (black heart) is common in Florida sand.",
       "yield_per_plant_lbs" : 0.29999999999999999
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         65,
         80
       ],
+      "edible" : "the roots; the leaves in small amounts",
       "family" : "Carrot family (Apiaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "onion",
+        "leek",
+        "chives",
+        "greenonion",
+        "rosemary",
+        "sage",
+        "lettuce",
+        "tomato",
+        "peas",
+        "radish"
+      ],
       "harvest_signs" : "Shoulders at ¾–1\". Loosen the soil and pull.",
       "id" : "carrot",
       "ideal_sun_hours" : 8,
@@ -2383,16 +3082,23 @@
         1.05,
         0.94999999999999996
       ],
+      "keep_from" : [
+        "dill",
+        "anise"
+      ],
       "mature_height_ft" : 1,
+      "medicinal" : "",
       "method" : "Direct sow",
       "min_sun_hours" : 6,
       "moon_group" : "below",
       "name" : "Carrot",
+      "neighbor_note" : "Onions and leeks hide its smell from carrot flies. Dill and anise are close cousins that stunt it and swap pests.",
       "pests" : [
         "nematode",
         "wireworm",
         "parsleyworm"
       ],
+      "pets" : "Pet safe: The plant and what you harvest from it are non-toxic to cats and dogs. A little of the vegetable is a fine treat.",
       "ph" : [
         6,
         6.7999999999999998
@@ -2410,16 +3116,31 @@
       "season" : "Cool season",
       "seed_longevity" : 3,
       "spacing_in" : 2,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Loose sand grows straight carrots, but root-knot nematodes cause forking. Solarize the bed in summer.",
       "yield_per_plant_lbs" : 0.14999999999999999
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         25,
         35
       ],
+      "edible" : "the roots, the leaves and the green seed pods",
       "family" : "Brassica (Brassicaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "lettuce",
+        "cucumber",
+        "peas",
+        "carrot",
+        "squash",
+        "spinach"
+      ],
       "harvest_signs" : "At ¾–1\", 25–30 days after sowing. They turn pithy fast.",
       "id" : "radish",
       "ideal_sun_hours" : 6,
@@ -2428,15 +3149,21 @@
         0.90000000000000002,
         0.84999999999999998
       ],
+      "keep_from" : [
+
+      ],
       "mature_height_ft" : 0.69999999999999996,
+      "medicinal" : "",
       "method" : "Direct sow",
       "min_sun_hours" : 4,
       "moon_group" : "below",
       "name" : "Radish",
+      "neighbor_note" : "Up in days, so it marks slow rows like carrots and loosens the soil for them. Draws flea beetles off other crops.",
       "pests" : [
         "fleabeetle",
         "aphid"
       ],
+      "pets" : "Pet safe: The plant and what you harvest from it are non-toxic to cats and dogs. A little of the vegetable is a fine treat.",
       "ph" : [
         6,
         7
@@ -2455,16 +3182,30 @@
       "season" : "Cool season",
       "seed_longevity" : 5,
       "spacing_in" : 2,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Sow between slow crops (carrots, broccoli) as a row marker and quick harvest.",
       "yield_per_plant_lbs" : 0.080000000000000002
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         40,
         60
       ],
+      "edible" : "the roots and the leaves",
       "family" : "Brassica (Brassicaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "peas",
+        "onion",
+        "garlic",
+        "thyme",
+        "mint"
+      ],
       "harvest_signs" : "Roots at 2–3\". Greens any time.",
       "id" : "turnip",
       "ideal_sun_hours" : 7,
@@ -2473,16 +3214,23 @@
         1.05,
         0.94999999999999996
       ],
+      "keep_from" : [
+        "potato",
+        "mustard"
+      ],
       "mature_height_ft" : 1,
+      "medicinal" : "",
       "method" : "Direct sow",
       "min_sun_hours" : 5,
       "moon_group" : "below",
       "name" : "Turnip",
+      "neighbor_note" : "Peas feed it.",
       "pests" : [
         "aphid",
         "cabbagelooper",
         "fleabeetle"
       ],
+      "pets" : "Pet safe: The plant and what you harvest from it are non-toxic to cats and dogs. A little of the vegetable is a fine treat.",
       "ph" : [
         6,
         7.5
@@ -2501,16 +3249,34 @@
       "season" : "Cool season",
       "seed_longevity" : 4,
       "spacing_in" : 4,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "A two-for-one crop: greens plus roots.",
       "yield_per_plant_lbs" : 0.40000000000000002
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         120,
         160
       ],
+      "edible" : "the bulb and the green tops",
       "family" : "Allium (Amaryllidaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "carrot",
+        "beet",
+        "lettuce",
+        "tomato",
+        "pepper",
+        "strawberry",
+        "broccoli",
+        "cabbage",
+        "chard"
+      ],
       "harvest_signs" : "Tops fall over and brown. Cure 2–3 weeks in shade.",
       "id" : "onion",
       "ideal_sun_hours" : 9,
@@ -2519,14 +3285,24 @@
         1.05,
         0.75
       ],
+      "keep_from" : [
+        "snapbean",
+        "limabean",
+        "southernpea",
+        "peas",
+        "sage"
+      ],
       "mature_height_ft" : 1.5,
+      "medicinal" : "Onion syrup with honey is an old cough remedy.",
       "method" : "Sow or transplant",
       "min_sun_hours" : 7,
       "moon_group" : "below",
       "name" : "Bulb onion",
+      "neighbor_note" : "Its smell hides carrots and cabbages from their pests. It stunts beans and peas.",
       "pests" : [
         "thrips"
       ],
+      "pets" : "Toxic to pets: Onions and their relatives break down a pet's red blood cells. Cats are the most sensitive, and cooked or dried is as bad as raw. Signs can take a few days to show.",
       "ph" : [
         6,
         7
@@ -2542,16 +3318,34 @@
       "season" : "Cool season",
       "seed_longevity" : 1,
       "spacing_in" : 4,
+      "tags" : [
+        "Edible",
+        "Medicinal",
+        "Good neighbor",
+        "Toxic to pets"
+      ],
       "tip" : "Short-day varieties only (Texas Grano 502, Granex, Red Creole). Long-day types never bulb in Florida.",
       "yield_per_plant_lbs" : 0.5
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         50,
         70
       ],
+      "edible" : "the whole plant",
       "family" : "Allium (Amaryllidaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "carrot",
+        "beet",
+        "lettuce",
+        "tomato",
+        "pepper",
+        "strawberry",
+        "broccoli",
+        "cabbage"
+      ],
       "harvest_signs" : "Pencil-thick and 6–8\" tall.",
       "id" : "greenonion",
       "ideal_sun_hours" : 7,
@@ -2560,14 +3354,23 @@
         1,
         1
       ],
+      "keep_from" : [
+        "snapbean",
+        "limabean",
+        "southernpea",
+        "peas"
+      ],
       "mature_height_ft" : 1.5,
+      "medicinal" : "",
       "method" : "Sow or transplant",
       "min_sun_hours" : 5,
       "moon_group" : "below",
       "name" : "Green onion \/ bunching",
+      "neighbor_note" : "Small enough to tuck between anything. Its smell puts off aphids and carrot flies; it stunts beans and peas.",
       "pests" : [
         "thrips"
       ],
+      "pets" : "Toxic to pets: Onions and their relatives break down a pet's red blood cells. Cats are the most sensitive, and cooked or dried is as bad as raw. Signs can take a few days to show.",
       "ph" : [
         6,
         7
@@ -2587,16 +3390,33 @@
       "season" : "Cool season",
       "seed_longevity" : 1,
       "spacing_in" : 2,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Toxic to pets"
+      ],
       "tip" : "Perennial bunching types can stay in the ground year-round with some summer shade.",
       "yield_per_plant_lbs" : 0.10000000000000001
     },
     {
+      "caution" : "Large amounts thin the blood: mention it before surgery or with blood thinners.",
       "days_to_maturity" : [
         180,
         240
       ],
+      "edible" : "the cloves, the green tops and the flower stalks",
       "family" : "Allium (Amaryllidaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "tomato",
+        "strawberry",
+        "broccoli",
+        "cabbage",
+        "kale",
+        "carrot",
+        "beet",
+        "lettuce"
+      ],
       "harvest_signs" : "Lower third of the leaves brown (Apr–May in Florida). Cure 3–4 weeks.",
       "id" : "garlic",
       "ideal_sun_hours" : 8,
@@ -2605,14 +3425,23 @@
         1,
         0.69999999999999996
       ],
+      "keep_from" : [
+        "snapbean",
+        "limabean",
+        "southernpea",
+        "peas"
+      ],
       "mature_height_ft" : 2,
+      "medicinal" : "Eaten for colds and for the heart and blood pressure; one of the better-studied kitchen remedies.",
       "method" : "Slips \/ sets \/ cloves",
       "min_sun_hours" : 6,
       "moon_group" : "below",
       "name" : "Garlic",
+      "neighbor_note" : "Puts off aphids and spider mites. It stunts beans and peas.",
       "pests" : [
         "thrips"
       ],
+      "pets" : "Toxic to pets: Onions and their relatives break down a pet's red blood cells. Cats are the most sensitive, and cooked or dried is as bad as raw. Signs can take a few days to show.",
       "ph" : [
         6,
         7
@@ -2626,16 +3455,32 @@
       "season" : "Cool season",
       "seed_longevity" : 1,
       "spacing_in" : 6,
+      "tags" : [
+        "Edible",
+        "Medicinal",
+        "Good neighbor",
+        "Toxic to pets",
+        "Poisonous"
+      ],
       "tip" : "Use softneck or Creole types. Chill cloves in the fridge for 6–8 weeks before planting to trigger bulbing.",
       "yield_per_plant_lbs" : 0.12
     },
     {
+      "caution" : "Green skin, sprouts, leaves and berries are poisonous. Cut green parts away deeply.",
       "days_to_maturity" : [
         90,
         110
       ],
+      "edible" : "the tubers, cooked",
       "family" : "Nightshade (Solanaceae)",
       "frost_tender" : true,
+      "good_with" : [
+        "snapbean",
+        "corn",
+        "cabbage",
+        "calendula",
+        "cilantro"
+      ],
       "harvest_signs" : "New potatoes when the plants flower. Full-size 2 weeks after the vines die back.",
       "id" : "potato",
       "ideal_sun_hours" : 9,
@@ -2644,17 +3489,29 @@
         1.1499999999999999,
         0.75
       ],
+      "keep_from" : [
+        "tomato",
+        "eggplant",
+        "pepper",
+        "cucumber",
+        "squash",
+        "pumpkin",
+        "sunflower"
+      ],
       "mature_height_ft" : 2,
+      "medicinal" : "",
       "method" : "Slips \/ sets \/ cloves",
       "min_sun_hours" : 7,
       "moon_group" : "below",
       "name" : "Irish potato",
+      "neighbor_note" : "Bush beans put off potato beetles. Tomato, eggplant and pepper are cousins that share its blights.",
       "pests" : [
         "wireworm",
         "fleabeetle",
         "aphid",
         "blight"
       ],
+      "pets" : "Toxic to pets: Leaves, sprouts and green or raw tubers hold a nightshade poison. Plain cooked potato is harmless.",
       "ph" : [
         5,
         6
@@ -2668,16 +3525,31 @@
       "season" : "Cool season",
       "seed_longevity" : 1,
       "spacing_in" : 12,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Toxic to pets",
+        "Poisonous"
+      ],
       "tip" : "Plant certified seed potatoes. Acidic soil (pH 5–6) prevents scab, so don't lime potato beds.",
       "yield_per_plant_lbs" : 1.5
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         40,
         55
       ],
+      "edible" : "the leaves, stems, roots and the seeds (coriander)",
       "family" : "Carrot family (Apiaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "spinach",
+        "lettuce",
+        "tomato",
+        "potato",
+        "anise"
+      ],
       "harvest_signs" : "Cut leaves at 4–6\". Let some bolt for coriander seed.",
       "id" : "cilantro",
       "ideal_sun_hours" : 6,
@@ -2686,14 +3558,20 @@
         1,
         0.90000000000000002
       ],
+      "keep_from" : [
+
+      ],
       "mature_height_ft" : 2,
+      "medicinal" : "Coriander seed tea is a folk remedy for gas and an upset stomach.",
       "method" : "Direct sow",
       "min_sun_hours" : 4,
       "moon_group" : "above",
       "name" : "Cilantro",
+      "neighbor_note" : "Let some flower: the tiny blooms feed hoverflies and wasps that eat aphids and caterpillars.",
       "pests" : [
         "aphid"
       ],
+      "pets" : "Pet safe: Listed as non-toxic to cats and dogs.",
       "ph" : [
         6.2000000000000002,
         7
@@ -2710,16 +3588,34 @@
       "season" : "Cool season",
       "seed_longevity" : 3,
       "spacing_in" : 6,
+      "tags" : [
+        "Edible",
+        "Medicinal",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Bolts fast once it warms. Sow every 3 weeks. For summer, grow culantro (Eryngium foetidum) instead.",
       "yield_per_plant_lbs" : 0.29999999999999999
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         40,
         60
       ],
+      "edible" : "the leaves, flowers and seeds",
       "family" : "Carrot family (Apiaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "broccoli",
+        "cabbage",
+        "collards",
+        "kale",
+        "cucumber",
+        "lettuce",
+        "onion",
+        "corn"
+      ],
       "harvest_signs" : "Leaves any time, seed heads when they brown.",
       "id" : "dill",
       "ideal_sun_hours" : 8,
@@ -2728,15 +3624,22 @@
         1,
         0.90000000000000002
       ],
+      "keep_from" : [
+        "carrot",
+        "tomato"
+      ],
       "mature_height_ft" : 3,
+      "medicinal" : "Dill seed tea (gripe water) is an old remedy for gas and colic.",
       "method" : "Direct sow",
       "min_sun_hours" : 6,
       "moon_group" : "above",
       "name" : "Dill",
+      "neighbor_note" : "In flower it brings ladybugs and wasps that hunt caterpillars. It feeds black swallowtail caterpillars too: plant extra.",
       "pests" : [
         "parsleyworm",
         "aphid"
       ],
+      "pets" : "Pet safe: Listed as non-toxic to cats and dogs.",
       "ph" : [
         5.5,
         7
@@ -2755,16 +3658,30 @@
       "season" : "Cool season",
       "seed_longevity" : 3,
       "spacing_in" : 12,
+      "tags" : [
+        "Edible",
+        "Medicinal",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Its flowers attract the parasitic wasps that control hornworms and aphids.",
       "yield_per_plant_lbs" : 0.29999999999999999
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         70,
         90
       ],
+      "edible" : "the leaves and stems",
       "family" : "Carrot family (Apiaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "tomato",
+        "pepper",
+        "corn",
+        "chives"
+      ],
       "harvest_signs" : "Cut outer stems at the base.",
       "id" : "parsley",
       "ideal_sun_hours" : 6,
@@ -2773,14 +3690,20 @@
         1,
         0.94999999999999996
       ],
+      "keep_from" : [
+        "mint"
+      ],
       "mature_height_ft" : 1,
+      "medicinal" : "Chewed to freshen breath, and drunk as a tea to shed water.",
       "method" : "Sow or transplant",
       "min_sun_hours" : 4,
       "moon_group" : "above",
       "name" : "Parsley",
+      "neighbor_note" : "Flowers in its second year and feeds hoverflies. Black swallowtail caterpillars eat it.",
       "pests" : [
         "parsleyworm"
       ],
+      "pets" : "Toxic to pets: A sprig is harmless, but eaten in quantity it makes a pet's skin burn in sunlight.",
       "ph" : [
         6,
         7
@@ -2799,16 +3722,34 @@
       "season" : "Cool season",
       "seed_longevity" : 2,
       "spacing_in" : 10,
+      "tags" : [
+        "Edible",
+        "Medicinal",
+        "Good neighbor",
+        "Toxic to pets"
+      ],
       "tip" : "Slow to germinate (3+ weeks). Soak the seed. Black swallowtail caterpillars on it are worth sharing.",
       "yield_per_plant_lbs" : 0.5
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         90,
         125
       ],
+      "edible" : "the stalks, leaves and seeds",
       "family" : "Carrot family (Apiaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "leek",
+        "onion",
+        "cabbage",
+        "cauliflower",
+        "broccoli",
+        "tomato",
+        "snapbean",
+        "spinach"
+      ],
       "harvest_signs" : "Cut outer stalks once they're 6\" or taller, or cut the whole plant at the soil line.",
       "id" : "celery",
       "ideal_sun_hours" : 7,
@@ -2817,16 +3758,23 @@
         1.05,
         1
       ],
+      "keep_from" : [
+        "corn",
+        "potato"
+      ],
       "mature_height_ft" : 2,
+      "medicinal" : "",
       "method" : "Transplant",
       "min_sun_hours" : 5,
       "moon_group" : "above",
       "name" : "Celery",
+      "neighbor_note" : "Its smell puts off the white cabbage butterfly.",
       "pests" : [
         "aphid",
         "leafminer",
         "nematode"
       ],
+      "pets" : "Pet safe: The plant and what you harvest from it are non-toxic to cats and dogs. A little of the vegetable is a fine treat.",
       "ph" : [
         6,
         7
@@ -2845,16 +3793,31 @@
       "season" : "Cool season",
       "seed_longevity" : 3,
       "spacing_in" : 9,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Shallow roots and a big appetite: never let it dry out, and feed it every 2–3 weeks. The seed is tiny and needs light, so press it onto the soil and don't cover it.",
       "yield_per_plant_lbs" : 1.5
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         80,
         99
       ],
+      "edible" : "the leaves and flowers",
       "family" : "Allium (Amaryllidaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "carrot",
+        "tomato",
+        "lettuce",
+        "strawberry",
+        "broccoli",
+        "parsley"
+      ],
       "harvest_signs" : "Snip leaves 1–2\" above the soil once they're 6\" tall. The flowers are edible too.",
       "id" : "chives",
       "ideal_sun_hours" : 6,
@@ -2863,15 +3826,24 @@
         1,
         0.90000000000000002
       ],
+      "keep_from" : [
+        "snapbean",
+        "limabean",
+        "southernpea",
+        "peas"
+      ],
       "mature_height_ft" : 1,
+      "medicinal" : "",
       "method" : "Sow or transplant",
       "min_sun_hours" : 4,
       "moon_group" : "above",
       "name" : "Chives",
+      "neighbor_note" : "Puts off aphids, and bees love the flowers. It stunts beans and peas.",
       "pests" : [
         "thrips",
         "aphid"
       ],
+      "pets" : "Toxic to pets: Onions and their relatives break down a pet's red blood cells. Cats are the most sensitive, and cooked or dried is as bad as raw. Signs can take a few days to show.",
       "ph" : [
         6,
         7
@@ -2888,16 +3860,30 @@
       "season" : "Cool season",
       "seed_longevity" : 1,
       "spacing_in" : 6,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Toxic to pets"
+      ],
       "tip" : "Comes back for years in a pot. Give it afternoon shade in summer. The seed only keeps about a year, so sow fresh.",
       "yield_per_plant_lbs" : 0.25
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         75,
         90
       ],
+      "edible" : "the leaves",
       "family" : "Mint (Lamiaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "cabbage",
+        "broccoli",
+        "kale",
+        "tomato",
+        "peas"
+      ],
       "harvest_signs" : "Cut stems just above a pair of leaves. Flavor is strongest right before it flowers.",
       "id" : "mint",
       "ideal_sun_hours" : 6,
@@ -2906,16 +3892,22 @@
         1.1499999999999999,
         1.1000000000000001
       ],
+      "keep_from" : [
+        "parsley"
+      ],
       "mature_height_ft" : 2,
+      "medicinal" : "Mint tea settles the stomach and eases a stuffy head.",
       "method" : "Sow or transplant",
       "min_sun_hours" : 3,
       "moon_group" : "above",
       "name" : "Mint",
+      "neighbor_note" : "Its smell puts off cabbage moths, ants and flea beetles. Keep it in a pot set beside the bed: in the ground it takes over.",
       "pests" : [
         "spidermite",
         "aphid",
         "whitefly"
       ],
+      "pets" : "Toxic to pets: Mint oils upset a cat's or dog's stomach if they eat a lot of it. A nibble does no harm.",
       "ph" : [
         6,
         7
@@ -2935,16 +3927,29 @@
       "season" : "Cool season",
       "seed_longevity" : 2,
       "spacing_in" : 18,
+      "tags" : [
+        "Edible",
+        "Medicinal",
+        "Good neighbor",
+        "Toxic to pets"
+      ],
       "tip" : "Grow it in a pot, because its runners take over a bed. Morning sun and afternoon shade suit it in Florida. Peppermint grown from seed varies in flavor; true peppermint is normally grown from cuttings.",
       "yield_per_plant_lbs" : 0.75
     },
     {
+      "caution" : "Do not eat it or drink it as tea. Pennyroyal oil has killed people, and the plant is dangerous in pregnancy and to pets.",
       "days_to_maturity" : [
         80,
         100
       ],
+      "edible" : "",
       "family" : "Mint (Lamiaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "cabbage",
+        "broccoli",
+        "kale"
+      ],
       "harvest_signs" : "Don't harvest it for eating or tea. Trim it to keep it tidy.",
       "id" : "pennyroyal",
       "ideal_sun_hours" : 6,
@@ -2953,14 +3958,20 @@
         1.1499999999999999,
         1.1000000000000001
       ],
+      "keep_from" : [
+
+      ],
       "mature_height_ft" : 1,
+      "medicinal" : "Once a tea for colds and a strewing herb against fleas. It is no longer thought safe to take.",
       "method" : "Sow or transplant",
       "min_sun_hours" : 3,
       "moon_group" : "above",
       "name" : "Pennyroyal",
+      "neighbor_note" : "Grown as a low mat that puts off ants, fleas and flea beetles. Keep it in a pot; it spreads like mint.",
       "pests" : [
         "spidermite"
       ],
+      "pets" : "Toxic to pets: The oil damages the liver of cats and dogs. Never use it as a home flea remedy.",
       "ph" : [
         6,
         7.5
@@ -2978,16 +3989,31 @@
       "season" : "Cool season",
       "seed_longevity" : 2,
       "spacing_in" : 12,
+      "tags" : [
+        "Medicinal",
+        "Good neighbor",
+        "Toxic to pets",
+        "Poisonous"
+      ],
       "tip" : "Not for eating or tea: pennyroyal is poisonous to people and pets, and its oil is dangerous even in small amounts. Grow it as a low, scented ground cover in a pot, out of reach of children and pets.",
       "yield_per_plant_lbs" : 0
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         60,
         90
       ],
+      "edible" : "the leaves and flowers, as tea and seasoning",
       "family" : "Mint (Lamiaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "tomato",
+        "squash",
+        "cucumber",
+        "echinacea",
+        "butterflyweed"
+      ],
       "harvest_signs" : "Cut flower stems when the first rings of bloom open. Leaves make a lemony tea.",
       "id" : "lemonmint",
       "ideal_sun_hours" : 8,
@@ -2996,14 +4022,20 @@
         1,
         0.80000000000000004
       ],
+      "keep_from" : [
+
+      ],
       "mature_height_ft" : 2.5,
+      "medicinal" : "Bee balm tea is a folk remedy for colds and sore throats.",
       "method" : "Sow or transplant",
       "min_sun_hours" : 6,
       "moon_group" : "above",
       "name" : "Lemon Mint (Bee Balm)",
+      "neighbor_note" : "A top bee and butterfly plant: put it near anything that needs pollinating.",
       "pests" : [
         "powderymildew"
       ],
+      "pets" : "Pet safe: Listed as non-toxic to cats and dogs.",
       "ph" : [
         6,
         7.5
@@ -3021,16 +4053,28 @@
       "season" : "Cool season",
       "seed_longevity" : 3,
       "spacing_in" : 12,
+      "tags" : [
+        "Edible",
+        "Medicinal",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "A bee balm, not a true mint, and it lives one season. Sow in fall for purple spring flowers that bees and butterflies crowd onto. Leave a few seed heads and it replants itself.",
       "yield_per_plant_lbs" : 0
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         75,
         120
       ],
+      "edible" : "the seeds, leaves and flowers",
       "family" : "Carrot family (Apiaceae)",
       "frost_tender" : true,
+      "good_with" : [
+        "cilantro",
+        "cabbage"
+      ],
       "harvest_signs" : "Leaves any time. For seed, cut the heads when they turn gray-brown and dry them in a paper bag.",
       "id" : "anise",
       "ideal_sun_hours" : 8,
@@ -3039,15 +4083,21 @@
         1,
         0.80000000000000004
       ],
+      "keep_from" : [
+        "carrot"
+      ],
       "mature_height_ft" : 2,
+      "medicinal" : "Anise seed tea is taken for gas, coughs and to settle the stomach.",
       "method" : "Direct sow",
       "min_sun_hours" : 6,
       "moon_group" : "above",
       "name" : "Anise",
+      "neighbor_note" : "Its flowers feed wasps that kill caterpillars. Cilantro sown beside it helps both sprout.",
       "pests" : [
         "aphid",
         "parsleyworm"
       ],
+      "pets" : "",
       "ph" : [
         6,
         7
@@ -3064,16 +4114,32 @@
       "season" : "Cool season",
       "seed_longevity" : 3,
       "spacing_in" : 8,
+      "tags" : [
+        "Edible",
+        "Medicinal",
+        "Good neighbor"
+      ],
       "tip" : "Sow it where it will grow, because its taproot hates being moved. Leaves are ready in about 10 weeks; the seeds need about 4 months of mild weather. Cover it on frost nights.",
       "yield_per_plant_lbs" : 0.10000000000000001
     },
     {
+      "caution" : "Not for use in pregnancy. Some people get a rash from handling it.",
       "days_to_maturity" : [
         110,
         130
       ],
+      "edible" : "",
       "family" : "Aster (Asteraceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "broccoli",
+        "cabbage",
+        "tomato",
+        "rosemary",
+        "thyme",
+        "lavender",
+        "echinacea"
+      ],
       "harvest_signs" : "Cut flower heads when fully open, for vases or drying.",
       "id" : "yarrow",
       "ideal_sun_hours" : 8,
@@ -3082,15 +4148,21 @@
         0.80000000000000004,
         0.69999999999999996
       ],
+      "keep_from" : [
+
+      ],
       "mature_height_ft" : 2.5,
+      "medicinal" : "The leaves were pressed on cuts to stop bleeding, and the tea was drunk for fevers and colds.",
       "method" : "Sow or transplant",
       "min_sun_hours" : 6,
       "moon_group" : "above",
       "name" : "Yarrow",
+      "neighbor_note" : "One of the best plants for bringing in ladybugs, hoverflies and tiny wasps. Good at the end of any bed.",
       "pests" : [
         "aphid",
         "powderymildew"
       ],
+      "pets" : "Toxic to pets: Listed as toxic to cats and dogs: drooling, vomiting and diarrhea if eaten.",
       "ph" : [
         5.5,
         7.5
@@ -3108,16 +4180,33 @@
       "season" : "Cool season",
       "seed_longevity" : 3,
       "spacing_in" : 15,
+      "tags" : [
+        "Medicinal",
+        "Good neighbor",
+        "Toxic to pets",
+        "Poisonous"
+      ],
       "tip" : "Its flat flower heads feed ladybugs, lacewings, and the tiny wasps that kill caterpillars and aphids. Needs fast-draining soil and little water. The seed needs light, so barely cover it.",
       "yield_per_plant_lbs" : 0
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         80,
         110
       ],
+      "edible" : "the leaves and flowers",
       "family" : "Mint (Lamiaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "cabbage",
+        "broccoli",
+        "carrot",
+        "snapbean",
+        "sage",
+        "thyme",
+        "lavender"
+      ],
       "harvest_signs" : "Snip soft tips, never into bare wood. Take no more than a third at a time.",
       "id" : "rosemary",
       "ideal_sun_hours" : 8,
@@ -3126,15 +4215,22 @@
         0.69999999999999996,
         0.65000000000000002
       ],
+      "keep_from" : [
+        "cucumber",
+        "pumpkin"
+      ],
       "mature_height_ft" : 4,
+      "medicinal" : "Rosemary tea and oil are used for memory, headaches and sore muscles.",
       "method" : "Sow or transplant",
       "min_sun_hours" : 6,
       "moon_group" : "above",
       "name" : "Rosemary",
+      "neighbor_note" : "Its scent puts off cabbage moths and carrot flies. Wants it dry, so keep it at the edge away from thirsty crops.",
       "pests" : [
         "spidermite",
         "powderymildew"
       ],
+      "pets" : "Pet safe: Listed as non-toxic to cats and dogs.",
       "ph" : [
         6,
         7.5
@@ -3153,16 +4249,34 @@
       "season" : "Warm season",
       "seed_longevity" : 2,
       "spacing_in" : 30,
+      "tags" : [
+        "Edible",
+        "Medicinal",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Loves Florida sun but drowns in summer rain, so grow it in a pot or a raised, sandy spot and water sparingly. Seed is slow (2–4 weeks) and often only a third comes up, so sow extra.",
       "yield_per_plant_lbs" : 0.5
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         85,
         95
       ],
+      "edible" : "the leaves and flowers",
       "family" : "Mint (Lamiaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "cabbage",
+        "broccoli",
+        "strawberry",
+        "eggplant",
+        "tomato",
+        "rosemary",
+        "sage",
+        "lavender"
+      ],
       "harvest_signs" : "Cut sprigs just before flowering, leaving at least 3\" of growth.",
       "id" : "thyme",
       "ideal_sun_hours" : 8,
@@ -3171,14 +4285,20 @@
         0.69999999999999996,
         0.65000000000000002
       ],
+      "keep_from" : [
+
+      ],
       "mature_height_ft" : 1,
+      "medicinal" : "Thyme tea is a long-standing remedy for coughs and sore throats.",
       "method" : "Sow or transplant",
       "min_sun_hours" : 6,
       "moon_group" : "above",
       "name" : "Thyme",
+      "neighbor_note" : "A low edging that puts off cabbage worms and feeds small bees.",
       "pests" : [
         "spidermite"
       ],
+      "pets" : "Pet safe: Listed as non-toxic to cats and dogs.",
       "ph" : [
         6,
         8
@@ -3196,16 +4316,33 @@
       "season" : "Cool season",
       "seed_longevity" : 3,
       "spacing_in" : 12,
+      "tags" : [
+        "Edible",
+        "Medicinal",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "Happy October to May. Summer heat and rain usually rot it, so keep it in a pot you can move under cover. Let the soil dry between waterings.",
       "yield_per_plant_lbs" : 0.20000000000000001
     },
     {
+      "caution" : "Not for daily use over months, or in pregnancy.",
       "days_to_maturity" : [
         75,
         90
       ],
+      "edible" : "the leaves and flowers",
       "family" : "Mint (Lamiaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "rosemary",
+        "cabbage",
+        "broccoli",
+        "carrot",
+        "strawberry",
+        "tomato",
+        "thyme"
+      ],
       "harvest_signs" : "Pick single leaves as needed. Stop heavy cutting two months before summer.",
       "id" : "sage",
       "ideal_sun_hours" : 8,
@@ -3214,16 +4351,24 @@
         0.75,
         0.69999999999999996
       ],
+      "keep_from" : [
+        "cucumber",
+        "onion",
+        "basil"
+      ],
       "mature_height_ft" : 2,
+      "medicinal" : "Sage tea is gargled for sore throats and drunk for hot flashes and sweating.",
       "method" : "Sow or transplant",
       "min_sun_hours" : 6,
       "moon_group" : "above",
       "name" : "Sage",
+      "neighbor_note" : "Puts off cabbage moths and carrot flies. Wants it drier than cucumbers and basil do.",
       "pests" : [
         "spidermite",
         "powderymildew",
         "whitefly"
       ],
+      "pets" : "Pet safe: Listed as non-toxic to cats and dogs.",
       "ph" : [
         6,
         7
@@ -3241,16 +4386,33 @@
       "season" : "Cool season",
       "seed_longevity" : 2,
       "spacing_in" : 18,
+      "tags" : [
+        "Edible",
+        "Medicinal",
+        "Good neighbor",
+        "Pet safe",
+        "Poisonous"
+      ],
       "tip" : "Treat it as a cool-season herb here. It rots in wet summer soil, so use a pot with sandy mix and give it air. Pick lightly the first year.",
       "yield_per_plant_lbs" : 0.40000000000000002
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         126,
         200
       ],
+      "edible" : "the flowers, in baking and tea",
       "family" : "Mint (Lamiaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "rosemary",
+        "thyme",
+        "sage",
+        "yarrow",
+        "echinacea",
+        "cabbage"
+      ],
       "harvest_signs" : "Cut flower spikes when the lowest buds just open, in the morning.",
       "id" : "lavender",
       "ideal_sun_hours" : 8,
@@ -3259,14 +4421,20 @@
         0.69999999999999996,
         0.59999999999999998
       ],
+      "keep_from" : [
+
+      ],
       "mature_height_ft" : 2,
+      "medicinal" : "The scent and the tea are used for sleep and nerves, and the oil for small burns and bites.",
       "method" : "Transplant",
       "min_sun_hours" : 6,
       "moon_group" : "above",
       "name" : "Lavender",
+      "neighbor_note" : "Draws bees and butterflies; its scent puts off moths and fleas.",
       "pests" : [
 
       ],
+      "pets" : "Toxic to pets: Eaten in quantity it causes nausea and vomiting, and the concentrated oil is worse, for cats above all. Brushing past it does no harm.",
       "ph" : [
         6.5,
         7.5
@@ -3283,16 +4451,30 @@
       "season" : "Cool season",
       "seed_longevity" : 3,
       "spacing_in" : 18,
+      "tags" : [
+        "Edible",
+        "Medicinal",
+        "Good neighbor",
+        "Toxic to pets"
+      ],
       "tip" : "English lavender struggles with Central Florida's humidity. Grow it in a pot of gritty mix, start it in fall, and expect it to fade in summer. Seed is slow: 3–4 weeks in the fridge on damp paper first helps.",
       "yield_per_plant_lbs" : 0
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         75,
         100
       ],
+      "edible" : "the lower stalks, and the leaves for tea",
       "family" : "Grass (Poaceae)",
       "frost_tender" : true,
+      "good_with" : [
+        "basil",
+        "pepper",
+        "tomato",
+        "okra"
+      ],
       "harvest_signs" : "Twist off outer stalks at the base once they're ½\" thick.",
       "id" : "lemongrass",
       "ideal_sun_hours" : 8,
@@ -3301,14 +4483,20 @@
         1,
         0.90000000000000002
       ],
+      "keep_from" : [
+
+      ],
       "mature_height_ft" : 4,
+      "medicinal" : "Lemongrass tea is drunk for fevers, stomach aches and to help sleep.",
       "method" : "Sow or transplant",
       "min_sun_hours" : 6,
       "moon_group" : "above",
       "name" : "Lemongrass",
+      "neighbor_note" : "A citronella cousin: a clump by the bed helps keep mosquitoes off you, and makes a windbreak.",
       "pests" : [
 
       ],
+      "pets" : "Toxic to pets: Eaten in quantity it upsets the stomach of cats and dogs. Cats like to chew it, so watch for it.",
       "ph" : [
         6,
         7.5
@@ -3326,16 +4514,32 @@
       "season" : "Summer \/ tropical",
       "seed_longevity" : 2,
       "spacing_in" : 30,
+      "tags" : [
+        "Edible",
+        "Medicinal",
+        "Good neighbor",
+        "Toxic to pets"
+      ],
       "tip" : "One of the few herbs that loves a Florida summer. Makes a 4-foot clump, so give it room away from small crops. Seed needs warmth (above 70°F) and light: press it in and barely cover.",
       "yield_per_plant_lbs" : 2
     },
     {
+      "caution" : "The leaves hold compounds that harm the liver in quantity: a garnish, not a salad.",
       "days_to_maturity" : [
         55,
         80
       ],
+      "edible" : "the flowers, and young leaves in small amounts",
       "family" : "Other",
       "frost_tender" : false,
+      "good_with" : [
+        "tomato",
+        "strawberry",
+        "squash",
+        "cucumber",
+        "pumpkin",
+        "cabbage"
+      ],
       "harvest_signs" : "Pick flowers as they open for salads and drinks. Young leaves taste like cucumber.",
       "id" : "borage",
       "ideal_sun_hours" : 8,
@@ -3344,15 +4548,21 @@
         1,
         0.84999999999999998
       ],
+      "keep_from" : [
+
+      ],
       "mature_height_ft" : 2.5,
+      "medicinal" : "Borage tea was drunk for fevers and to lift the spirits.",
       "method" : "Direct sow",
       "min_sun_hours" : 4,
       "moon_group" : "above",
       "name" : "Borage",
+      "neighbor_note" : "Bees can't leave it alone, so plant it by anything that needs pollinating. Said to put off tomato hornworms.",
       "pests" : [
         "aphid",
         "powderymildew"
       ],
+      "pets" : "Toxic to pets: Listed as toxic to cats and dogs: it upsets the stomach and irritates the skin.",
       "ph" : [
         6,
         7
@@ -3370,16 +4580,36 @@
       "season" : "Cool season",
       "seed_longevity" : 3,
       "spacing_in" : 15,
+      "tags" : [
+        "Edible",
+        "Medicinal",
+        "Good neighbor",
+        "Toxic to pets",
+        "Poisonous"
+      ],
       "tip" : "Blue flowers that bees can't leave alone, so plant it beside squash, cucumbers, and strawberries to get them pollinated. Sow in place; it dislikes transplanting. It replants itself and fades by May.",
       "yield_per_plant_lbs" : 0
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         60,
         98
       ],
+      "edible" : "the petals",
       "family" : "Aster (Asteraceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "tomato",
+        "lettuce",
+        "broccoli",
+        "cabbage",
+        "kale",
+        "carrot",
+        "peas",
+        "squash",
+        "potato"
+      ],
       "harvest_signs" : "Pick flowers when fully open, every 2–3 days. Dry the petals for teas and salves.",
       "id" : "calendula",
       "ideal_sun_hours" : 8,
@@ -3388,16 +4618,22 @@
         1,
         0.84999999999999998
       ],
+      "keep_from" : [
+
+      ],
       "mature_height_ft" : 1.5,
+      "medicinal" : "Petals steeped in oil make the classic salve for scrapes, rashes and dry skin.",
       "method" : "Sow or transplant",
       "min_sun_hours" : 4,
       "moon_group" : "above",
       "name" : "Calendula",
+      "neighbor_note" : "Brings hoverflies whose young eat aphids, and aphids go to it before your crops.",
       "pests" : [
         "aphid",
         "powderymildew",
         "whitefly"
       ],
+      "pets" : "Pet safe: Listed as non-toxic to cats and dogs.",
       "ph" : [
         6,
         7
@@ -3414,16 +4650,31 @@
       "season" : "Cool season",
       "seed_longevity" : 5,
       "spacing_in" : 10,
+      "tags" : [
+        "Edible",
+        "Medicinal",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "A winter flower in Florida. The petals are edible, and the blooms draw hoverflies whose young eat aphids. Pick spent flowers to keep it blooming. It fades when the heat arrives in May.",
       "yield_per_plant_lbs" : 0
     },
     {
+      "caution" : "People allergic to ragweed or daisies may react to it.",
       "days_to_maturity" : [
         80,
         120
       ],
+      "edible" : "",
       "family" : "Aster (Asteraceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "yarrow",
+        "lavender",
+        "lemonmint",
+        "butterflyweed",
+        "thyme"
+      ],
       "harvest_signs" : "Cut flowers for vases when the petals have just opened. Leave late ones for the birds.",
       "id" : "echinacea",
       "ideal_sun_hours" : 8,
@@ -3432,15 +4683,21 @@
         0.84999999999999998,
         0.75
       ],
+      "keep_from" : [
+
+      ],
       "mature_height_ft" : 2.5,
+      "medicinal" : "Root and flower tea is taken at the first sign of a cold.",
       "method" : "Sow or transplant",
       "min_sun_hours" : 5,
       "moon_group" : "above",
       "name" : "Echinacea (Coneflower)",
+      "neighbor_note" : "Feeds butterflies and bees for months, and goldfinches eat the seed.",
       "pests" : [
         "aphid",
         "powderymildew"
       ],
+      "pets" : "Pet safe: Listed as non-toxic to cats and dogs.",
       "ph" : [
         6,
         7
@@ -3458,16 +4715,37 @@
       "season" : "Cool season",
       "seed_longevity" : 3,
       "spacing_in" : 12,
+      "tags" : [
+        "Medicinal",
+        "Good neighbor",
+        "Pet safe",
+        "Poisonous"
+      ],
       "tip" : "Comes back each year and feeds butterflies; goldfinches eat the seed heads. It may not flower until its second year. Needs soil that drains well in summer rain.",
       "yield_per_plant_lbs" : 0
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         90,
         120
       ],
+      "edible" : "the sprouts and the leafy top",
       "family" : "Brassica (Brassicaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "onion",
+        "garlic",
+        "celery",
+        "dill",
+        "beet",
+        "chard",
+        "calendula",
+        "thyme",
+        "rosemary",
+        "sage",
+        "mint"
+      ],
       "harvest_signs" : "Twist off sprouts from the bottom of the stalk up once they're firm and 1 to 2 inches across.",
       "id" : "brusselssprouts",
       "ideal_sun_hours" : 8,
@@ -3476,17 +4754,24 @@
         1.05,
         0.94999999999999996
       ],
+      "keep_from" : [
+        "tomato",
+        "strawberry"
+      ],
       "mature_height_ft" : 3,
+      "medicinal" : "",
       "method" : "Transplant",
       "min_sun_hours" : 6,
       "moon_group" : "above",
       "name" : "Brussels sprouts",
+      "neighbor_note" : "Strong-smelling herbs and onions make it harder for cabbage moths to find it, and dill and calendula bring in the tiny wasps that kill caterpillars.",
       "pests" : [
         "aphid",
         "cabbagelooper",
         "diamondback",
         "nematode"
       ],
+      "pets" : "Pet safe: The plant and what you harvest from it are non-toxic to cats and dogs. A little of the vegetable is a fine treat.",
       "ph" : [
         6,
         7
@@ -3501,16 +4786,30 @@
       "season" : "Cool season",
       "seed_longevity" : 4,
       "spacing_in" : 24,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "The hardest cabbage-family crop here: it needs about four cool months, and Orlando barely has them. Start seed in September or October so the sprouts form in January and February. Warm spells make loose, leafy sprouts. Snap off the lower leaves as sprouts start to swell.",
       "yield_per_plant_lbs" : 0.75
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         120,
         150
       ],
+      "edible" : "the white stem and the tender green",
       "family" : "Allium (Amaryllidaceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "carrot",
+        "celery",
+        "onion",
+        "strawberry",
+        "lettuce"
+      ],
       "harvest_signs" : "Pull or fork out once the white stem is about 1 inch thick. They hold in the ground for weeks.",
       "id" : "leek",
       "ideal_sun_hours" : 8,
@@ -3519,14 +4818,22 @@
         1,
         0.94999999999999996
       ],
+      "keep_from" : [
+        "snapbean",
+        "limabean",
+        "peas"
+      ],
       "mature_height_ft" : 2,
+      "medicinal" : "",
       "method" : "Sow or transplant",
       "min_sun_hours" : 6,
       "moon_group" : "below",
       "name" : "Leek",
+      "neighbor_note" : "Carrots and leeks each hide the other from its fly.",
       "pests" : [
         "thrips"
       ],
+      "pets" : "Toxic to pets: Onions and their relatives break down a pet's red blood cells. Cats are the most sensitive, and cooked or dried is as bad as raw. Signs can take a few days to show.",
       "ph" : [
         6,
         7
@@ -3544,16 +4851,29 @@
       "season" : "Cool season",
       "seed_longevity" : 2,
       "spacing_in" : 4,
+      "tags" : [
+        "Edible",
+        "Good neighbor",
+        "Toxic to pets"
+      ],
       "tip" : "Slow: four to five months from seed. Start in trays and set out pencil-thick seedlings deep in a 6 inch hole or trench, then pull soil up around the stems as they grow to blanch them white. Shrugs off frost.",
       "yield_per_plant_lbs" : 0.34999999999999998
     },
     {
+      "caution" : "The root and leaves are poisonous in quantity, to people, pets and livestock.",
       "days_to_maturity" : [
         300,
         400
       ],
+      "edible" : "",
       "family" : "Other",
       "frost_tender" : false,
+      "good_with" : [
+        "echinacea",
+        "yarrow",
+        "lemonmint",
+        "lavender"
+      ],
       "harvest_signs" : "Grown for monarchs, not picking. Leave the pods if you want it to seed around, or snip them to keep it tidy.",
       "id" : "butterflyweed",
       "ideal_sun_hours" : 8,
@@ -3562,14 +4882,20 @@
         0.80000000000000004,
         0.69999999999999996
       ],
+      "keep_from" : [
+
+      ],
       "mature_height_ft" : 2.5,
+      "medicinal" : "The root was called pleurisy root and used for chest complaints. It is not safe to dose yourself with.",
       "method" : "Sow or transplant",
       "min_sun_hours" : 6,
       "moon_group" : "above",
       "name" : "Butterfly flower (butterfly weed)",
+      "neighbor_note" : "A host plant for monarchs and a nectar plant for most butterflies. Put it where caterpillars eating it to the stem won't bother you.",
       "pests" : [
         "aphid"
       ],
+      "pets" : "Toxic to pets: A milkweed: the sap holds heart poisons. Vomiting, weakness and an uneven heartbeat if eaten.",
       "ph" : [
         6,
         7
@@ -3587,16 +4913,30 @@
       "season" : "Cool season",
       "seed_longevity" : 3,
       "spacing_in" : 12,
+      "tags" : [
+        "Medicinal",
+        "Good neighbor",
+        "Toxic to pets",
+        "Poisonous"
+      ],
       "tip" : "A native orange milkweed that monarchs lay eggs on. It flowers in its second year and comes back for many more. Seed sprouts best after a month in a damp paper towel in the fridge. Grow it in deep pots and move it young: the taproot hates being disturbed. Needs dry, sandy soil; it rots where water stands. Yellow aphids are normal, so hose them off and never spray.",
       "yield_per_plant_lbs" : 0
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         60,
         80
       ],
+      "edible" : "",
       "family" : "Other",
       "frost_tender" : true,
+      "good_with" : [
+        "squash",
+        "cucumber",
+        "corn",
+        "snapbean"
+      ],
       "harvest_signs" : "Cut for vases when the lowest flowers on a spike open. Snip seed pods if you don't want volunteers.",
       "id" : "cleome",
       "ideal_sun_hours" : 8,
@@ -3605,15 +4945,21 @@
         1,
         0.84999999999999998
       ],
+      "keep_from" : [
+
+      ],
       "mature_height_ft" : 4.5,
+      "medicinal" : "",
       "method" : "Sow or transplant",
       "min_sun_hours" : 6,
       "moon_group" : "above",
       "name" : "Cleome (spider flower)",
+      "neighbor_note" : "Draws bees, hummingbirds and hawk moths. Stink bugs and harlequin bugs gather on it, so you can knock them into soapy water there instead of off your crops. Keep it a bed away from cabbage and broccoli.",
       "pests" : [
         "aphid",
         "whitefly"
       ],
+      "pets" : "Pet safe: Listed as non-toxic to cats and dogs.",
       "ph" : [
         6,
         7
@@ -3629,16 +4975,28 @@
       "season" : "Warm season",
       "seed_longevity" : 3,
       "spacing_in" : 12,
+      "tags" : [
+        "Good neighbor",
+        "Pet safe"
+      ],
       "tip" : "A 4 to 5 ft summer flower that takes heat and dry spells. The seed needs light to sprout, so press it onto the surface and barely cover it. It sows itself for next year. Stems are a little thorny and sticky.",
       "yield_per_plant_lbs" : 0
     },
     {
+      "caution" : "",
       "days_to_maturity" : [
         90,
         150
       ],
+      "edible" : "the petals and young leaves, in salads",
       "family" : "Aster (Asteraceae)",
       "frost_tender" : false,
+      "good_with" : [
+        "lettuce",
+        "spinach",
+        "chives",
+        "strawberry"
+      ],
       "harvest_signs" : "Pick or pinch off spent flowers every few days to keep it blooming.",
       "id" : "englishdaisy",
       "ideal_sun_hours" : 6,
@@ -3647,15 +5005,21 @@
         0.94999999999999996,
         0.84999999999999998
       ],
+      "keep_from" : [
+
+      ],
       "mature_height_ft" : 0.5,
+      "medicinal" : "Once called bruisewort: the leaves were laid on bruises and sprains.",
       "method" : "Sow or transplant",
       "min_sun_hours" : 4,
       "moon_group" : "above",
       "name" : "English daisy",
+      "neighbor_note" : "A low winter edging that feeds small bees when little else is in flower.",
       "pests" : [
         "aphid",
         "slug"
       ],
+      "pets" : "Toxic to pets: Mildly toxic: drooling, vomiting and a skin rash if a pet eats or rolls in a lot of it.",
       "ph" : [
         6,
         7
@@ -3671,6 +5035,12 @@
       "season" : "Cool season",
       "seed_longevity" : 3,
       "spacing_in" : 6,
+      "tags" : [
+        "Edible",
+        "Medicinal",
+        "Good neighbor",
+        "Toxic to pets"
+      ],
       "tip" : "A perennial up north, but in Florida a winter annual: sow in fall for flowers from late winter until the heat ends it in May. The seed is tiny and needs light, so press it onto the surface. Likes afternoon shade and steady moisture.",
       "yield_per_plant_lbs" : 0
     }
@@ -3839,7 +5209,7 @@
       ]
     }
   ],
-  "generated" : "2026-12-24T21:46:21Z",
+  "generated" : "2026-12-25T01:17:42Z",
   "pests" : [
     {
       "biological" : [

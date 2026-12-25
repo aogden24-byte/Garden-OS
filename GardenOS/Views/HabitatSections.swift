@@ -29,6 +29,7 @@ struct HabitatSections: View {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(t.displayName)
                         Text("\(t.count) cells or pots · \(t.daysOld) days old").font(.caption).foregroundStyle(.secondary)
+                        if let c = t.crop { TraitTags(traits: .of(c), compact: true) }
                     }
                     Spacer()
                     Button("Take Out") { t.habitat = nil; try? context.save() }.controlSize(.small).help("These seedlings are no longer in this habitat")

@@ -612,6 +612,23 @@ class Garden:
         lines.append(f"- Family: {c['family']}. Rotate away from it for 2–3 seasons. {'Frost tender.' if c['frost_tender'] else 'Tolerates light frost.'}")
         if c.get("harvest_signs"):
             lines += ["\n## Harvest", c["harvest_signs"]]
+        if c.get("tags"):
+            name = lambda i: (K.crop(i) or {}).get("name", i).lower()
+            lines.append("\n## Uses and neighbors")
+            if c.get("edible"):
+                lines.append(f"- Edible: {c['edible']}")
+            if c.get("medicinal"):
+                lines.append(f"- Traditional remedy (folk use, not medical advice): {c['medicinal']}")
+            if c.get("good_with"):
+                lines.append(f"- Grows well with: {', '.join(name(i) for i in c['good_with'])}")
+            if c.get("neighbor_note"):
+                lines.append(f"- Why: {c['neighbor_note']}")
+            if c.get("keep_from"):
+                lines.append(f"- Keep apart from: {', '.join(name(i) for i in c['keep_from'])}")
+            if c.get("pets"):
+                lines.append(f"- {c['pets']}")
+            if c.get("caution"):
+                lines.append(f"- Careful: {c['caution']}")
         ps = [K.pest(p) for p in c["pests"] if K.pest(p)]
         if ps:
             lines.append("\n## Watch for")

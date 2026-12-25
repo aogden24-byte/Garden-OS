@@ -391,6 +391,19 @@ enum Education {
             "**Water:** at full size it uses about \(Int((c.kc.mid * 100).rounded()))% of what a lawn does, roughly \(String(format: "%.1f", c.kc.mid * 1.2))\" a week in warm, sunny weather",
         ])]
         if let h = harvestSigns[c.id] { blocks += [.heading("Harvest"), .text(h)] }
+        let t = PlantTraits.of(c)
+        if !t.tags.isEmpty {
+            var uses: [String] = []
+            if let e = t.edible { uses.append("**Edible:** \(e)") }
+            if let m = t.medicinal { uses.append("**Traditional remedy:** \(m)") }
+            if !t.goodWith.isEmpty { uses.append("**Grows well with:** \(PlantTraits.names(t.goodWith))") }
+            if let n = t.neighborNote { uses.append("**Why:** \(n)") }
+            if !t.keepFrom.isEmpty { uses.append("**Keep apart from:** \(PlantTraits.names(t.keepFrom))") }
+            if let p = t.pets { uses.append("**\(p.safe ? "Pet safe" : "Toxic to pets"):** \(p.note)") }
+            if let w = t.caution { uses.append("**Careful:** \(w)") }
+            blocks += [.heading("Uses and neighbors"), .bullets(uses)]
+            if t.medicinal != nil { blocks.append(.tip(PlantTraits.medicalNote)) }
+        }
         let pests = c.pests.compactMap(PestDatabase.pest)
         if !pests.isEmpty {
             blocks += [.heading("Watch for"), .bullets(pests.map { "**\($0.name)** (peak \(CropDatabase.monthRangesText($0.peakMonths))): \($0.prevention.first ?? $0.signs)" })]

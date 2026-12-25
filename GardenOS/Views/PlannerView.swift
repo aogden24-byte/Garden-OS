@@ -63,6 +63,7 @@ struct RecommendationRow: View {
                 Text("\(rec.crop.daysToMaturity.lowerBound)–\(rec.crop.daysToMaturity.upperBound) days · \(rec.crop.spacingIn)\" spacing")
                     .foregroundStyle(.secondary)
             }
+            TraitTags(traits: .of(rec.crop))
             Grid(alignment: .topLeading, horizontalSpacing: 18, verticalSpacing: 6) {
                 GridRow {
                     Text("Plant in Central Florida").foregroundStyle(.secondary)
@@ -147,6 +148,7 @@ struct YearCalendar: View {
                                     Image(systemName: "archivebox.fill").foregroundStyle(.green)
                                         .help("In your Seed Vault").accessibilityLabel("In your Seed Vault")
                                 }
+                                TraitTags(traits: .of(c), compact: true)
                             }
                             .frame(width: 200, alignment: .leading)
                             ForEach(1...12, id: \.self) { m in

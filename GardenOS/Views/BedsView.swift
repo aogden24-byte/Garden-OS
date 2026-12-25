@@ -42,7 +42,9 @@ struct BedsView: View {
                 if !trays.isEmpty {
                     Section("Seedlings started inside") {
                         ForEach(trays) { t in
-                            ListRow(t.displayName, subtitle: t.isGrowing ? "\(t.count) \(t.place.short) · \(t.daysOld) days old" : (t.statusRaw == "plantedOut" ? "Planted out" : "Didn't make it"))
+                            ListRow(t.displayName, subtitle: t.isGrowing ? "\(t.count) \(t.place.short) · \(t.daysOld) days old" : (t.statusRaw == "plantedOut" ? "Planted out" : "Didn't make it")) {
+                                if let c = t.crop { TraitTags(traits: .of(c), compact: true) }
+                            }
                                 .tag(t.persistentModelID)
                                 .contextMenu { Button("Delete…", role: .destructive) { pendingTrayDelete = t; confirmingTrayDelete = true } }
                         }
@@ -51,7 +53,7 @@ struct BedsView: View {
                 if !plants.isEmpty {
                     Section("Trees, shrubs and hedges") {
                         ForEach(plants) { p in
-                            ListRow(p.displayName, subtitle: plantLine(p))
+                            ListRow(p.displayName, subtitle: plantLine(p)) { TraitTags(traits: .of(p), compact: true) }
                                 .tag(p.persistentModelID)
                                 .contextMenu { Button("Delete…", role: .destructive) { askDelete(p) } }
                         }
@@ -274,6 +276,7 @@ struct PlantingRow: View {
                 Text(p.crop?.name ?? p.cropID).fontWeight(.semibold)
                 if !p.variety.isEmpty { Text(p.variety).foregroundStyle(.secondary) }
                 if !p.isActive { Badge(text: "Finished", color: .secondary) }
+                if let c = p.crop { TraitTags(traits: .of(c), compact: true) }
                 Spacer()
                 Text("\(p.yieldLbs.oneDecimal) lb · \(Finance.value(of: p).currency)").monospacedDigit().foregroundStyle(.green)
                     .help("Harvested so far, and what it would cost at the store")

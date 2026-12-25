@@ -27,7 +27,13 @@ struct SeedVaultView: View {
                 FilterField(prompt: "Filter seeds", text: $search)
                 ScrollViewReader { proxy in
                     Table(filtered, selection: $selection, sortOrder: $sortOrder) {
-                        TableColumn("Crop", value: \.displayName)
+                        TableColumn("Crop", value: \.displayName) { s in
+                            HStack(spacing: 6) {
+                                Text(s.displayName).lineLimit(1)
+                                Spacer(minLength: 2)
+                                if let c = s.crop { TraitTags(traits: .of(c), compact: true) }
+                            }
+                        }.width(min: 200, ideal: 250)
                         TableColumn("Variety", value: \.variety)
                         TableColumn("Amount", value: \.quantity) { s in Text(s.unit.amount(s.quantity)) }.width(110)
                         TableColumn("Year", value: \.packedForYear) { s in Text(String(s.packedForYear)).monospacedDigit() }.width(50)
@@ -109,6 +115,7 @@ struct SeedVaultView: View {
                         Text(item.crop.name)
                         Text(item.lots.map(\.variety).filter { !$0.isEmpty }.joined(separator: ", ")).foregroundStyle(.secondary).lineLimit(1)
                         Spacer()
+                        TraitTags(traits: .of(item.crop), compact: true)
                         if let s = item.lots.first { Badge(text: s.viability.rawValue, color: s.viability.swiftColor) }
                     }
                     Text(item.why).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -187,6 +194,7 @@ struct SeedDetail: View {
                     Button("Edit…", action: onEdit)
                 }
                 if !seed.variety.isEmpty { Text(seed.variety).font(.title3).foregroundStyle(.secondary) }
+                if let c = seed.crop { TraitTags(traits: .of(c)) }
                 Card("Will it sprout?", symbol: "leaf.arrow.triangle.circlepath", tint: seed.viability.swiftColor) {
                     HStack {
                         Badge(text: seed.viability.rawValue, color: seed.viability.swiftColor)
@@ -207,6 +215,9 @@ struct SeedDetail: View {
                         LabeledContent("Next good Moon dates", value: moon.map(MoonCalculator.format).joined(separator: ", "))
                         LabeledContent("How to start it", value: c.method.rawValue)
                         LabeledContent("Days to harvest", value: "\(c.daysToMaturity.lowerBound)–\(c.daysToMaturity.upperBound)")
+                    }
+                    if !PlantTraits.of(c).tags.isEmpty {
+                        Card("Uses and neighbors", symbol: "person.2.fill", tint: .blue) { TraitLines(traits: .of(c)) }
                     }
                     Card("Where to plant", symbol: "map") {
                         let month = RecommendationEngine.nextPlantingMonth(c) ?? Calendar.current.component(.month, from: .now)

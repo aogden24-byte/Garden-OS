@@ -17,6 +17,7 @@ struct SeedTrayDetail: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(tray.displayName).font(.title2.bold())
                         Text("Seedlings started \(tray.place.short)").foregroundStyle(.secondary)
+                        if let c = tray.crop { TraitTags(traits: .of(c)) }
                     }
                     Spacer()
                     if tray.isGrowing {

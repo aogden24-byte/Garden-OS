@@ -578,9 +578,10 @@ struct Yard3DView: View {
                     Button { clicked(.plant(shownPlants.firstIndex { $0.persistentModelID == p.persistentModelID } ?? 0)) } label: {
                         HStack {
                             Image(systemName: p.kind.symbol).foregroundStyle(.green).frame(width: 16).accessibilityHidden(true)
-                            Text(p.displayName)
+                            Text(p.displayName).lineLimit(1)
+                            TraitTags(traits: .of(p), compact: true)
                             Spacer()
-                            Text(p.plantedAt == nil ? "Already here" : p.ageText).foregroundStyle(.secondary).font(.callout)
+                            Text(p.plantedAt == nil ? "Already here" : p.ageText).foregroundStyle(.secondary).font(.callout).lineLimit(1)
                             Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(.tertiary)
                         }
                         .contentShape(Rectangle())

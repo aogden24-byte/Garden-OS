@@ -73,7 +73,7 @@ struct LandscapePlant: Identifiable, Hashable {
     static func == (a: LandscapePlant, b: LandscapePlant) -> Bool { a.id == b.id }
     func hash(into h: inout Hasher) { h.combine(id) }
 
-    var searchWords: String { "\(name) \(aka) \(group.rawValue) \(kind.label)".lowercased() }
+    var searchWords: String { "\(name) \(aka) \(group.rawValue) \(kind.label) \(PlantTraits.of(self).tags.map(\.rawValue).joined(separator: " "))".lowercased() }
 }
 
 enum LandscapePlants {

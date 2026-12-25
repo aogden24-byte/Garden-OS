@@ -267,12 +267,20 @@ struct PlantSheet: View {
 
     private func cropStep(_ draft: PlantDraft) -> some View {
         let terms = filter.trimmingCharacters(in: .whitespaces).lowercased()
-        let matches: (Crop) -> Bool = { terms.isEmpty || $0.name.lowercased().contains(terms) || $0.id.contains(terms) }
+        let matches: (Crop) -> Bool = { c in terms.isEmpty || c.name.lowercased().contains(terms) || c.id.contains(terms) || PlantTraits.of(c).tags.contains { $0.rawValue.lowercased().hasPrefix(terms) } }
         let inVault = Set(seeds.filter { $0.quantity > 0 }.map(\.cropID))
         let vaultCrops = CropDatabase.sorted.filter { inVault.contains($0.id) && matches($0) }
         let others = CropDatabase.sorted.filter { !inVault.contains($0.id) && matches($0) }
         return VStack(spacing: 0) {
-            FilterField(prompt: "Find a crop", text: $filter).padding(.horizontal, 20).padding(.vertical, 10)
+            FilterField(prompt: "Find a crop, or type edible, medicinal or good neighbor", text: $filter).padding(.horizontal, 20).padding(.vertical, 10)
+            HStack(spacing: 14) {
+                ForEach(PlantTraits.Tag.allCases) { tag in
+                    Label(tag.rawValue, systemImage: tag.symbol).font(.caption).foregroundStyle(tag.tint)
+                }
+                Spacer()
+                Text("Hover over a tag for more").font(.caption).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 22).padding(.bottom, 8)
             List {
                 if !vaultCrops.isEmpty {
                     Section("In your seed vault") { ForEach(vaultCrops) { cropRow($0, draft) } }
@@ -293,6 +301,7 @@ struct PlantSheet: View {
                     Text("\(crop.method.rawValue) · \(crop.season.rawValue.lowercased())").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
+                TraitTags(traits: .of(crop), compact: true)
                 seasonBadge(crop)
             }
             .contentShape(Rectangle())
@@ -320,6 +329,9 @@ struct PlantSheet: View {
                         ForEach(a.tips) { tipRow($0) }
                         if !a.cautions.isEmpty {
                             Card("Weather in the next two weeks", symbol: "cloud.sun.rain.fill", tint: .orange) { bullets(a.cautions) }
+                        }
+                        Card("Uses and neighbors", symbol: "person.2.fill", tint: .blue) {
+                            TraitLines(traits: .of(crop), growingHere: Set(facts.bed?.activePlantings.map(\.cropID) ?? []), bedName: facts.bed?.name)
                         }
                         storeLine(for: crop)
                         if a.fit != .good { alternatives(for: crop, at: facts, draft) }
@@ -415,7 +427,7 @@ struct PlantSheet: View {
     private func altRow(_ alt: PlantAlternative, _ draft: PlantDraft) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(alt.crop.name).font(.subheadline.weight(.semibold))
+                HStack { Text(alt.crop.name).font(.subheadline.weight(.semibold)); TraitTags(traits: .of(alt.crop), compact: true) }
                 Text(alt.why).font(.caption).foregroundStyle(.secondary)
                 if !alt.seeds.isEmpty {
                     Text(alt.seeds.map { "\($0.variety.isEmpty ? $0.displayName : $0.variety) (\(String($0.packedForYear)))" }.joined(separator: ", "))
@@ -446,7 +458,7 @@ struct PlantSheet: View {
                     if facts?.bed == nil {
                         TextField("New bed name", text: $draft.newBedName, prompt: Text("Bed \(beds.count + 1)"))
                     }
-                    LabeledContent("Crop", value: crop.name)
+                    LabeledContent("Crop") { HStack { TraitTags(traits: .of(crop), compact: true); Text(crop.name) } }
                     TextField("Variety", text: $draft.variety, prompt: Text("Optional"))
                     DatePicker("Date planted", selection: $draft.date, in: ...Date.now, displayedComponents: .date)
                     HStack {
@@ -505,6 +517,9 @@ struct PlantSheet: View {
                               systemImage: "lightbulb.fill").font(.callout).foregroundStyle(h.lightScheduleOn == nil ? .orange : .green)
                     }
                     ForEach(a.tips) { tipRow($0) }
+                    if !PlantTraits.of(crop).tags.isEmpty {
+                        Card("Uses and neighbors", symbol: "person.2.fill", tint: .blue) { TraitLines(traits: .of(crop)) }
+                    }
                     if let t = trays.first(where: { $0.isGrowing && $0.cropID == crop.id }) {
                         Text("You already have \(t.count) \(crop.name.lowercased()) started \(t.place.short), sown \(t.dateSown.formatted(date: .abbreviated, time: .omitted)).")
                             .font(.callout).foregroundStyle(.secondary)
@@ -520,7 +535,7 @@ struct PlantSheet: View {
         return Form {
             if let crop = draft.crop {
                 Section("Seeds started \(draft.indoorPlace.short)") {
-                    LabeledContent("Crop", value: crop.name)
+                    LabeledContent("Crop") { HStack { TraitTags(traits: .of(crop), compact: true); Text(crop.name) } }
                     TextField("Variety", text: $draft.variety, prompt: Text("Optional"))
                     Picker("Where", selection: $draft.indoorPlace) { ForEach(StartPlace.allCases) { Text($0.label).tag($0) } }
                     habitatPicker(draft)

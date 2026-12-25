@@ -147,6 +147,7 @@ struct DashboardView: View {
                     Text(r.crop.name).fontWeight(.medium)
                     if !r.seeds.isEmpty { Badge(text: "Have seed", color: .green) }
                     if r.almanacInWindow { Badge(text: "Almanac", color: .purple) }
+                    TraitTags(traits: .of(r.crop), compact: true)
                     Spacer()
                     if let b = r.bestBeds.first { Text(b.bedName).foregroundStyle(.secondary).lineLimit(1) }
                 }

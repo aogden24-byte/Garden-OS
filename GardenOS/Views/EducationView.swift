@@ -104,11 +104,20 @@ struct EducationView: View {
         app.target = nil
     }
 
+    /// The crop a lesson is about, when it is a crop lesson.
+    static func crop(for a: Article) -> Crop? {
+        guard a.id.hasPrefix("crop-") else { return nil }
+        return CropDatabase.crop(String(a.id.dropFirst(5)))
+    }
+
     @ViewBuilder private func rows(_ items: [Article]) -> some View {
         ForEach(items) { a in
             Label {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(a.title)
+                    HStack(spacing: 6) {
+                        Text(a.title)
+                        if let c = Self.crop(for: a) { TraitTags(traits: .of(c), compact: true) }
+                    }
                     Text(a.summary).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                 }
             } icon: {
@@ -162,6 +171,9 @@ struct ArticleView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Label(article.title, systemImage: article.symbol).font(.largeTitle.weight(.bold)).accessibilityAddTraits(.isHeader)
                 Text(article.summary).font(.title3).foregroundStyle(.secondary)
+                if article.id.hasPrefix("crop-"), let c = CropDatabase.crop(String(article.id.dropFirst(5))) {
+                    TraitTags(traits: .of(c))
+                }
                 Divider()
                 ForEach(Array(article.blocks.enumerated()), id: \.offset) { _, block in
                     switch block {

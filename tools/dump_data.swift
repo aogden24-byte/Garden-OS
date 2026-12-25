@@ -8,7 +8,8 @@ func win(_ w: AlmanacData.Window?) -> Any { w.map { ["start": md($0.start), "end
 let iso = ISO8601DateFormatter()
 
 let crops: [[String: Any]] = CropDatabase.all.map { c in
-    ["id": c.id, "name": c.name, "family": c.family.rawValue, "season": c.season.rawValue, "plant_months": c.plantMonths,
+    let t = PlantTraits.of(c)
+    return ["id": c.id, "name": c.name, "family": c.family.rawValue, "season": c.season.rawValue, "plant_months": c.plantMonths,
      "method": c.method.rawValue, "days_to_maturity": [c.daysToMaturity.lowerBound, c.daysToMaturity.upperBound],
      "spacing_in": c.spacingIn, "min_sun_hours": c.minSunHours, "ideal_sun_hours": c.idealSunHours,
      "ph": [c.pH.lowerBound, c.pH.upperBound], "kc": [c.kc.initial, c.kc.mid, c.kc.late], "root_depth_in": c.rootDepthIn,
@@ -16,7 +17,9 @@ let crops: [[String: Any]] = CropDatabase.all.map { c in
      "frost_tender": c.frostTender, "pests": c.pests, "tip": c.tip,
      "mature_height_ft": CropDatabase.matureHeightFt[c.id] ?? 2,
      "price_per_lb": Finance.defaultPricePerLb[c.id] ?? 3, "yield_per_plant_lbs": Finance.yieldPerPlantLbs[c.id] ?? 1,
-     "harvest_signs": Education.harvestSigns[c.id] ?? ""]
+     "harvest_signs": Education.harvestSigns[c.id] ?? "",
+     "edible": t.edible ?? "", "medicinal": t.medicinal ?? "", "good_with": t.goodWith, "keep_from": t.keepFrom,
+     "neighbor_note": t.neighborNote ?? "", "caution": t.caution ?? "", "pets": t.pets.map { ($0.safe ? "Pet safe: " : "Toxic to pets: ") + $0.note } ?? "", "tags": t.tags.map(\.rawValue)]
 }
 let pests: [[String: Any]] = PestDatabase.all.map { p in
     ["id": p.id, "name": p.name, "kind": p.kind.rawValue, "peak_months": p.peakMonths, "signs": p.signs,

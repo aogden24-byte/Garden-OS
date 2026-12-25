@@ -90,7 +90,7 @@ struct IdentifyPlantSheet: View {
 
     private var list: some View {
         VStack(spacing: 0) {
-            FilterField(prompt: "Find a plant (tangelo, hedge, palm…)", text: $filter).padding(10)
+            FilterField(prompt: "Find a plant (tangelo, hedge, palm, edible, medicinal…)", text: $filter).padding(10)
             List(selection: Binding(get: { picked?.id }, set: { id in if let id, let p = LandscapePlants.plant(id) { choose(p) } })) {
                 if filter.trimmingCharacters(in: .whitespaces).isEmpty {
                     ForEach(PlantGroup.allCases) { group in
@@ -115,6 +115,8 @@ struct IdentifyPlantSheet: View {
                 Text(p.name)
                 Text("\(p.kind.label) · about \(p.heightFt.formatted()) ft tall · \(Int(p.minSunHours))+ h sun").font(.caption).foregroundStyle(.secondary)
             }
+            Spacer()
+            TraitTags(traits: .of(p), compact: true)
         }
         .tag(p.id)
     }
@@ -137,6 +139,9 @@ struct IdentifyPlantSheet: View {
                 Section("When it went in") {
                     Toggle("Already here when Garden OS started", isOn: $alreadyHere)
                     if !alreadyHere { DatePicker("Planted", selection: $plantedAt, in: ...Date.now, displayedComponents: .date) }
+                }
+                if !PlantTraits.of(p).tags.isEmpty {
+                    Section("Uses and cautions") { TraitLines(traits: .of(p)) }
                 }
                 Section("Care") {
                     LabeledContent("Water", value: p.water)
@@ -217,6 +222,9 @@ struct PlantInspector: View {
                 TextField("Variety", text: $plant.variety, prompt: Text("Optional"))
                 Picker("Shape", selection: $plant.kind) { ForEach(PlantKind.allCases) { Text($0.label).tag($0) } }
                 if let c = plant.catalog { LabeledContent("Listed as", value: c.name) }
+            }
+            if let c = plant.catalog, !PlantTraits.of(c).tags.isEmpty {
+                Section("Uses and cautions") { TraitLines(traits: .of(c)) }
             }
             Section {
                 TextField("Height", value: $plant.heightFt, format: .number.precision(.fractionLength(0...1)))
