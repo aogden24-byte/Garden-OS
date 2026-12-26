@@ -31,7 +31,7 @@ struct BedsView: View {
             List(selection: $selectedID) {
                 Section("Beds") {
                     ForEach(beds) { bed in
-                        ListRow(bed.name, subtitle: "\(Int(bed.widthFt)) × \(Int(bed.lengthFt)) ft · \(bed.activePlantings.count) growing")
+                        ListRow(bed.name, subtitle: bed.sizeLine)
                             .tag(bed.persistentModelID)
                             .contextMenu { Button("Delete…", role: .destructive) { askDelete(bed) } }
                     }
@@ -40,9 +40,9 @@ struct BedsView: View {
                     }
                 }
                 if !trays.isEmpty {
-                    Section("Seedlings started inside") {
+                    Section("Seedlings and cuttings started inside") {
                         ForEach(trays) { t in
-                            ListRow(t.displayName, subtitle: t.isGrowing ? "\(t.count) \(t.place.short) · \(t.daysOld) days old" : (t.statusRaw == "plantedOut" ? "Planted out" : "Didn't make it")) {
+                            ListRow(t.displayName, subtitle: t.isGrowing ? t.statusLine : (t.statusRaw == "plantedOut" ? "Planted out" : "Didn't make it")) {
                                 if let c = t.crop { TraitTags(traits: .of(c), compact: true) }
                             }
                                 .tag(t.persistentModelID)
@@ -93,6 +93,12 @@ struct BedsView: View {
             if d.bool(forKey: "uiSeedTray"), UISnapshots.requested {
                 let t = trays.first ?? SeedTray(cropID: "tomato", variety: "Brandywine Pink", dateSown: .now.addingTimeInterval(-30 * 86400), count: 12, place: .shed)
                 if trays.isEmpty { context.insert(t); try? context.save() }
+                selectedID = t.persistentModelID
+            }
+            // `-uiTower YES` adds a sample planter tower and selects it (throwaway copy only).
+            if d.bool(forKey: "uiTower"), UISnapshots.requested {
+                let c = Home.frame.toCoord(SIMD2(14, -9))
+                let t = beds.first(where: \.isTower) ?? GardenBed.sampleTower(in: context, at: (c.latitude, c.longitude))
                 selectedID = t.persistentModelID
             }
             // `-uiBedPlant 0` selects the first tree or shrub instead.
@@ -178,6 +184,10 @@ struct BedDetail: View {
     @Query private var seeds: [SeedPacket]
     @State private var adding = false
     @State private var logging = false
+    @State private var plantingSlot: Int?
+    @State private var autoPlanning = false
+    @State private var loggingPlanting: Planting?
+    @Environment(WeatherService.self) private var weather
     @State private var pendingDelete: Planting?
     @State private var confirmingDelete = false
 
@@ -186,14 +196,42 @@ struct BedDetail: View {
     var body: some View {
         Form {
             Section {
-                Button { logging = true } label: { Label("Log an Update…", systemImage: "square.and.pencil") }
-                    .help("Note how things are growing, a pest you spotted, a feeding or a pruning")
+                HStack {
+                    Button { logging = true } label: { Label("Log an Update…", systemImage: "square.and.pencil") }
+                        .help("Note how things are growing, a pest you spotted, a feeding or a pruning")
+                    Button { autoPlanning = true } label: { Label(bed.isTower ? "Auto Create Tower…" : "Auto Create Bed…", systemImage: "wand.and.stars") }
+                        .help(bed.isTower ? "Let Garden OS pick the best plant for each empty pocket. You can change any of them before they are planted"
+                                          : "Let Garden OS pick the best crops for this bed's free space. You can change any of them before they are planted")
+                }
             }
-            Section("Bed") {
+            if bed.isTower {
+                Section {
+                    TowerSlotsGrid(bed: bed, plant: { plantingSlot = $0 }, log: { loggingPlanting = $0 })
+                } header: {
+                    Text("Pockets")
+                }
+                Section {
+                    TowerSunCard(bed: bed, casters: casters)
+                } header: {
+                    Text("Sunlight where it stands")
+                }
+                Section {
+                    TowerWaterCard(bed: bed, weather: weather.days, titled: false)
+                } header: {
+                    Text("Watering schedule")
+                }
+            }
+            Section(bed.isTower ? "Planter tower" : "Bed") {
                 TextField("Name", text: $bed.name)
-                NumberField("Width (ft)", value: $bed.widthFt, in: 0.5...200, decimals: 1)
-                NumberField("Length (ft)", value: $bed.lengthFt, in: 0.5...200, decimals: 1)
-                Toggle("Raised bed", isOn: $bed.isRaised)
+                if bed.isTower {
+                    Stepper("Tiers: \(bed.tiers)", value: Binding(get: { bed.tiers }, set: { bed.towerTiers = $0; bed.seatUnplaced() }), in: 1...12)
+                    Stepper("Pockets on each tier: \(bed.pockets)", value: Binding(get: { bed.pockets }, set: { bed.towerPockets = $0; bed.seatUnplaced() }), in: 1...8)
+                    NumberField("Width across (ft)", value: Binding(get: { bed.widthFt }, set: { bed.widthFt = $0; bed.lengthFt = $0 }), in: 0.5...20, decimals: 1)
+                } else {
+                    NumberField("Width (ft)", value: $bed.widthFt, in: 0.5...200, decimals: 1)
+                    NumberField("Length (ft)", value: $bed.lengthFt, in: 0.5...200, decimals: 1)
+                    Toggle("Raised bed", isOn: $bed.isRaised)
+                }
                 Picker("Soil", selection: $bed.soil) {
                     Text("Unspecified").tag(SoilProfile?.none)
                     ForEach(soils) { Text($0.name).tag(Optional($0)) }
@@ -221,8 +259,9 @@ struct BedDetail: View {
                     PlantingRow(p: p)
                         .contextMenu { Button("Delete Planting…", role: .destructive) { pendingDelete = p; confirmingDelete = true } }
                 }
-                Button { adding = true } label: { Label("Add Planting…", systemImage: "plus") }
-                    .help("Record something you planted in this bed")
+                Button { if bed.isTower { plantingSlot = bed.freeSlots.first } else { adding = true } } label: { Label("Add Planting…", systemImage: "plus") }
+                    .help(bed.isTower ? "Plant the next empty pocket" : "Record something you planted in this bed")
+                    .disabled(bed.isTower && bed.freeSlots.isEmpty)
             } header: {
                 Text("Plantings")
             }
@@ -240,10 +279,17 @@ struct BedDetail: View {
             }
             CareHistorySection(events: bed.careEvents + bed.plantings.flatMap(\.careEvents), waterLogs: bed.waterLogs)
             Section("Notes") { TextEditor(text: $bed.notes).frame(minHeight: 60).accessibilityLabel("Notes") }
-            Section { Button("Delete Bed…", role: .destructive, action: onDelete) }
+            Section { Button(bed.isTower ? "Delete Planter Tower…" : "Delete Bed…", role: .destructive, action: onDelete) }
         }
         .detailForm()
         .sheet(isPresented: $adding) { AddPlantingSheet(bed: bed, seeds: seeds) }
+        .sheet(isPresented: $autoPlanning) { AutoPlanSheet(bed: bed, seeds: seeds, casters: casters) }
+        .sheet(isPresented: Binding(get: { plantingSlot != nil }, set: { if !$0 { plantingSlot = nil } })) {
+            AddPlantingSheet(bed: bed, seeds: seeds, slot: plantingSlot)
+        }
+        .sheet(isPresented: Binding(get: { loggingPlanting != nil }, set: { if !$0 { loggingPlanting = nil } })) {
+            CareLogSheet(target: .bed(bed))
+        }
         .sheet(isPresented: $logging) { CareLogSheet(target: .bed(bed)) }
         #if DEBUG
         .task {
@@ -255,6 +301,8 @@ struct BedDetail: View {
                 try? context.save()
             }
             if d.bool(forKey: "uiCareLog") { try? await Task.sleep(for: .milliseconds(400)); logging = true }
+            // `-uiAutoPlan YES` opens the Auto Create window.
+            if d.bool(forKey: "uiAutoPlan") { try? await Task.sleep(for: .milliseconds(400)); autoPlanning = true }
         }
         #endif
         .confirmDelete("Delete this \(pendingDelete?.crop?.name.lowercased() ?? "planting") record?",
@@ -327,6 +375,8 @@ struct AddPlantingSheet: View {
     @Environment(\.dismiss) private var dismiss
     let bed: GardenBed
     let seeds: [SeedPacket]
+    /// The tower pocket being planted, when the bed is a planter tower.
+    var slot: Int? = nil
     @State private var cropID = AddPlantingSheet.defaultCropID
     @State private var variety = ""
     @State private var date = Date()
@@ -346,12 +396,14 @@ struct AddPlantingSheet: View {
                 Picker("Crop", selection: $cropID) { ForEach(CropDatabase.sorted) { Text($0.name).tag($0.id) } }
                 TextField("Variety", text: $variety, prompt: Text("Optional"))
                 DatePicker("Date planted", selection: $date, in: ...Date.now, displayedComponents: .date)
-                HStack {
-                    NumberField("Plants or Row-Feet", count: $qty, in: 1...10_000)
-                    Stepper("Plants or row-feet", value: $qty, in: 1...10_000).labelsHidden()
+                if !bed.isTower {
+                    HStack {
+                        NumberField("Plants or Row-Feet", count: $qty, in: 1...10_000)
+                        Stepper("Plants or row-feet", value: $qty, in: 1...10_000).labelsHidden()
+                    }
                 }
             } header: {
-                Text("New planting in \(bed.name)")
+                Text(slot.map { "New planting in \(bed.name): \(bed.slotName($0).lowercased())" } ?? "New planting in \(bed.name)")
             } footer: {
                 if let c = CropDatabase.crop(cropID) {
                     VStack(alignment: .leading, spacing: 6) {
@@ -384,8 +436,9 @@ struct AddPlantingSheet: View {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Add") {
-                    let p = Planting(cropID: cropID, variety: variety.isEmpty ? (seedPacket?.variety ?? "") : variety, datePlanted: date, quantity: qty, bed: bed)
+                    let p = Planting(cropID: cropID, variety: variety.isEmpty ? (seedPacket?.variety ?? "") : variety, datePlanted: date, quantity: bed.isTower ? 1 : qty, bed: bed)
                     context.insert(p)
+                    if bed.isTower { p.slot = slot ?? bed.freeSlots.first }
                     if let s = seedPacket, let used = seedsUsed, used > 0 { s.quantity = max(0, s.quantity - used) }
                     try? context.save()
                     dismiss()

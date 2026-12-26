@@ -43,7 +43,13 @@ final class GardenAPI {
         ("end_planting", "Mark a planting finished (pulled / done producing).", ["crop": "string", "bed": "string"], ["crop"]),
         ("seeds", "Seed vault with age, viability, next planting window.", [:], []),
         ("seed_starts", "From the seed in the vault: what to start inside now, what to sow outside now, and what comes up next, with reasons.", [:], []),
-        ("seedlings", "Seeds started inside (house, shed) that are not in the garden yet: age, where, when to plant out, what to do now.", [:], []),
+        ("seedlings", "Seeds and cuttings started inside (house, shed) that are not in the garden yet: age, where, when to plant out, what to do now.", [:], []),
+        ("light_switches", "Switches and lights Home Assistant knows, to choose a grow light from. Asks in the background: call twice.", ["query": "string"], []),
+        ("set_grow_light", "Choose a seedling habitat's grow-light switch and save its daily schedule in Home Assistant. on_minute is minutes after midnight (360 = 6 AM). Check with light_result.",
+         ["habitat": "string", "switch": "string entity id", "on_minute": "number", "hours": "number"], ["switch"]),
+        ("light_result", "How the last set_grow_light went.", [:], []),
+        ("add_seedlings", "Record seeds sown inside, or cuttings being rooted. started_from: seed|stem|leaf|division. where: house|shed|porch|other. habitat: name of a seedling habitat.",
+         ["crop": "string", "variety": "string", "count": "integer", "date": "string YYYY-MM-DD", "started_from": "string", "where": "string", "habitat": "string", "notes": "string"], ["crop"]),
         ("habitats", "Seedling habitats (shelves with a grow light): the seedlings in each, the light's switch, the advised hours, and the schedule saved in Home Assistant.", [:], []),
         ("grow_light", "Turn a seedling habitat's grow light on or off now, through Home Assistant. The daily schedule is set in the app.", ["habitat": "string", "on": "boolean"], ["on"]),
         ("add_seed", "Add seed to the vault. unit: seeds|packets|grams|ounces|slipsOrSets.", ["crop": "string", "variety": "string", "quantity": "number", "unit": "string", "year": "integer", "source": "string", "storage": "string", "notes": "string"], ["crop"]),
@@ -71,6 +77,9 @@ final class GardenAPI {
     ]
 
     // MARK: Dispatch
+
+    static var switchCache: [[String: Any]] = []
+    static var lightResult = "Nothing asked yet."
 
     func handle(_ action: String, _ p: JSON) throws -> Any {
         let result = try dispatch(action, p)
@@ -132,6 +141,41 @@ final class GardenAPI {
             return ["name": h.name, "light_switch": h.lightEntity ?? "", "seedlings": h.growingTrays.map { ["crop": $0.displayName, "count": $0.count, "days_old": $0.daysOld] },
                     "advised_hours": a.hours, "advice": a.headline + ". " + a.why, "tips": a.tips,
                     "schedule_in_home_assistant": h.savedScheduleText ?? "none set"] }
+        case "light_switches":
+            // Asks Home Assistant in the background; the answer is ready on the next call.
+            guard let ha = WaterRunner.shared.haSync, ha.isUp else { throw APIError(message: "Home Assistant isn't connected.") }
+            Task { @MainActor in if let all = try? await ha.lightSwitches() { GardenAPI.switchCache = all.map { ["entity": $0.id, "name": $0.name, "on": $0.isOn] } } }
+            let q = (p["query"] as? String ?? "").lowercased()
+            let hits = GardenAPI.switchCache.filter { row in
+                let hay = "\(row["entity"] ?? "") \(row["name"] ?? "")".lowercased()
+                return q.isEmpty || q.split(separator: " ").allSatisfy { hay.contains($0) }
+            }
+            return ["switches": hits, "note": GardenAPI.switchCache.isEmpty ? "Asking Home Assistant. Call again in a few seconds." : "From the last look; call again to refresh."]
+        case "set_grow_light":
+            let hs = habitats(), want = (p["habitat"] as? String ?? "").lowercased()
+            guard let h = hs.first(where: { want.isEmpty ? hs.count == 1 : $0.name.lowercased().contains(want) }) else {
+                throw APIError(message: hs.isEmpty ? "There is no seedling habitat yet. Drag one into the 3D Yard." : "Which habitat? \(hs.map(\.name).joined(separator: ", "))")
+            }
+            guard let ha = WaterRunner.shared.haSync, ha.isUp else { throw APIError(message: "Home Assistant isn't connected, so the schedule can't be saved.") }
+            let entity = try str(p, "switch")
+            let onMinute = Int(try num(p, "on_minute", 0...1439) ?? Double(h.lightOnMinute ?? GrowLightAdvisor.defaultOnMinute))
+            let hours = try num(p, "hours", 1...18) ?? h.lightHours ?? 14
+            h.lightEntity = entity
+            try context.save()
+            GardenAPI.lightResult = "Saving…"
+            let id = h.scheduleID, name = h.name
+            Task { @MainActor in
+                do {
+                    try await ha.saveLightSchedule(id: id, name: name, entity: entity, onMinute: onMinute, hours: hours)
+                    h.lightOnMinute = onMinute; h.lightHours = hours; h.lightScheduleOn = onMinute; h.lightScheduleHours = hours
+                    try? self.context.save()
+                    let on = GrowLightAdvisor.shouldBeOn(on: onMinute, hours: hours)
+                    try? await ha.setValve(entity, on: on)
+                    GardenAPI.lightResult = "Saved in Home Assistant and read back. The light was set \(on ? "on" : "off") to match the schedule."
+                } catch { GardenAPI.lightResult = "Failed: \(error.localizedDescription)" }
+            }
+            return ["habitat": h.name, "switch": entity, "note": "Saving the schedule. Call light_result in a few seconds."]
+        case "light_result": return ["result": GardenAPI.lightResult]
         case "grow_light":
             let hs = habitats(), want = (p["habitat"] as? String ?? "").lowercased()
             guard let h = hs.first(where: { want.isEmpty ? hs.count == 1 : $0.name.lowercased().contains(want) }) else {
@@ -146,7 +190,22 @@ final class GardenAPI {
             ["crop": t.crop?.name ?? t.cropID, "variety": t.variety, "count": t.count, "where": t.place.label, "status": t.statusRaw,
              "date_sown": t.dateSown.formatted(.iso8601.year().month().day()), "days_old": t.daysOld,
              "plant_out_from": t.setOutFrom.formatted(.iso8601.year().month().day()), "plant_out_by": t.setOutBy.formatted(.iso8601.year().month().day()),
-             "advice": t.stageAdvice] }
+             "started_from": t.startKind.label, "rooted": t.rootedAt.map { $0.formatted(.iso8601.year().month().day()) } as Any,
+             "habitat": t.habitat?.name as Any, "advice": t.isCutting ? "\(t.stageAdvice) \(CuttingNotes.note(for: t.cropID, kind: t.startKind))" : t.stageAdvice] }
+        case "add_seedlings":
+            let c = try crop(try str(p, "crop"))
+            let kind = StartKind(rawValue: (p["started_from"] as? String ?? "seed").lowercased()) ?? .seed
+            let t = SeedTray(cropID: c.id, variety: optStr(p, "variety") ?? "", dateSown: try date(p, "date") ?? .now,
+                             count: try count(p, "count", 1...10_000) ?? 1, place: StartPlace(rawValue: (p["where"] as? String ?? "house").lowercased()) ?? .house)
+            context.insert(t)
+            if kind != .seed { t.startKindRaw = kind.rawValue }
+            if let want = optStr(p, "habitat") {
+                let hs = habitats()
+                t.habitat = hs.first { $0.name.lowercased().contains(want.lowercased()) } ?? (hs.count == 1 ? hs.first : nil)
+            }
+            if let n = optStr(p, "notes") { t.notes = n }
+            try context.save()
+            return ["ok": true, "added": t.displayName, "started_from": kind.label, "count": t.count, "habitat": t.habitat?.name as Any, "advice": t.stageAdvice]
         case "log_care": return try logCare(p)
         case "care_log": return careLogJSON(p)
         case "zones": return fetch(SunZone.self).sorted { $0.sortOrder < $1.sortOrder }.map(zoneJSON)
@@ -392,6 +451,12 @@ final class GardenAPI {
     }
 
     private func waterJSON(_ b: GardenBed) -> JSON {
+        if b.isTower {
+            let t = TowerWaterPlan.plan(for: b, weather: weather.days)
+            return ["bed": b.name, "kind": "planter tower", "action": t.planted == 0 ? "noCrops" : "schedule", "advice": "\(t.headline). \(t.detail)",
+                    "next_days": t.days.map { ["date": day($0.date), "times": $0.times, "gallons_each": r($0.gallonsEach, 1), "note": $0.note] },
+                    "crops": b.activePlantings.map { $0.crop?.name ?? $0.cropID }]
+        }
         let s = WaterBalance.status(for: b, weather: weather.days, gaugeReadings: fetch(RainGaugeReading.self))
         let action: String = switch s.action { case .waterNow: "waterNow"; case .waterSoon: "waterSoon"; case .rainExpected: "rainExpected"; case .ok: "ok"; case .noCrops: "noCrops" }
         return ["bed": b.name, "action": action, "advice": s.recommendation, "apply_in": r(s.applyIn), "soil_water_pct": Int(s.percentFull * 100),
@@ -403,6 +468,7 @@ final class GardenAPI {
         let model = SunExposure.monthlyModelHours(b, month: m, frame: Home.frame, casters: casters)
         let used = b.activePlantings.reduce(0.0) { acc, p in let s = Double(p.crop?.spacingIn ?? 12) / 12; return acc + Double(p.quantity) * s * s }
         return ["name": b.name, "size_ft": "\(b.widthFt.formatted())×\(b.lengthFt.formatted())", "raised": b.isRaised,
+                "planter_tower": b.isTower ? "\(b.tiers) tiers × \(b.pockets) pockets, \(b.filledSlots) of \(b.slotCount) planted" as Any : NSNull(),
                 "soil": b.soil?.name as Any, "sun_zone": b.sunZone.map { "\($0.area): \($0.name)" } as Any,
                 "sun_hours_this_month": r(b.sunZone?.hours(month: m) ?? model, 1), "sun_source": b.sunZone?.hours(month: m) != nil ? "measured" : "modeled",
                 "sun_window": b.sunZone?.window(month: m) as Any,
@@ -579,6 +645,7 @@ final class GardenAPI {
         let seedUsed = try num(p, "seed_used", 0...100_000)
         let pl = Planting(cropID: c.id, variety: optStr(p, "variety") ?? "", datePlanted: when, quantity: quantity, bed: b)
         context.insert(pl)
+        if b.isTower { pl.slot = b.freeSlots.first }
         var notes: [String] = []
         if let used = seedUsed, used > 0 {
             let lots = fetch(SeedPacket.self).filter { $0.cropID == c.id && $0.quantity > 0 }.sorted { $0.packedForYear < $1.packedForYear }

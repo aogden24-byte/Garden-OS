@@ -118,7 +118,7 @@ struct Yard3DView: View {
         c.camera = camera
         c.beds = beds.map {
             YardBedShape(name: $0.name, position: frame.toXY($0.coordinate), widthM: $0.widthFt * 0.3048, lengthM: $0.lengthFt * 0.3048,
-                         rotationDeg: $0.rotationDeg, selected: $0.persistentModelID == selectedBed)
+                         rotationDeg: $0.rotationDeg, selected: $0.persistentModelID == selectedBed, tiers: $0.isTower ? $0.tiers : 0)
         }
         c.zones = shownZones.compactMap { z in
             z.footprint.map {
@@ -267,6 +267,18 @@ struct Yard3DView: View {
                     dropped("boundary", at: SIMD2(2, -2))
                     dropped("fence", at: SIMD2(16, 4))
                     try? await Task.sleep(for: .milliseconds(300))
+                }
+                // `-uiYardTower YES` drops a sample planter tower with a few pockets planted (throwaway copy only).
+                if d.bool(forKey: "uiYardTower"), UISnapshots.requested, !beds.contains(where: \.isTower) {
+                    dropped("tower", at: SIMD2(9, -7))
+                    try? await Task.sleep(for: .milliseconds(300))
+                    if let t = beds.first(where: \.isTower) {
+                        for (n, id) in ["lettuce", "basil", "strawberry", "tomato", "parsley"].enumerated() {
+                            let p = Planting(cropID: id, datePlanted: .now.addingTimeInterval(-Double(20 + n * 6) * 86400), quantity: 1, bed: t)
+                            context.insert(p); p.slot = [0, 1, 4, 18, 9][n]
+                        }
+                        try? context.save()
+                    }
                 }
                 // `-uiYardSeedHabitat YES` drops a sample seedling habitat with tomato seedlings in it (throwaway copy only).
                 if d.bool(forKey: "uiYardSeedHabitat"), UISnapshots.requested, !obstructions.contains(where: { $0.kind == .habitat }) {
@@ -723,6 +735,7 @@ struct Yard3DView: View {
         HStack(spacing: 10) {
             if lead { Text("Drag onto the yard:").font(.callout).foregroundStyle(.secondary).lineLimit(1).fixedSize() }
             paletteChip("Bed", "square.dashed", item: "bed", help: "Drop a new 4 × 8 ft bed where it goes")
+            paletteChip("Planter Tower", "square.stack.3d.up.fill", item: "tower", help: "Drop a stacked planter with 7 tiers of 3 pockets where it stands, then fill its pockets one by one")
             paletteChip("Tree or Shrub", "tree.fill", item: "plant", help: "Drop a plant where it goes, then say what it is")
             paletteChip("Solar Panels", "rectangle.grid.3x2.fill", item: "panel", help: "Drop a panel array where it stands, then drag, turn and resize it to match. It casts shade")
             paletteChip("Fence", "rectangle.split.3x1", item: "fence", help: "Drop a run of fence or wall, then drag it into place, pull an end to its real length and set its height. It casts shade")
@@ -856,6 +869,7 @@ struct Yard3DView: View {
     private func dropped(_ item: String, at p: SIMD2<Double>) {
         switch item {
         case "bed": addBed(at: p)
+        case "tower": addBed(at: p, tower: true)
         case "plant": identifying = PlantArea(center: p, lengthFt: 5, spreadFt: 5, rotationDeg: houseDeg.truncatingRemainder(dividingBy: 180), fromLoop: false)
         case "panel": addPanels(at: p)
         case "fence":
@@ -927,9 +941,12 @@ struct Yard3DView: View {
         }
     }
 
-    private func addBed(at p: SIMD2<Double>) {
+    private func addBed(at p: SIMD2<Double>, tower: Bool = false) {
         let c = frame.toCoord(p)
-        let bed = GardenBed(name: "Bed \(beds.count + 1)", latitude: c.latitude, longitude: c.longitude)
+        let towers = beds.filter(\.isTower).count
+        let bed = tower ? GardenBed(name: towers == 0 ? "Planter tower" : "Planter tower \(towers + 1)", latitude: c.latitude, longitude: c.longitude, widthFt: 2, lengthFt: 2)
+                        : GardenBed(name: "Bed \(beds.count - towers + 1)", latitude: c.latitude, longitude: c.longitude)
+        if tower { bed.towerTiers = 7; bed.towerPockets = 3 }
         bed.soil = soils.first
         // Along the side yard, a new bed starts out lined up with the house instead of with north.
         bed.rotationDeg = houseDeg.truncatingRemainder(dividingBy: 180)
@@ -941,6 +958,7 @@ struct Yard3DView: View {
         selectedBed = bed.persistentModelID
         inspectorShown = true
         if let z = bed.sunZone { notice = "\(bed.name) is in “\(z.name)”: \(z.sunThisMonth())." }
+        if tower { notice = "Planter tower added with 7 tiers of 3 pockets. Drag it to where it stands, then fill its pockets in the side panel or under Yard → Beds." }
     }
 
     /// A bed or zone was dropped somewhere new (or slid with the arrow keys).

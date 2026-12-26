@@ -73,6 +73,10 @@ struct PestView: View {
 
     /// Opens the pest a search result asked for.
     private func showPest(_ proxy: ScrollViewProxy) {
+        #if DEBUG
+        // `-uiPest leafminer` opens one pest for a picture.
+        if UISnapshots.requested, selectedPest == nil, let id = UserDefaults.standard.string(forKey: "uiPest") { selectedPest = id }
+        #endif
         guard case .pest(let id)? = app.target else { return }
         app.target = nil
         // Don't let the "only my crops" filter hide what was asked for.
@@ -98,6 +102,7 @@ struct PestView: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 420), spacing: Theme.gap, alignment: .top)], spacing: Theme.gap) {
                 ForEach(PestDatabase.critters) { c in
                     Card(c.name, symbol: "pawprint.fill") {
+                        ReferencePicture(id: c.id, maxHeight: 280)
                         Text("**Goes after:** \(c.targets)").font(.callout)
                         Text("**Signs:** \(c.signs)").font(.callout).foregroundStyle(.secondary)
                         group("Keep them out", c.exclusion, "shield.fill")
@@ -164,6 +169,7 @@ struct PestDetail: View {
             if !pest.crops.isEmpty {
                 LabeledContent("Goes after", value: pest.crops.map(\.name).joined(separator: ", ")).font(.callout)
             }
+            ReferencePicture(id: pest.id)
             Card("What to look for", symbol: "eye") { Text(pest.signs).textSelection(.enabled) }
             ladder("1. Prevent it", pest.prevention, "shield")
             ladder("2. Remove it by hand", pest.mechanical, "hand.raised")

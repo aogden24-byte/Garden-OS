@@ -45,11 +45,15 @@ struct WaterView: View {
 
                 WaterScheduleCard(plans: WaterSchedule.plan(lines: lines, beds: beds, plants: plants, weather: weather.days, gauge: gauge), beds: beds)
 
+                if beds.contains(where: \.isTower) {
+                    Text("Planter towers").font(.title2.weight(.semibold)).padding(.top, 4).accessibilityAddTraits(.isHeader)
+                    ForEach(beds.filter(\.isTower)) { bed in Card { TowerWaterCard(bed: bed, weather: weather.days) } }
+                }
                 Text("Beds").font(.title2.weight(.semibold)).padding(.top, 4).accessibilityAddTraits(.isHeader)
                 if beds.isEmpty {
                     Text("Add a bed under Yard → Beds to track its water.").foregroundStyle(.secondary)
                 }
-                ForEach(beds) { bed in BedWaterCard(bed: bed, status: WaterBalance.status(for: bed, weather: weather.days, gaugeReadings: gauge)) }
+                ForEach(beds.filter { !$0.isTower }) { bed in BedWaterCard(bed: bed, status: WaterBalance.status(for: bed, weather: weather.days, gaugeReadings: gauge)) }
 
                 Card("My rain gauge", symbol: "gauge.with.dots.needle.33percent", tint: .teal) {
                     Text("Rain from the weather service is an estimate for the whole neighborhood. Florida thunderstorms can soak one street and miss the next, so a reading from your own gauge overrides it for that day.")
@@ -90,6 +94,11 @@ struct WaterView: View {
         .task {
             // `-uiSeedSchedule YES` lays a sample mister line over the beds, a kale planting and the first tree or shrub, so the
             // schedule has something to work out. Only ever on the throwaway copy that `-uiSnapshots` works on.
+            // `-uiTower YES` adds a sample planter tower (throwaway copy only).
+            if UserDefaults.standard.bool(forKey: "uiTower"), UISnapshots.requested, !beds.contains(where: \.isTower) {
+                let c = Home.frame.toCoord(SIMD2(14, -9))
+                _ = GardenBed.sampleTower(in: context, at: (c.latitude, c.longitude))
+            }
             guard UserDefaults.standard.bool(forKey: "uiSeedSchedule"), UISnapshots.requested, lines.isEmpty else { return }
             let l = WaterLine(name: "Side-yard misters", kind: .mister, valveEntity: "switch.mist_control",
                               points: [Home.frame.toCoord(SIMD2(9.5, 1)), Home.frame.toCoord(SIMD2(12.5, 13))], ratePerHour: 0.3)

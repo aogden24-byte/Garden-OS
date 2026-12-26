@@ -35,6 +35,7 @@ enum HASyncCodec {
     private static func whole(_ v: Any?) -> Int? { n(v).flatMap { Int(exactly: $0.rounded()) } }
     private static func opt(_ v: Double?) -> Any { v ?? NSNull() }
     private static func opt(_ v: String?) -> Any { v ?? NSNull() }
+    private static func opt(_ v: Int?) -> Any { v ?? NSNull() }
 
     /// Assigns sync ids to anything that doesn't have one yet. Returns true if any were assigned.
     @discardableResult
@@ -76,11 +77,11 @@ enum HASyncCodec {
             ["name": b.name, "latitude": b.latitude, "longitude": b.longitude, "width_ft": b.widthFt, "length_ft": b.lengthFt,
              "rotation_deg": b.rotationDeg, "is_raised": b.isRaised, "notes": b.notes, "created": ts(b.createdAt),
              "soil_id": opt(b.soil?.syncID), "zone_id": opt(b.sunZone?.syncID), "water_switch": opt(b.waterSwitch),
-             "application_rate_in_per_hr": opt(b.applicationRateInPerHr)]
+             "application_rate_in_per_hr": opt(b.applicationRateInPerHr), "tower_tiers": opt(b.towerTiers), "tower_pockets": opt(b.towerPockets)]
         }
         d["plantings"] = keyed(all(Planting.self), { $0.syncID }) { p in
             ["crop_id": p.cropID, "variety": p.variety, "date_planted": day(p.datePlanted), "quantity": p.quantity, "is_active": p.isActive,
-             "harvest_ended": day(p.harvestEnded), "yield_lbs": p.yieldLbs, "notes": p.notes, "bed_id": opt(p.bed?.syncID)]
+             "harvest_ended": day(p.harvestEnded), "yield_lbs": p.yieldLbs, "notes": p.notes, "bed_id": opt(p.bed?.syncID), "slot": opt(p.slot)]
         }
         d["harvests"] = keyed(all(HarvestLog.self), { $0.syncID }) { h in
             ["date": day(h.date), "lbs": h.lbs, "planting_id": opt(h.planting?.syncID)]
@@ -241,11 +242,14 @@ enum HASyncCodec {
             m.isRaised = r["is_raised"] as? Bool ?? true; m.notes = s(r, "notes"); m.createdAt = date(r["created"]) ?? m.createdAt
             m.soil = (r["soil_id"] as? String).flatMap { soils[$0] }; m.sunZone = (r["zone_id"] as? String).flatMap { zones[$0] }
             m.waterSwitch = r["water_switch"] as? String; m.applicationRateInPerHr = n(r["application_rate_in_per_hr"])
+            // An older Home Assistant copy doesn't know about planter towers; keep what this Mac has then.
+            if r.keys.contains("tower_tiers") { m.towerTiers = whole(r["tower_tiers"]); m.towerPockets = whole(r["tower_pockets"]) }
         }
         let plantings = sync("plantings", Planting.self, id: { $0.syncID }, make: { Planting(cropID: "") }) { m, r in
             m.syncID = r["id"] as? String; m.cropID = s(r, "crop_id"); m.variety = s(r, "variety"); m.datePlanted = date(r["date_planted"]) ?? .now
             m.quantity = whole(r["quantity"]) ?? 1; m.isActive = r["is_active"] as? Bool ?? true; m.harvestEnded = date(r["harvest_ended"])
             m.yieldLbs = n(r["yield_lbs"]) ?? 0; m.notes = s(r, "notes"); m.bed = (r["bed_id"] as? String).flatMap { beds[$0] }
+            if r.keys.contains("slot") { m.slot = whole(r["slot"]) }
         }
         _ = sync("harvests", HarvestLog.self, id: { $0.syncID }, make: { HarvestLog(lbs: 0) }) { m, r in
             m.syncID = r["id"] as? String; m.date = date(r["date"]) ?? .now; m.lbs = n(r["lbs"]) ?? 0

@@ -112,7 +112,7 @@ enum ActionPlanner {
                              detail: "Water beds during the day, because moist soil releases heat overnight. Cover \(tender.isEmpty ? "tender plants" : Set(tender).sorted().joined(separator: ", ")) with frost cloth reaching the ground by sunset, and uncover them by mid-morning.",
                              section: .dashboard, due: "Before sunset"))
         }
-        for bed in i.beds {
+        for bed in i.beds where !bed.isTower {
             let s = WaterBalance.status(for: bed, weather: w.days, gaugeReadings: i.gauge, today: now)
             if s.action == .waterNow {
                 out.append(.init(id: "water-\(bed.name)-\(day)", phase: .today,
@@ -287,7 +287,17 @@ enum ActionPlanner {
         for t in i.trays where t.isGrowing {
             let stamp = "\(t.cropID)-\(Int(t.dateSown.timeIntervalSince1970 / 86_400))"
             let range = "\(t.setOutFrom.formatted(.dateTime.month().day()))–\(t.setOutBy.formatted(.dateTime.month().day()))"
-            if t.daysOld >= 28 {
+            if t.isCutting {
+                if t.readyToPlantOut {
+                    out.append(.init(id: "trayout-\(stamp)", phase: t.overdueToPlantOut ? .today : .plant,
+                                     title: "Plant out your rooted \(t.displayName) \(t.startKind.plural)",
+                                     detail: "\(t.stageAdvice) Open them in Beds & Plantings and press Plant Them Out.", section: .beds, due: range))
+                } else if t.rootedAt == nil, t.startKind != .division, t.daysOld >= 10 {
+                    out.append(.init(id: "trayroots-\(stamp)-\(t.daysOld / 7)", phase: .upkeep,
+                                     title: "Check your \(t.displayName) \(t.startKind.plural) for roots",
+                                     detail: "\(t.stageAdvice) \(CuttingNotes.note(for: t.cropID, kind: t.startKind))", section: .beds, due: nil))
+                }
+            } else if t.daysOld >= 28 {
                 out.append(.init(id: "trayout-\(stamp)", phase: t.daysOld > 42 ? .today : .plant,
                                  title: "Plant out your \(t.displayName) seedlings",
                                  detail: "Sown \(t.daysOld) days ago \(t.place.short). \(t.stageAdvice) Open them in Beds & Plantings and press Plant Them Out.",

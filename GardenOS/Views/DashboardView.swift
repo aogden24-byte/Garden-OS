@@ -17,7 +17,7 @@ struct DashboardView: View {
     private var moon: MoonState { MoonCalculator.state(at: .now) }
 
     private var waterStatuses: [BedWaterStatus] {
-        beds.map { WaterBalance.status(for: $0, weather: weather.days, gaugeReadings: gauge) }.filter { $0.action != .noCrops }
+        beds.filter { !$0.isTower }.map { WaterBalance.status(for: $0, weather: weather.days, gaugeReadings: gauge) }.filter { $0.action != .noCrops }
     }
 
     var body: some View {

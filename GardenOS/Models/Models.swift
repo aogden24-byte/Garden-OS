@@ -23,6 +23,9 @@ final class GardenBed {
     /// Home Assistant switch/valve that waters this bed, and how fast it applies water.
     var waterSwitch: String?
     var applicationRateInPerHr: Double?
+    /// Set when this "bed" is a planter tower: how many tiers it has and how many pockets each tier holds.
+    var towerTiers: Int?
+    var towerPockets: Int?
     @Relationship(deleteRule: .cascade, inverse: \Planting.bed) var plantings: [Planting] = []
     @Relationship(deleteRule: .cascade, inverse: \WaterLog.bed) var waterLogs: [WaterLog] = []
     /// Updates logged about the bed as a whole (feeding, notes, pests on no one crop in particular).
@@ -59,6 +62,8 @@ final class Planting {
     var yieldLbs: Double
     var notes: String
     var bed: GardenBed?
+    /// Which pocket of a planter tower this is in (0 is the top tier's first pocket). Nil in an ordinary bed.
+    var slot: Int?
     @Relationship(deleteRule: .cascade, inverse: \HarvestLog.planting) var harvests: [HarvestLog] = []
     @Relationship(deleteRule: .cascade, inverse: \CareEvent.planting) var careEvents: [CareEvent] = []
 

@@ -23,12 +23,12 @@ struct HabitatSections: View {
 
     var body: some View {
         Section {
-            if habitat.growingTrays.isEmpty { Text("No seedlings here yet.").foregroundStyle(.secondary) }
+            if habitat.growingTrays.isEmpty { Text("No seedlings or cuttings here yet.").foregroundStyle(.secondary) }
             ForEach(habitat.growingTrays) { t in
                 HStack {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(t.displayName)
-                        Text("\(t.count) cells or pots · \(t.daysOld) days old").font(.caption).foregroundStyle(.secondary)
+                        Text(t.isCutting ? t.statusLine : "\(t.count) cells or pots · \(t.daysOld) days old").font(.caption).foregroundStyle(.secondary)
                         if let c = t.crop { TraitTags(traits: .of(c), compact: true) }
                     }
                     Spacer()

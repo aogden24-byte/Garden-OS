@@ -715,8 +715,12 @@ private struct TraitChip: View {
     let traits: PlantTraits
     let tag: PlantTraits.Tag
     let compact: Bool
-    @State private var hovering = false
+    @State private var overChip = false
+    @State private var overCard = false
     @State private var showing = false
+    /// Clicking the tag keeps its card open until you click somewhere else.
+    @State private var pinned = false
+    @State private var pinnedAt = Date.distantPast
 
     var body: some View {
         Group {
@@ -729,18 +733,49 @@ private struct TraitChip: View {
         .padding(.horizontal, compact ? 5 : 7).padding(.vertical, 3)
         .foregroundStyle(tag.tint)
         .background(tag.tint.opacity(showing ? 0.3 : 0.14), in: Capsule())
+        .overlay { if pinned { Capsule().strokeBorder(tag.tint, lineWidth: 1) } }
         .contentShape(Capsule())
         .onHover { inside in
-            hovering = inside
+            overChip = inside
             if inside {
                 // A short pause, so sweeping the pointer down a list doesn't open a card on every row.
-                Task { try? await Task.sleep(for: .milliseconds(300)); if hovering { showing = true } }
+                Task { try? await Task.sleep(for: .milliseconds(300)); if overChip { showing = true } }
             } else {
-                showing = false
+                closeSoon()
             }
         }
-        .popover(isPresented: $showing, arrowEdge: .bottom) { TraitCard(traits: traits, tag: tag) }
+        .onTapGesture {
+            if pinned && showing && Date().timeIntervalSince(pinnedAt) > 0.5 {
+                pinned = false; showing = false
+                return
+            }
+            pinned = true; pinnedAt = Date(); showing = true
+            // The click itself can make the system close the card, so open it again a moment later.
+            Task { try? await Task.sleep(for: .milliseconds(200)); if pinned { showing = true } }
+        }
+        .onChange(of: showing) { _, open in
+            // Closed by a click somewhere else: let go of the pin (but not during the click that set it).
+            if !open, Date().timeIntervalSince(pinnedAt) > 0.5 { pinned = false }
+        }
+        .popover(isPresented: $showing, arrowEdge: .bottom) {
+            TraitCard(traits: traits, tag: tag, pinned: pinned) { pinned = false; showing = false }
+                .onHover { inside in
+                    overCard = inside
+                    if !inside { closeSoon() }
+                }
+        }
         .accessibilityLabel("\(tag.rawValue). \(traits.why(tag)) \(traits.how(tag))")
+        .accessibilityHint("Click to keep the details open")
+        .accessibilityAddTraits(.isButton)
+    }
+
+    /// Closes the card once the pointer has left both the tag and the card, unless it is pinned.
+    /// The short wait lets the pointer travel from the tag into the card to scroll it.
+    private func closeSoon() {
+        Task {
+            try? await Task.sleep(for: .milliseconds(350))
+            if !overChip && !overCard && !pinned { showing = false }
+        }
     }
 }
 
@@ -748,26 +783,55 @@ private struct TraitChip: View {
 struct TraitCard: View {
     let traits: PlantTraits
     let tag: PlantTraits.Tag
+    var pinned = false
+    var close: (() -> Void)? = nil
+    /// How tall the wrapped text is, so a short card stays short and a long one scrolls.
+    @State private var textHeight: CGFloat = 60
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label(traits.name.isEmpty ? tag.rawValue : "\(tag.rawValue): \(traits.name)", systemImage: tag.symbol)
-                .font(.headline).foregroundStyle(tag.tint)
-            part("Why it has this tag", traits.why(tag))
-            part(PlantTraits.howTitle(tag), traits.how(tag))
-            if tag == .medicinal {
-                Text(PlantTraits.medicalNote).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Label(traits.name.isEmpty ? tag.rawValue : "\(tag.rawValue): \(traits.name)", systemImage: tag.symbol)
+                    .font(.headline).foregroundStyle(tag.tint)
+                Spacer(minLength: 8)
+                if pinned, let close {
+                    Button(action: close) { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                        .buttonStyle(.plain).help("Close").accessibilityLabel("Close")
+                }
             }
+            // Short cards size to their text. Long ones stop growing and scroll.
+            ScrollView {
+                details.padding(.trailing, 10)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { textHeight = $0 }
+            }
+            .scrollIndicators(textHeight > 300 ? .visible : .hidden)
+            .frame(height: min(max(textHeight, 24), 300))
+            Text(pinned ? "Kept open. Click anywhere else to close." : "Click the tag to keep this open.")
+                .font(.caption2).foregroundStyle(.tertiary)
         }
         .padding(14)
         .frame(width: 360, alignment: .leading)
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            part("Why it has this tag", traits.why(tag))
+            part(PlantTraits.howTitle(tag), traits.how(tag))
+            if tag == .medicinal {
+                Text(PlantTraits.medicalNote).font(.caption).foregroundStyle(.secondary).lineLimit(nil)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(width: 322, alignment: .leading)
     }
 
     @ViewBuilder private func part(_ title: String, _ text: String) -> some View {
         if !text.isEmpty {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary).textCase(.uppercase)
-                Text(text).font(.callout).fixedSize(horizontal: false, vertical: true)
+                Text(text).font(.callout).lineLimit(nil).multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }

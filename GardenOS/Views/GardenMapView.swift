@@ -619,21 +619,44 @@ struct BedInspector: View {
     let onDone: () -> Void
     let onDelete: () -> Void
     @State private var logging = false
+    @State private var plantingSlot: Int?
+    @State private var autoPlanning = false
+    @Query private var seeds: [SeedPacket]
+    @Environment(WeatherService.self) private var weather
 
     var body: some View {
         Form {
-            InspectorHeader(title: "Bed", onDone: onDone)
+            InspectorHeader(title: bed.isTower ? "Planter Tower" : "Bed", onDone: onDone)
             Section {
                 Button { logging = true } label: { Label("Log an Update…", systemImage: "square.and.pencil") }
                     .help("Note how things are growing, a pest you spotted, a feeding or a pruning")
                     .sheet(isPresented: $logging) { CareLogSheet(target: .bed(bed)) }
+                Button { autoPlanning = true } label: { Label(bed.isTower ? "Auto Create Tower…" : "Auto Create Bed…", systemImage: "wand.and.stars") }
+                    .help("Let Garden OS pick the best plants for the free space here. You can change any of them before they are planted")
+                    .sheet(isPresented: $autoPlanning) { AutoPlanSheet(bed: bed, seeds: seeds, casters: casters) }
+            }
+            if bed.isTower {
+                Section("Pockets") {
+                    TowerSlotsGrid(bed: bed, plant: { plantingSlot = $0 }, log: { _ in logging = true })
+                        .sheet(isPresented: Binding(get: { plantingSlot != nil }, set: { if !$0 { plantingSlot = nil } })) {
+                            AddPlantingSheet(bed: bed, seeds: seeds, slot: plantingSlot)
+                        }
+                }
+                Section("Sunlight where it stands") { TowerSunCard(bed: bed, casters: casters) }
+                Section("Watering schedule") { TowerWaterCard(bed: bed, weather: weather.days, titled: false) }
             }
             Section {
                 TextField("Name", text: $bed.name)
-                NumberField("Width (ft)", value: $bed.widthFt, in: 0.5...200, decimals: 1)
-                NumberField("Length (ft)", value: $bed.lengthFt, in: 0.5...200, decimals: 1)
-                Slider(value: $bed.rotationDeg, in: 0...180, step: 1) { Text("Turn \(Int(bed.rotationDeg.rounded()))°") }
-                Toggle("Raised Bed", isOn: $bed.isRaised)
+                if bed.isTower {
+                    Stepper("Tiers: \(bed.tiers)", value: Binding(get: { bed.tiers }, set: { bed.towerTiers = $0; bed.seatUnplaced() }), in: 1...12)
+                    Stepper("Pockets on each tier: \(bed.pockets)", value: Binding(get: { bed.pockets }, set: { bed.towerPockets = $0; bed.seatUnplaced() }), in: 1...8)
+                    NumberField("Width across (ft)", value: Binding(get: { bed.widthFt }, set: { bed.widthFt = $0; bed.lengthFt = $0 }), in: 0.5...20, decimals: 1)
+                } else {
+                    NumberField("Width (ft)", value: $bed.widthFt, in: 0.5...200, decimals: 1)
+                    NumberField("Length (ft)", value: $bed.lengthFt, in: 0.5...200, decimals: 1)
+                    Slider(value: $bed.rotationDeg, in: 0...180, step: 1) { Text("Turn \(Int(bed.rotationDeg.rounded()))°") }
+                    Toggle("Raised Bed", isOn: $bed.isRaised)
+                }
                 Picker("Soil", selection: $bed.soil) {
                     Text("Unspecified").tag(SoilProfile?.none)
                     ForEach(soils) { Text($0.name).tag(Optional($0)) }
@@ -681,7 +704,7 @@ struct BedInspector: View {
                 }
             }
             Section("Notes") { TextEditor(text: $bed.notes).frame(minHeight: 60).accessibilityLabel("Notes") }
-            Section { Button("Delete Bed…", role: .destructive, action: onDelete) }
+            Section { Button(bed.isTower ? "Delete Planter Tower…" : "Delete Bed…", role: .destructive, action: onDelete) }
         }
         .formStyle(.grouped)
     }

@@ -42,6 +42,8 @@ struct YardBedShape: Equatable {
     var widthM: Double, lengthM: Double
     var rotationDeg: Double
     var selected: Bool
+    /// A planter tower stands this many tiers tall; 0 for an ordinary bed.
+    var tiers: Int = 0
 
     var rect: YardRect { YardRect(center: position, widthM: widthM, lengthM: lengthM, rotationDeg: rotationDeg) }
 }
@@ -658,6 +660,27 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
             body.name = "bed:\(i)"
             body.position.y = 0.16
             body.castsShadow = false
+            // A planter tower: its tiers stacked on the base, each a little narrower than the one below.
+            var top = 0.32
+            if bed.tiers > 0 {
+                let each = 0.2, r = min(bed.widthM, bed.lengthM) / 2
+                box.height = 0.08; body.position.y = 0.04
+                for t in 0..<bed.tiers {
+                    let pot = SCNCone(topRadius: r * (0.95 - 0.03 * Double(t)), bottomRadius: r * (0.7 - 0.03 * Double(t)), height: each)
+                    let pm = SCNMaterial()
+                    pm.lightingModel = .lambert
+                    pm.diffuse.contents = t % 2 == 0 ? NSColor(calibratedRed: 0.72, green: 0.36, blue: 0.2, alpha: 1) : NSColor(calibratedRed: 0.8, green: 0.45, blue: 0.26, alpha: 1)
+                    pm.emission.contents = bed.selected ? NSColor(white: 0.35, alpha: 1) : NSColor.black
+                    pot.materials = [pm]
+                    let n = SCNNode(geometry: pot)
+                    n.name = "bed:\(i)"
+                    n.position.y = 0.08 + each * (Double(t) + 0.5)
+                    n.castsShadow = false
+                    body.addChildNode(n)
+                    n.position.y -= 0.04
+                }
+                top = 0.08 + each * Double(bed.tiers)
+            }
             // Whatever turns with the bed: its box and, when it's selected, the handle that turns it.
             let turns = SCNNode()
             turns.name = "turns"
@@ -671,7 +694,7 @@ final class YardSceneController: NSObject, SCNSceneRendererDelegate {
             let label = YardLabel.node(bed.name, height: 0.75, fill: bed.selected ? .white : NSColor(calibratedRed: 0.86, green: 0.46, blue: 0.1, alpha: 1),
                                        ink: bed.selected ? .black : .white)
             label.name = "bed:\(i)"
-            label.position.y = 1.5
+            label.position.y = max(1.5, top + 0.7)
             let holder = SCNNode()
             holder.position = SCNVector3(bed.position.x, groundHeight(bed.position), -bed.position.y)
             holder.addChildNode(turns)
