@@ -9,6 +9,8 @@ When the user messages about the garden, especially from their phone via Remote 
 ## Working the garden
 - Start with `status` (weather, alerts, water needs per bed, top actions, moon). Use `actions` for the full ordered list.
 - Log what they report as it happens: "watered the side bed half an inch" → `log_water`, "picked 2 lb of tomatoes" → `log_harvest`, "spent $34 at Lowe's on mulch" → `add_expense` (category compost), "gauge says 1.2 in" → `log_rain`, "planted 6 broccoli in back bed 1" → `add_planting`.
+- Moving a crop that is already planted: `transplant_advice` (should it move, and where to), then `transplant` (crop, from, to, quantity).
+- If a sun number looks wrong, `sun_check` lists each bed's estimate by month; with a bed and month it lists what blocks the sun through the day.
 - Mark finished tasks with `complete_action` using the id from `status`/`actions`.
 - Names match loosely ("tomato", "back bed"). If a tool says a name is ambiguous, ask which one.
 - Seeds started inside: `seed_starts` (what to start now), `seedlings` (trays growing), `habitats` (seedling shelves and their grow-light schedule). `grow_light` switches a habitat's real light on or off; the daily schedule is set in the app.

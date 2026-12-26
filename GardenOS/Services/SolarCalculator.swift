@@ -202,7 +202,8 @@ enum SunExposure {
     static let minUsefulElevation = 5.0
 
     /// Effective hours of direct sun at a point on one date.
-    static func directSunHours(at p: SIMD2<Double>, samples: [(Date, SunPosition)], casters: [ShadeCaster], month: Int, stepMinutes: Double = 10) -> Double {
+    /// `own` is the outline of the bed the point is in: whatever the scan shows inside it (its crops, its frame) is not counted as shade on it.
+    static func directSunHours(at p: SIMD2<Double>, samples: [(Date, SunPosition)], casters: [ShadeCaster], month: Int, stepMinutes: Double = 10, own: YardRect? = nil) -> Double {
         var minutes = 0.0
         // The 3D scan of the yard, when there is one, blocks sun the same way traced trees and buildings do.
         let scan = ScanShade.current
@@ -212,7 +213,14 @@ enum SunExposure {
                 light *= 1 - c.shadeFraction(at: p, sun: sun, month: month)
                 if light <= 0.01 { break }
             }
-            if light > 0.01, let scan, scan.blocks(p, sun: sun) { light = 0 }
+            if light > 0.01, let scan {
+                var start = 0.5
+                if let own {
+                    let az = sun.azimuth * .pi / 180
+                    start = max(start, own.exitDistance(from: p, dir: SIMD2(sin(az), cos(az))) + 0.2)
+                }
+                if scan.blocks(p, sun: sun, from: start) { light = 0 }
+            }
             minutes += stepMinutes * light
         }
         return minutes / 60
@@ -254,11 +262,11 @@ enum SunExposure {
         }
     }
 
-    static func averageSunHours(at p: SIMD2<Double>, period: Period, latitude: Double, longitude: Double, casters: [ShadeCaster]) -> Double {
+    static func averageSunHours(at p: SIMD2<Double>, period: Period, latitude: Double, longitude: Double, casters: [ShadeCaster], own: YardRect? = nil) -> Double {
         let dates = period.dates(year: Calendar.current.component(.year, from: .now))
         let total = dates.reduce(0.0) { acc, d in
             let samples = SolarCalculator.daySamples(date: d, latitude: latitude, longitude: longitude)
-            return acc + directSunHours(at: p, samples: samples, casters: casters, month: Calendar.current.component(.month, from: d))
+            return acc + directSunHours(at: p, samples: samples, casters: casters, month: Calendar.current.component(.month, from: d), own: own)
         }
         return total / Double(max(dates.count, 1))
     }
@@ -285,7 +293,8 @@ enum SunExposure {
         let corners = frame.rectangle(center: bed.coordinate, widthFt: bed.widthFt * 0.8, lengthFt: bed.lengthFt * 0.8, rotationDeg: bed.rotationDeg)
         let pts = ([bed.coordinate] + corners).map(frame.toXY)
         let lat = frame.origin.latitude, lon = frame.origin.longitude
-        return pts.map { averageSunHours(at: $0, period: period, latitude: lat, longitude: lon, casters: casters) }.reduce(0, +) / Double(pts.count)
+        let own = ZonePlacement.rect(bed, frame: frame)
+        return pts.map { averageSunHours(at: $0, period: period, latitude: lat, longitude: lon, casters: casters, own: own) }.reduce(0, +) / Double(pts.count)
     }
 
     static func label(hours: Double) -> String {

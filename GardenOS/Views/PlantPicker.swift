@@ -203,7 +203,10 @@ struct PlantInspector: View {
 
     private var sunNow: Double {
         SunExposure.averageSunHours(at: frame.toXY(plant.coordinate), period: .month(Calendar.current.component(.month, from: .now)),
-                                    latitude: Home.latitude, longitude: Home.longitude, casters: casters.filter { $0.center != frame.toXY(plant.coordinate) })
+                                    latitude: Home.latitude, longitude: Home.longitude, casters: casters.filter { $0.center != frame.toXY(plant.coordinate) },
+                                    // The scan shows the plant itself; its own canopy is not shade on it.
+                                    own: YardRect(center: frame.toXY(plant.coordinate), widthM: plant.spreadFt * 0.3048 * 1.2,
+                                                  lengthM: (plant.isRun ? plant.lengthFt : plant.spreadFt) * 0.3048 * 1.2, rotationDeg: plant.rotationDeg))
     }
 
     var body: some View {

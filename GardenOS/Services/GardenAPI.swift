@@ -40,10 +40,13 @@ final class GardenAPI {
         ("plantings", "Plantings with day count, expected harvest, yield.", ["active_only": "boolean"], []),
         ("add_planting", "Plant a crop in a bed. Optionally deduct seed from the vault.", ["crop": "string", "bed": "string", "variety": "string", "quantity": "integer", "date": "string YYYY-MM-DD", "seed_used": "number"], ["crop", "bed"]),
         ("log_harvest", "Record harvest weight (lb) for a crop (and bed if more than one planting).", ["crop": "string", "bed": "string", "lbs": "number", "date": "string YYYY-MM-DD"], ["crop", "lbs"]),
+        ("transplant_advice", "Whether a crop that is already planted should move, and which beds would suit it better, best first, with reasons.", ["crop": "string", "bed": "string"], ["crop"]),
+        ("transplant", "Move a planted crop to another bed. quantity moves only some of the plants; the rest stay.", ["crop": "string", "from": "string", "to": "string", "quantity": "integer", "date": "string YYYY-MM-DD"], ["crop", "to"]),
         ("end_planting", "Mark a planting finished (pulled / done producing).", ["crop": "string", "bed": "string"], ["crop"]),
         ("seeds", "Seed vault with age, viability, next planting window.", [:], []),
         ("seed_starts", "From the seed in the vault: what to start inside now, what to sow outside now, and what comes up next, with reasons.", [:], []),
         ("seedlings", "Seeds and cuttings started inside (house, shed) that are not in the garden yet: age, where, when to plant out, what to do now.", [:], []),
+        ("sun_check", "Checks the sun estimates: for every bed and measured sun zone, the estimated hours for each month with all shade, with traced shade only, and under open sky, next to any measured hours. With bed (or zone) and month, lists what blocks the sun through that day.", ["bed": "string", "zone": "string", "month": "int"], []),
         ("light_switches", "Switches and lights Home Assistant knows, to choose a grow light from. Asks in the background: call twice.", ["query": "string"], []),
         ("set_grow_light", "Choose a seedling habitat's grow-light switch and save its daily schedule in Home Assistant. on_minute is minutes after midnight (360 = 6 AM). Check with light_result.",
          ["habitat": "string", "switch": "string entity id", "on_minute": "number", "hours": "number"], ["switch"]),
@@ -116,6 +119,20 @@ final class GardenAPI {
         case "add_planting": return try addPlanting(p)
         case "log_harvest": return try logHarvest(p)
         case "end_planting": return try endPlanting(p)
+        case "transplant_advice":
+            let pl = try planting(crop: try str(p, "crop"), bed: optStr(p, "bed"))
+            guard let a = Transplanter.assess(pl, beds: fetch(GardenBed.self), seeds: fetch(SeedPacket.self), casters: casters, forecast: weather.forecast) else { throw APIError(message: "Garden OS doesn't know that crop.") }
+            func j(_ x: Transplanter.Place) -> JSON { ["bed": x.bed.name, "good": x.good, "warnings": x.warn, "room_for": x.room] }
+            return ["planting": plantingJSON(pl), "headline": a.headline, "detail": a.detail, "recommended_bed": a.recommended?.bed.name as Any,
+                    "where_it_is_now": a.here.map(j) as Any, "other_beds_best_first": a.others.map(j), "how_to_move_it": a.tips]
+        case "transplant":
+            let pl = try planting(crop: try str(p, "crop"), bed: optStr(p, "from"))
+            let to = try bed(try str(p, "to"))
+            guard to.persistentModelID != pl.bed?.persistentModelID else { throw APIError(message: "It is already in \(to.name).") }
+            let n = try count(p, "quantity", 1...10_000) ?? pl.quantity
+            if to.isTower, to.freeSlots.isEmpty { throw APIError(message: "\(to.name) has no empty pockets.") }
+            let moved = Transplanter.move(pl, to: to, count: n, date: try date(p, "date") ?? .now, context: context)
+            return ["ok": true, "moved": moved.map(plantingJSON)]
         case "seeds": return fetch(SeedPacket.self).sorted { $0.displayName < $1.displayName }.map(seedJSON)
         case "add_seed": return try addSeed(p)
         case "update_seed": return try updateSeed(p)
@@ -141,6 +158,9 @@ final class GardenAPI {
             return ["name": h.name, "light_switch": h.lightEntity ?? "", "seedlings": h.growingTrays.map { ["crop": $0.displayName, "count": $0.count, "days_old": $0.daysOld] },
                     "advised_hours": a.hours, "advice": a.headline + ". " + a.why, "tips": a.tips,
                     "schedule_in_home_assistant": h.savedScheduleText ?? "none set"] }
+        case "sun_check":
+            if p["bed"] != nil || p["zone"] != nil { return try sunDay(p) }
+            return sunCheck()
         case "light_switches":
             // Asks Home Assistant in the background; the answer is ready on the next call.
             guard let ha = WaterRunner.shared.haSync, ha.isUp else { throw APIError(message: "Home Assistant isn't connected.") }
@@ -461,6 +481,80 @@ final class GardenAPI {
         let action: String = switch s.action { case .waterNow: "waterNow"; case .waterSoon: "waterSoon"; case .rainExpected: "rainExpected"; case .ok: "ok"; case .noCrops: "noCrops" }
         return ["bed": b.name, "action": action, "advice": s.recommendation, "apply_in": r(s.applyIn), "soil_water_pct": Int(s.percentFull * 100),
                 "crop_need_7d_in": r(s.last7NeedIn), "rain_7d_in": r(s.last7RainIn), "irrigation_7d_in": r(s.last7IrrigationIn), "crops": s.cropNames]
+    }
+
+    /// One day (the 15th of a month) at a bed or zone: every half hour, whether the sun reaches it and what is in the way.
+    private func sunDay(_ p: JSON) throws -> JSON {
+        let frame = Home.frame
+        let pt: SIMD2<Double>
+        var own: YardRect?
+        if let name = optStr(p, "bed") {
+            let b = try match(fetch(GardenBed.self), name, { [$0.name] }, kind: "bed")
+            pt = frame.toXY(b.coordinate); own = ZonePlacement.rect(b, frame: frame)
+        }
+        else {
+            let z = try match(fetch(SunZone.self), try str(p, "zone"), { [$0.name] }, kind: "sun zone")
+            guard let f = z.footprint else { throw APIError(message: "That zone has no place in the yard yet.") }
+            pt = frame.toXY(.init(latitude: f.latitude, longitude: f.longitude))
+        }
+        let month = (p["month"] as? Int) ?? Calendar.current.component(.month, from: .now)
+        let date = Calendar.current.date(from: DateComponents(year: Calendar.current.component(.year, from: .now), month: month, day: 15)) ?? .now
+        let obstructions = fetch(Obstruction.self).filter(\.kind.castsShade), plants = fetch(YardPlant.self).filter(\.isActive)
+        let named: [(String, ShadeCaster)] = obstructions.map { ($0.name, ShadeCaster($0, frame: frame)) } + plants.map { ($0.name, ShadeCaster($0, frame: frame)) }
+        let f = DateFormatter(); f.timeZone = SolarCalculator.tz; f.dateFormat = "h:mm a"
+        let rows: [String] = SolarCalculator.daySamples(date: date, latitude: Home.latitude, longitude: Home.longitude, stepMinutes: 30, minElevation: SunExposure.minUsefulElevation).map { t, sun in
+            var why: [String] = named.filter { $0.1.shadeFraction(at: pt, sun: sun, month: month) > 0 }.map { "traced: \($0.0)" }
+            let az = sun.azimuth * .pi / 180
+            let start = own.map { $0.exitDistance(from: pt, dir: SIMD2(sin(az), cos(az))) + 0.2 } ?? 0.5
+            if let h = ScanShade.current?.blocker(pt, sun: sun, from: start) {
+                why.append("scan: something \(Int((h.height / 0.3048).rounded())) ft high, \(Int((h.distance / 0.3048).rounded())) ft away")
+            }
+            return "\(f.string(from: t))  sun \(Int(sun.elevation))° high toward \(Int(sun.azimuth))°  \(why.isEmpty ? "IN SUN" : why.joined(separator: "; "))"
+        }
+        return ["month": month, "day": rows]
+    }
+
+    /// The numbers behind the sun estimates, so they can be checked against what was measured.
+    private func sunCheck() -> JSON {
+        let frame = Home.frame, all = casters, zones = fetch(SunZone.self), scan = ScanShade.current
+        func months(at p: SIMD2<Double>, _ c: [ShadeCaster]) -> [Double] {
+            (1...12).map { r(SunExposure.monthlyModelHours(at: p, month: $0, latitude: Home.latitude, longitude: Home.longitude, casters: c), 1) }
+        }
+        func three(at p: SIMD2<Double>) -> JSON {
+            let full = months(at: p, all)
+            ScanShade.current = nil
+            let traced = months(at: p, all), open = months(at: p, [])
+            ScanShade.current = scan
+            return ["estimate_all_shade": full, "estimate_traced_shade_only": traced, "open_sky": open,
+                    "scan_ground_ft": scan?.groundHeight(at: p).map { r($0 / 0.3048, 1) } as Any]
+        }
+        func xy(_ p: SIMD2<Double>) -> String { "\(Int((p.x / 0.3048).rounded())) ft east, \(Int((p.y / 0.3048).rounded())) ft north of the home point" }
+        let beds: [JSON] = fetch(GardenBed.self).sorted { $0.name < $1.name }.map { b in
+            let p = frame.toXY(b.coordinate)
+            var j = three(at: p)
+            j["bed"] = b.name; j["where"] = xy(p)
+            j["size_ft"] = "\(b.widthFt.formatted())×\(b.lengthFt.formatted())"
+            j["linked_zone"] = b.sunZone?.name as Any
+            j["sits_inside_zone"] = ZonePlacement.zone(at: p, zones: zones, frame: frame)?.name as Any
+            j["whole_bed_estimate"] = (1...12).map { r(SunExposure.monthlyModelHours(b, month: $0, frame: frame, casters: all), 1) }
+            return j
+        }
+        let zs: [JSON] = zones.sorted { $0.sortOrder < $1.sortOrder }.map { z in
+            var j: JSON = ["zone": z.name, "recorded_hours": z.monthlyHours, "measured_months": z.measuredMonths, "placed": z.footprint != nil]
+            if let f = z.footprint {
+                let p = frame.toXY(.init(latitude: f.latitude, longitude: f.longitude))
+                j.merge(three(at: p)) { a, _ in a }
+                j["where"] = xy(p); j["size_ft"] = "\(Int(f.widthFt))×\(Int(f.lengthFt)), turned \(Int(f.rotationDeg))°"
+            }
+            return j
+        }
+        let things: [JSON] = fetch(Obstruction.self).filter(\.kind.castsShade).map { o in
+            ["name": o.name, "kind": o.kind.rawValue, "height_ft": o.heightFt, "where": xy(frame.toXY(o.coordinate)),
+             "size_ft": o.kind.isRectangular ? "\(Int(o.widthFt))×\(Int(o.lengthFt)), turned \(Int(o.rotationDeg))°" : "radius \(Int(o.radiusFt))"]
+        } + fetch(YardPlant.self).filter(\.isActive).map { ["name": $0.name, "kind": "tree or shrub", "where": xy(frame.toXY($0.coordinate))] }
+        return ["beds": beds, "zones": zs, "shade_casters": things,
+                "scan": scan == nil ? "no lined-up 3D scan in use" : "3D scan in use",
+                "home": ["latitude": r(Home.latitude, 3), "longitude": r(Home.longitude, 3)]]
     }
 
     private func bedJSON(_ b: GardenBed) -> JSON {

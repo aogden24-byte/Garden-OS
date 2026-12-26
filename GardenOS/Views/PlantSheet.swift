@@ -244,6 +244,28 @@ struct PlantSheet: View {
                     .help("Record seeds you are starting in trays or pots under cover")
                 }
 
+                if draft.trayID == nil {
+                    Button { app.startTransplant() } label: {
+                        HStack(spacing: 14) {
+                            Image(systemName: "arrow.triangle.swap").font(.title).foregroundStyle(Color.accentColor).frame(width: 36).accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Transplant a Plant You Already Have").font(.headline)
+                                Text("Move something that is already growing to another bed. Garden OS says whether it is worth it and where it would do best.")
+                                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").foregroundStyle(.secondary).accessibilityHidden(true)
+                        }
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Theme.shape)
+                    }
+                    .buttonStyle(.plain)
+                    .background(.fill.quaternary, in: Theme.shape)
+                    .overlay(Theme.shape.strokeBorder(.separator.opacity(0.35), lineWidth: 0.5))
+                    .help("Move a planted crop to another bed")
+                }
+
                 Text("Or choose a bed").font(.headline)
                 if beds.isEmpty {
                     Text("No beds yet. Pick a spot in the yard, and Garden OS makes a bed there when you plant.")

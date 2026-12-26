@@ -25,6 +25,31 @@ enum UISnapshots {
         return try ModelContainer(for: schema, configurations: ModelConfiguration(url: copyDir.appendingPathComponent("default.store")))
     }
 
+    /// `-uiTransplantCheck YES`: on the throwaway copy, moves a sample crop between beds and into a tower and reports what happened.
+    @MainActor static func transplantCheck(_ ctx: ModelContext) {
+        guard requested, UserDefaults.standard.bool(forKey: "uiTransplantCheck") else { return }
+        let beds = ((try? ctx.fetch(FetchDescriptor<GardenBed>())) ?? []).filter { !$0.isTower }.sorted { $0.name < $1.name }
+        var lines: [String] = []
+        defer { FileHandle.standardError.write(Data(lines.map { "TRANSPLANTCHECK \($0)\n" }.joined().utf8)) }
+        guard beds.count >= 2 else { lines.append("needs two beds"); return }
+        let a = beds[0], b = beds[1]
+        let p = Planting(cropID: "lettuce", variety: "Check", datePlanted: .now.addingTimeInterval(-10 * 86400), quantity: 4, bed: a)
+        ctx.insert(p)
+        let part = Transplanter.move(p, to: b, count: 3, context: ctx)
+        lines.append("part: stayed \(p.quantity) in \(p.bed?.name ?? "nil"); moved \(part.map { "\($0.quantity) in \($0.bed?.name ?? "nil"), day \($0.daysSincePlanting), note: \($0.notes)" })")
+        let whole = Transplanter.move(p, to: b, count: 9, context: ctx)
+        lines.append("whole: same entry \(whole.first === p), now \(p.quantity) in \(p.bed?.name ?? "nil"); left in \(a.name): \(a.activePlantings.filter { $0.variety == "Check" }.count)")
+        let tower = GardenBed.sampleTower(in: ctx, at: (Home.latitude, Home.longitude))
+        let free = tower.freeSlots.count
+        guard let three = part.first else { return }
+        let pockets = Transplanter.move(three, to: tower, count: 2, context: ctx)
+        lines.append("tower: free before \(free), after \(tower.freeSlots.count); moved \(pockets.map { "\($0.quantity) in pocket \($0.slot.map(String.init) ?? "nil")" }); left behind \(three.quantity) in \(three.bed?.name ?? "nil") slot \(three.slot.map(String.init) ?? "nil")")
+        let last = Transplanter.move(three, to: tower, count: 1, context: ctx)
+        lines.append("tower last: same entry \(last.first === three), pocket \(three.slot.map(String.init) ?? "nil"), bed \(three.bed?.name ?? "nil")")
+        let back = Transplanter.move(three, to: a, count: 1, context: ctx)
+        lines.append("out of tower: \(back.first?.bed?.name ?? "nil"), pocket \(back.first?.slot.map(String.init) ?? "nil"), care notes \(three.careEvents.count)")
+    }
+
     /// `-uiSyncCheck YES`: on the throwaway copy, adds a sample tree, care entries and a water line, then checks that
     /// sending the garden to Home Assistant and taking it straight back changes nothing. The answer goes to the log.
     @MainActor static func syncCheck(_ ctx: ModelContext) {
@@ -87,6 +112,14 @@ enum UISnapshots {
             try? await Task.sleep(for: .seconds(1))
             capture(mainWindow?.attachedSheet, "00 Guided Setup")
             app.showOnboarding = false
+            try? await Task.sleep(for: .seconds(1))
+        }
+        // `-uiTransplant YES` opens the Transplant window on the first planting.
+        if UserDefaults.standard.bool(forKey: "uiTransplant") {
+            app.startTransplant()
+            try? await Task.sleep(for: .seconds(4))
+            capture(mainWindow?.attachedSheet, "00 Transplant")
+            app.finishTransplant()
             try? await Task.sleep(for: .seconds(1))
         }
         // `-uiPlant advice -uiPlantCrop kale` opens the planting window at a step (place, crop, advice, record) for the first bed.

@@ -72,6 +72,7 @@
 		DACE0485A1DC95A569A563F7 /* Search.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28D23786DE18F6FCF97653A7 /* Search.swift */; };
 		DFD07567C15E597032886750 /* AlmanacView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36DDDD03B277FEA5D5A20ADF /* AlmanacView.swift */; };
 		E124110C7477391064BBB054 /* EducationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D3506AFD725634374AA6825 /* EducationView.swift */; };
+		E1E8EA97351A947C866A5BD5 /* TransplantSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7529C06BD63A96156777E8C /* TransplantSheet.swift */; };
 		E6E3C5D215198F07658E0C48 /* YardSceneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FFC86024C1F2D9B8C658555 /* YardSceneView.swift */; };
 		EC31F0E3C13C1DC44A6982FC /* SoilAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9085E46B97E1F4A0ADDAE3B6 /* SoilAnalysis.swift */; };
 		F12D1F5991E0F3270BA511CA /* PlantPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 194E15050CB6C9D50CE9C10B /* PlantPicker.swift */; };
@@ -141,6 +142,7 @@
 		A489A29C1ACD6B1D38CECDDA /* GardenOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GardenOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AF2F26DF9304B93C830A2EF5 /* NextActionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NextActionsView.swift; sourceTree = "<group>"; };
 		B01AC74DC9E85E7D472FAD6A /* GardenMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GardenMapView.swift; sourceTree = "<group>"; };
+		B7529C06BD63A96156777E8C /* TransplantSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransplantSheet.swift; sourceTree = "<group>"; };
 		B79BF3507095F2B5CCD25D16 /* ZonePlacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZonePlacement.swift; sourceTree = "<group>"; };
 		BC7D59BBFC935930049BF22B /* ScanMesh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanMesh.swift; sourceTree = "<group>"; };
 		BDEC8835D9FECD1A9FF05977 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
@@ -220,6 +222,7 @@
 				888F28BD5F2E9BA8C10232D7 /* SettingsView.swift */,
 				5E663A9DEEFF234F6AB42440 /* SoilView.swift */,
 				792E818A09C808F3D1D4A583 /* SunZonesView.swift */,
+				B7529C06BD63A96156777E8C /* TransplantSheet.swift */,
 				CB7981D6474EA92AB1BE6D95 /* WaterLineViews.swift */,
 				8FBD532027D0F435C2B98A0D /* WaterView.swift */,
 				4595084972F0C27385FC6F3E /* Yard3DView.swift */,
@@ -439,6 +442,7 @@
 				B1A311D76799FC1828C92B66 /* SolarCalculator.swift in Sources */,
 				5FCE41843DFD229E9884D6BA /* SunZoneSeed.swift in Sources */,
 				A8DAFFC2689BE171A7956E0B /* SunZonesView.swift in Sources */,
+				E1E8EA97351A947C866A5BD5 /* TransplantSheet.swift in Sources */,
 				F1EE5BED0C87E41116C113ED /* UISnapshots.swift in Sources */,
 				1231DD228058A2C2925ECC76 /* WaterBalance.swift in Sources */,
 				F962C12125130EC733185933 /* WaterLine.swift in Sources */,

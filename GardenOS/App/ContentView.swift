@@ -190,6 +190,7 @@ struct ContentView: View {
             .sheet(isPresented: $app.showOnboarding) { OnboardingView() }
             // The planting window hides itself (not finishes) while a spot is being clicked in the 3D Yard.
             .sheet(isPresented: $app.showPlantSheet, onDismiss: { if !app.pickingSpot { app.finishPlanting() } }) { PlantSheet() }
+            .sheet(isPresented: $app.showTransplant, onDismiss: { app.transplantID = nil }) { TransplantSheet() }
             .alert("Garden OS couldn't open your saved garden", isPresented: $showStorageProblem) {
                 Button("Quit Garden OS") { NSApplication.shared.terminate(nil) }
                 Button("Look Around Anyway", role: .cancel) {}
@@ -210,7 +211,7 @@ struct ContentView: View {
                 seedDefaultsIfNeeded()
                 await weather.refresh(latitude: Home.latitude, longitude: Home.longitude)
                 #if DEBUG
-                if UISnapshots.requested { UISnapshots.syncCheck(context); await UISnapshots.run(app) }
+                if UISnapshots.requested { UISnapshots.syncCheck(context); UISnapshots.transplantCheck(context); await UISnapshots.run(app) }
                 #endif
             }
     }

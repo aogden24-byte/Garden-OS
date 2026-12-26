@@ -150,6 +150,7 @@ struct TowerWaterCard: View {
 
 /// The tower drawn as its tiers and pockets. Click an empty pocket to plant it, a full one for what you can do with it.
 struct TowerSlotsGrid: View {
+    @Environment(AppState.self) private var app
     @Environment(\.modelContext) private var context
     @Bindable var bed: GardenBed
     let plant: (Int) -> Void
@@ -181,6 +182,7 @@ struct TowerSlotsGrid: View {
                         ForEach(bed.freeSlots, id: \.self) { f in Button(bed.slotName(f)) { p.slot = f; try? context.save() } }
                         if bed.freeSlots.isEmpty { Text("No empty pockets") }
                     }
+                    Button("Transplant to Another Bed…") { app.startTransplant(p.persistentModelID) }
                     Button("Mark Finished") { p.isActive = false; p.harvestEnded = .now; try? context.save() }
                 }
             } label: {

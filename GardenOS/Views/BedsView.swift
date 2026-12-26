@@ -315,6 +315,7 @@ struct BedDetail: View {
 }
 
 struct PlantingRow: View {
+    @Environment(AppState.self) private var app
     @Bindable var p: Planting
     @State private var harvestLbs: Double?
 
@@ -337,6 +338,8 @@ struct PlantingRow: View {
                 Button("Log Harvest", action: logHarvest).disabled((harvestLbs ?? 0) <= 0)
                 Spacer()
                 if p.isActive {
+                    Button("Transplant…") { app.startTransplant(p.persistentModelID) }
+                        .help("Move it to another bed. Garden OS says whether it is worth it and where it would do best")
                     Button("Mark Finished") { p.isActive = false; p.harvestEnded = .now }
                         .help("The crop is pulled or done producing")
                 } else {

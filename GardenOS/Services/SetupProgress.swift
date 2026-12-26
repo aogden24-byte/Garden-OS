@@ -118,6 +118,16 @@ final class AppState {
         showPlantSheet = planting != nil
     }
 
+    /// The Transplant window, optionally already pointed at one planting.
+    var showTransplant = false
+    var transplantID: PersistentIdentifier?
+    func startTransplant(_ planting: PersistentIdentifier? = nil) {
+        finishPlanting()
+        transplantID = planting
+        showTransplant = true
+    }
+    func finishTransplant() { showTransplant = false; transplantID = nil }
+
     func finishPlanting() {
         showPlantSheet = false
         pickingSpot = false

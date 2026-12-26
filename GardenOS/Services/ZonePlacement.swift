@@ -19,6 +19,19 @@ struct YardRect: Equatable {
         return abs(x) <= widthM / 2 && abs(y) <= lengthM / 2
     }
 
+    /// How far a ray from `p` travels (meters) before it leaves the rectangle. 0 when `p` is outside it.
+    func exitDistance(from p: SIMD2<Double>, dir: SIMD2<Double>) -> Double {
+        guard contains(p) else { return 0 }
+        let d = p - center, r = rotationDeg * .pi / 180
+        let o = SIMD2(d.x * cos(r) - d.y * sin(r), d.x * sin(r) + d.y * cos(r))
+        let v = SIMD2(dir.x * cos(r) - dir.y * sin(r), dir.x * sin(r) + dir.y * cos(r))
+        var out = Double.infinity
+        for (oi, vi, h) in [(o.x, v.x, widthM / 2), (o.y, v.y, lengthM / 2)] where abs(vi) > 1e-9 {
+            out = min(out, ((vi > 0 ? h : -h) - oi) / vi)
+        }
+        return out.isFinite ? max(0, out) : 0
+    }
+
     var corners: [SIMD2<Double>] {
         let r = rotationDeg * .pi / 180, hw = widthM / 2, hl = lengthM / 2
         return [(-hw, hl), (hw, hl), (hw, -hl), (-hw, -hl)].map { (x, y) in

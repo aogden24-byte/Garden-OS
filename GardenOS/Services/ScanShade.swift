@@ -134,36 +134,46 @@ struct ScanShadeGrid: Sendable {
 
     /// Whether anything in the scan stands between a spot and the sun.
     /// `dir` is the flat direction toward the sun in the scan's coordinates; `rise` is height gained per meter traveled.
-    func blocked(x: Double, z: Double, dir: SIMD2<Double>, rise: Double, above: Double = 0.3) -> Bool {
+    func blocked(x: Double, z: Double, dir: SIMD2<Double>, rise: Double, above: Double = 0.3, from start: Double = 0.5) -> Bool {
+        hit(x: x, z: z, dir: dir, rise: rise, above: above, from: start) != nil
+    }
+
+    /// The first thing in the scan between a spot and the sun: how far away it is and how high above the spot's ground, in meters.
+    /// Up to `start` meters along the ray the spot is still inside its own bed: there, low things (its crops, its frame)
+    /// don't count as shade on it. Anything standing 1.5 m or taller there (a fence, a wall, a tree) still does.
+    func hit(x: Double, z: Double, dir: SIMD2<Double>, rise: Double, above: Double = 0.3, from start: Double = 0.5) -> (distance: Double, height: Double)? {
         let y0 = (ground(x, z) ?? groundY) + above
         // Only the stretch of the ray that is over the scan matters.
         var t0 = 0.5, t1 = rise > 1e-6 ? (maxY - y0) / rise : 200.0
         for (o, d, lo, hi) in [(x, dir.x, minX, minX + Double(nx) * Self.cell), (z, dir.y, minZ, minZ + Double(nz) * Self.cell)] {
             if abs(d) < 1e-9 {
-                if o < lo || o > hi { return false }
+                if o < lo || o > hi { return nil }
             } else {
                 let a = (lo - o) / d, b = (hi - o) / d
                 t0 = Swift.max(t0, Swift.min(a, b)); t1 = Swift.min(t1, Swift.max(a, b))
             }
         }
-        guard t1 > t0 else { return false }
+        guard t1 > t0 else { return nil }
         let step = Self.cell / 2
+        let tallFrom = Swift.max(0, Swift.min(63, Int((y0 - above + 1.5 - minY) / slab)))
+        let tall: UInt64 = ~((1 << UInt64(tallFrom)) - 1)
         var t = t0
         var previous = Int((y0 + (t - step) * rise - minY) / slab)
         while t <= t1 {
             let k = Int((y0 + t * rise - minY) / slab)
-            if k > 63 { return false }
-            let c = column(x + dir.x * t, z + dir.y * t)
+            if k > 63 { return nil }
+            var c = column(x + dir.x * t, z + dir.y * t)
+            if t < start, c & tall == 0 { c = 0 }
             if c != 0 {
                 // Every block the ray climbed through since the last step.
                 let lo = Swift.max(0, Swift.min(previous, k)), hi = Swift.max(0, k)
                 let mask: UInt64 = (hi >= 63 ? ~0 : (1 << UInt64(hi + 1)) - 1) & ~((1 << UInt64(lo)) - 1)
-                if c & mask != 0 { return true }
+                if c & mask != 0 { return (t, y0 + t * rise - (y0 - above)) }
             }
             previous = k
             t += step
         }
-        return false
+        return nil
     }
 }
 
@@ -175,11 +185,19 @@ struct ScanShade: Sendable {
     let id: String
 
     /// Whether the scan blocks the sun at a spot (meters east, north of home).
-    func blocks(_ p: SIMD2<Double>, sun: SunPosition) -> Bool {
+    func blocks(_ p: SIMD2<Double>, sun: SunPosition, from start: Double = 0.5) -> Bool {
         let s = alignment.toScan(p)
         let az = sun.azimuth * .pi / 180
         let d = alignment.directionToScan(SIMD2(sin(az), cos(az)))
-        return grid.blocked(x: s.x, z: s.y, dir: d, rise: tan(sun.elevation * .pi / 180))
+        return grid.blocked(x: s.x, z: s.y, dir: d, rise: tan(sun.elevation * .pi / 180), from: start)
+    }
+
+    /// What in the scan stands between a spot and the sun, if anything: distance and height above the spot's ground, in meters.
+    func blocker(_ p: SIMD2<Double>, sun: SunPosition, from start: Double = 0.5) -> (distance: Double, height: Double)? {
+        let s = alignment.toScan(p)
+        let az = sun.azimuth * .pi / 180
+        let d = alignment.directionToScan(SIMD2(sin(az), cos(az)))
+        return grid.hit(x: s.x, z: s.y, dir: d, rise: tan(sun.elevation * .pi / 180), from: start)
     }
 
     /// Ground height at a spot, in meters above the scan's typical ground. Nil where the scan has nothing.
