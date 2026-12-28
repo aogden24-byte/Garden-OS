@@ -82,7 +82,7 @@ extension CropDatabase {
     static let matureHeightFt: [String: Double] = [
         "tomato": 6, "pepper": 3, "eggplant": 3.5, "okra": 6, "cucumber": 6, "squash": 2.5, "pumpkin": 2,
         "watermelon": 1.5, "cantaloupe": 1.5, "corn": 7, "snapbean": 2, "limabean": 2, "southernpea": 2.5,
-        "sweetpotato": 1.5, "malabar": 6, "roselle": 6, "sunflower": 8, "basil": 2, "strawberry": 1,
+        "sweetpotato": 1.5, "malabar": 6, "roselle": 6, "sunflower": 8, "basil": 2, "strawberry": 1, "blackberry": 5,
         "broccoli": 2.5, "cabbage": 1.5, "cauliflower": 2, "collards": 3, "kale": 2.5, "mustard": 1.5,
         "lettuce": 1, "spinach": 1, "chard": 2, "peas": 4, "beet": 1, "carrot": 1, "radish": 0.7, "turnip": 1,
         "onion": 1.5, "greenonion": 1.5, "garlic": 2, "potato": 2, "cilantro": 2, "dill": 3, "parsley": 1,

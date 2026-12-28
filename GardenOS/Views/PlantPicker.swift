@@ -225,6 +225,8 @@ struct PlantInspector: View {
                 TextField("Variety", text: $plant.variety, prompt: Text("Optional"))
                 Picker("Shape", selection: $plant.kind) { ForEach(PlantKind.allCases) { Text($0.label).tag($0) } }
                 if let c = plant.catalog { LabeledContent("Listed as", value: c.name) }
+                Toggle("Grows in a pot", isOn: $plant.inPot)
+                    .help("Turn on for a plant in a pot or planter. It is then listed under Potted plants")
             }
             if let c = plant.catalog, !PlantTraits.of(c).tags.isEmpty {
                 Section("Uses and cautions") { TraitLines(traits: .of(c)) }
@@ -262,6 +264,10 @@ struct PlantInspector: View {
                 if let c = plant.catalog {
                     LabeledContent("Water", value: c.water)
                     Text(c.tip).font(.callout)
+                }
+                if plant.inPot {
+                    Label("In a pot it dries out far faster than in the ground, and rain often misses it. Push a finger into the mix: water when the top inch or two is dry, until water runs out of the bottom. Feed lightly but more often, since watering washes the feed out. Move it to a pot one size up when roots circle the inside or come out of the holes.",
+                          systemImage: "drop.fill").font(.callout).foregroundStyle(.secondary)
                 }
                 Text(feedingText).font(.callout)
                 if let valve = plant.waterSwitch, !valve.isEmpty {

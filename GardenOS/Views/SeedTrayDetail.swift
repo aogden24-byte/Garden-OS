@@ -16,7 +16,7 @@ struct SeedTrayDetail: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(tray.displayName).font(.title2.bold())
-                        Text(tray.isCutting ? "\(tray.startKind.plural.capitalized(with: nil).prefix(1))\(tray.startKind.plural.dropFirst()) rooting \(tray.place.short)" : "Seedlings started \(tray.place.short)").foregroundStyle(.secondary)
+                        Text(tray.isPotted ? "Bought in a pot, waiting for a spot" : tray.isCutting ? "\(tray.startKind.plural.capitalized(with: nil).prefix(1))\(tray.startKind.plural.dropFirst()) rooting \(tray.place.short)" : "Seedlings started \(tray.place.short)").foregroundStyle(.secondary)
                         if let c = tray.crop { TraitTags(traits: .of(c)) }
                         #if DEBUG
                         // `-uiTagCard YES` lays the tag cards out on the page so they can be photographed.
@@ -30,7 +30,7 @@ struct SeedTrayDetail: View {
                         #endif
                     }
                     Spacer()
-                    if tray.isGrowing, tray.isCutting, tray.startKind != .division {
+                    if tray.isGrowing, tray.isCutting, !tray.hasRoots || tray.rootedAt != nil {
                         if tray.rootedAt == nil {
                             Button("Mark as Rooted") { tray.rootedAt = .now; try? context.save() }
                                 .help("Press this the day you first see roots. The plant-out date is counted from it")
@@ -49,9 +49,9 @@ struct SeedTrayDetail: View {
                     if tray.isGrowing, !tray.isCutting { Text(tray.place.tip).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
                 }
                 if tray.isCutting {
-                    Card("Rooting \((tray.crop?.name ?? "this plant").lowercased())", symbol: "scissors", tint: .green) {
+                    Card(tray.isPotted ? "While it waits in its pot" : "Rooting \((tray.crop?.name ?? "this plant").lowercased())", symbol: tray.isPotted ? "leaf.fill" : "scissors", tint: .green) {
                         Text(CuttingNotes.note(for: tray.cropID, kind: tray.startKind)).fixedSize(horizontal: false, vertical: true)
-                        if tray.rootedAt == nil, tray.startKind != .division {
+                        if !tray.hasRoots {
                             Text("Until they root, cuttings want bright light without direct sun. Under a grow light, keep them at the edge of the shelf, not right under the lamp.")
                                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         }

@@ -127,7 +127,7 @@ enum HASyncCodec {
              "deciduous": LandscapePlants.deciduous.contains(p.catalogID), "kind": p.kindRaw, "latitude": p.latitude, "longitude": p.longitude,
              "height_ft": p.heightFt, "spread_ft": p.spreadFt, "length_ft": p.lengthFt, "rotation_deg": p.rotationDeg,
              "planted": day(p.plantedAt), "variety": p.variety, "notes": p.notes, "is_active": p.isActive, "created": ts(p.createdAt),
-             "water_switch": opt(p.waterSwitch)]
+             "water_switch": opt(p.waterSwitch), "in_pot": p.inPot]
         }
         d["care_events"] = keyed(all(CareEvent.self), { $0.syncID }) { e in
             ["date": ts(e.date), "kind": e.kindRaw, "note": e.note, "pest_id": opt(e.pestID), "height_ft": opt(e.heightFt),
@@ -291,6 +291,8 @@ enum HASyncCodec {
             m.heightFt = n(r["height_ft"]) ?? 6; m.spreadFt = n(r["spread_ft"]) ?? 4; m.lengthFt = n(r["length_ft"]) ?? m.spreadFt
             m.rotationDeg = n(r["rotation_deg"]) ?? 0; m.plantedAt = date(r["planted"]); m.variety = s(r, "variety"); m.notes = s(r, "notes")
             m.isActive = r["is_active"] as? Bool ?? true; m.createdAt = date(r["created"]) ?? m.createdAt; m.waterSwitch = r["water_switch"] as? String
+            // An older Home Assistant add-on doesn't keep this, so a missing value leaves it as it is.
+            if let pot = r["in_pot"] as? Bool { m.inPot = pot }
         }
         _ = sync("care_events", CareEvent.self, id: { $0.syncID }, make: { CareEvent(kind: .note) }) { m, r in
             m.syncID = r["id"] as? String; m.date = date(r["date"]) ?? m.date; m.kindRaw = r["kind"] as? String ?? "note"; m.note = s(r, "note")

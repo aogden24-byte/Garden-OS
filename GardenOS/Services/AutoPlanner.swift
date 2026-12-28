@@ -68,7 +68,7 @@ enum AutoPlanner {
         }
         if let t = site.trays.first(where: { $0.cropID == crop.id }) {
             v.score += 3
-            v.good.append("You have \(t.count) seedling\(t.count == 1 ? "" : "s") started \(t.place.short), \(t.daysOld) days old")
+            v.good.append(t.isPotted ? "You have \(t.count) in \(t.count == 1 ? "a pot" : "pots"), ready to plant" : "You have \(t.count) seedling\(t.count == 1 ? "" : "s") started \(t.place.short), \(t.daysOld) days old")
         } else if site.seeds.contains(where: { $0.cropID == crop.id && $0.quantity > 0 }) {
             v.score += 2; v.good.append("You have the seed")
         } else {

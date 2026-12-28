@@ -33,6 +33,10 @@ final class GardenAPI {
         ("water_schedule", "Proposed runs for each water line over the next 7 days: when, how many minutes, and why. Proposals only; nothing is switched on.", [:], []),
         ("log_water", "Record irrigation applied to a bed (inches).", ["bed": "string", "inches": "number", "date": "string YYYY-MM-DD"], ["bed", "inches"]),
         ("log_rain", "Record a rain-gauge reading (inches) — overrides the weather service for that day.", ["inches": "number", "date": "string YYYY-MM-DD"], ["inches"]),
+        ("yard_plants", "Trees, shrubs, hedges and potted plants on record: size, whether each grows in a pot or in the ground. potted=true lists only the ones in pots.", ["potted": "boolean"], []),
+        ("add_yard_plant", "Record a tree, shrub or potted plant standing at a spot in the yard. plant: a name from the landscape plant list. Give latitude and longitude. potted=true when it grows in a pot. from_waiting=true also marks a matching potted plant that was waiting for a spot as planted.",
+         ["plant": "string", "latitude": "number", "longitude": "number", "height_ft": "number", "spread_ft": "number", "potted": "boolean", "date": "string YYYY-MM-DD", "notes": "string", "from_waiting": "boolean"], ["plant", "latitude", "longitude"]),
+        ("set_potted", "Mark a tree or shrub as growing in a pot (potted=true) or in the ground (false). all=true applies it to every plant with that name.", ["plant": "string", "potted": "boolean", "all": "boolean"], ["plant", "potted"]),
         ("beds", "All beds with size, soil, sun zone, sun hours this month, active plantings, free space.", [:], []),
         ("add_bed", "Create a bed. location: sideWall|sideMiddle|sideFence|sideSEEnd|backYard|frontYard|other (placed automatically from house dimensions).", ["name": "string", "location": "string", "width_ft": "number", "length_ft": "number", "raised": "boolean"], ["name"]),
         ("delete_bed", "Permanently delete a bed with its plantings, harvest and water logs. Requires confirm=true; ask the user first.", ["bed": "string", "confirm": "boolean"], ["bed", "confirm"]),
@@ -51,7 +55,7 @@ final class GardenAPI {
         ("set_grow_light", "Choose a seedling habitat's grow-light switch and save its daily schedule in Home Assistant. on_minute is minutes after midnight (360 = 6 AM). Check with light_result.",
          ["habitat": "string", "switch": "string entity id", "on_minute": "number", "hours": "number"], ["switch"]),
         ("light_result", "How the last set_grow_light went.", [:], []),
-        ("add_seedlings", "Record seeds sown inside, or cuttings being rooted. started_from: seed|stem|leaf|division. where: house|shed|porch|other. habitat: name of a seedling habitat.",
+        ("add_seedlings", "Record seeds sown inside, cuttings being rooted, or a plant bought in a pot that still needs a spot (started_from: potted). started_from: seed|stem|leaf|division|potted. where: house|shed|porch|other. habitat: name of a seedling habitat.",
          ["crop": "string", "variety": "string", "count": "integer", "date": "string YYYY-MM-DD", "started_from": "string", "where": "string", "habitat": "string", "notes": "string"], ["crop"]),
         ("habitats", "Seedling habitats (shelves with a grow light): the seedlings in each, the light's switch, the advised hours, and the schedule saved in Home Assistant.", [:], []),
         ("grow_light", "Turn a seedling habitat's grow light on or off now, through Home Assistant. The daily schedule is set in the app.", ["habitat": "string", "on": "boolean"], ["on"]),
@@ -106,6 +110,40 @@ final class GardenAPI {
         case "water_status": return fetch(GardenBed.self).map(waterJSON)
         case "log_water": return try logWater(p)
         case "log_rain": return try logRain(p)
+        case "yard_plants":
+            let only = bool(p, "potted")
+            return fetch(YardPlant.self).filter { $0.isActive && (only == nil || $0.inPot == only) }.sorted { $0.name < $1.name }.map {
+                ["name": $0.displayName, "listed_as": $0.catalog?.name ?? "", "shape": $0.kind.shortLabel, "height_ft": $0.heightFt, "spread_ft": $0.spreadFt, "in_pot": $0.inPot] as JSON
+            }
+        case "add_yard_plant":
+            let want = try str(p, "plant")
+            guard let c = LandscapePlants.search(want).first else { throw APIError(message: "No plant called '\(want)' in the landscape plant list.") }
+            guard let lat = dbl(p, "latitude"), let lon = dbl(p, "longitude"), abs(lat - Home.latitude) < 0.002, abs(lon - Home.longitude) < 0.002 else {
+                throw APIError(message: "Give a latitude and longitude inside the yard.")
+            }
+            let y = YardPlant(name: c.name, catalogID: c.id, kind: c.kind, latitude: lat, longitude: lon,
+                              heightFt: try num(p, "height_ft", 0.5...100) ?? 2, spreadFt: try num(p, "spread_ft", 0.5...100) ?? 2, plantedAt: try date(p, "date") ?? .now)
+            y.inPot = bool(p, "potted") ?? false
+            if let n = optStr(p, "notes") { y.notes = n }
+            context.insert(y)
+            var moved = false
+            if bool(p, "from_waiting") == true,
+               let t = fetch(SeedTray.self).first(where: { $0.isGrowing && $0.isPotted && ($0.crop?.name.lowercased() == c.name.lowercased() || $0.cropID == c.id) }) {
+                t.statusRaw = "plantedOut"; t.endedAt = .now; moved = true
+            }
+            try context.save()
+            return ["ok": true, "added": y.displayName, "in_pot": y.inPot, "height_ft": y.heightFt, "waiting_record_closed": moved]
+        case "set_potted":
+            let want = try str(p, "plant").lowercased()
+            guard let pot = bool(p, "potted") else { throw APIError(message: "Say potted=true or potted=false.") }
+            let hits: [YardPlant]
+            if bool(p, "all") == true {
+                hits = fetch(YardPlant.self).filter { $0.isActive && ($0.name.lowercased().contains(want) || ($0.catalog?.name.lowercased().contains(want) ?? false)) }
+                if hits.isEmpty { throw APIError(message: "No plant on record matches '\(want)'.") }
+            } else { hits = [try yardPlant(want)] }
+            for h in hits { h.inPot = pot }
+            try context.save()
+            return ["ok": true, "changed": hits.count, "plants": hits.map(\.displayName), "in_pot": pot]
         case "beds": return fetch(GardenBed.self).sorted { $0.name < $1.name }.map(bedJSON)
         case "add_bed": return try addBed(p)
         case "update_bed": return try updateBed(p)

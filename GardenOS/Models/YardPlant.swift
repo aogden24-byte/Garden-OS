@@ -34,6 +34,8 @@ final class YardPlant {
     var createdAt: Date
     /// The Home Assistant switch or valve that waters it, when it's on a water line.
     var waterSwitch: String?
+    /// True when it grows in a pot or planter rather than in the ground: it can be moved, and it dries out faster.
+    var inPot: Bool = false
     @Relationship(deleteRule: .cascade, inverse: \CareEvent.plant) var careEvents: [CareEvent] = []
 
     init(name: String, catalogID: String, kind: PlantKind, latitude: Double, longitude: Double, heightFt: Double, spreadFt: Double,

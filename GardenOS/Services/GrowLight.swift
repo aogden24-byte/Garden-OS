@@ -35,7 +35,7 @@ enum GrowLightAdvisor {
             "Keep an LED shop light 2 to 4 inches above the tops of the seedlings. A stronger LED grow panel sits higher, usually 12 to 18 inches: follow its label. Raise the light as they grow.",
             "Tall, pale, leaning seedlings mean the light is too far away or on too few hours. Bleached or crisp leaf tips mean it is too close.",
         ]
-        if growing.contains(where: { $0.isCutting && $0.rootedAt == nil && $0.startKind != .division }) {
+        if growing.contains(where: { $0.isCutting && !$0.hasRoots }) {
             tips.insert("Cuttings that have not rooted yet want bright light but not the full glare: keep them at the edge of the shelf, or a few inches lower than the seedlings, until roots show.", at: 0)
         }
         if let youngest = growing.filter({ !$0.isCutting }).map(\.daysOld).min(), youngest < 5 {

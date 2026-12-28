@@ -34,7 +34,7 @@ enum StartPlace: String, CaseIterable, Identifiable {
 
 /// How a tray was started: from seed, or from a piece of a living plant.
 enum StartKind: String, CaseIterable, Identifiable {
-    case seed, stem, leaf, division
+    case seed, stem, leaf, division, potted
     var id: String { rawValue }
     var label: String {
         switch self {
@@ -42,6 +42,7 @@ enum StartKind: String, CaseIterable, Identifiable {
         case .stem: "Stem cutting"
         case .leaf: "Leaf cutting"
         case .division: "Division (a piece with roots)"
+        case .potted: "Potted plant from the store"
         }
     }
     /// "stem cuttings", "divisions"…
@@ -51,6 +52,7 @@ enum StartKind: String, CaseIterable, Identifiable {
         case .stem: "stem cuttings"
         case .leaf: "leaf cuttings"
         case .division: "divisions"
+        case .potted: "potted plants"
         }
     }
 }
@@ -58,6 +60,7 @@ enum StartKind: String, CaseIterable, Identifiable {
 /// What is known about rooting each crop from a cutting.
 enum CuttingNotes {
     static func note(for cropID: String, kind: StartKind) -> String {
+        if kind == .potted { return "It already has a full set of roots, so it can go in the ground any day. Until then keep it in its pot in the sun it will get once planted, and water whenever the top inch of the mix is dry: a pot dries out much faster than the ground." }
         if kind == .division { return "A division already has roots, so it settles quickly. Keep it shaded and damp for the first week." }
         if let n = notes[cropID] { return n }
         if taproot.contains(cropID) {
@@ -121,12 +124,17 @@ final class SeedTray {
     var daysOld: Int { max(0, Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: dateSown), to: Calendar.current.startOfDay(for: .now)).day ?? 0) }
     var startKind: StartKind { StartKind(rawValue: startKindRaw ?? "seed") ?? .seed }
     var isCutting: Bool { startKind != .seed }
+    /// A plant bought in a pot: nothing to root or toughen up, it only needs a place.
+    var isPotted: Bool { startKind == .potted }
+    /// True once there is nothing left to wait for below the soil.
+    var hasRoots: Bool { rootedAt != nil || startKind == .division || startKind == .potted }
     /// "6 in the house · 3 days old" for seedlings, "2 stem cuttings in the house · 1 day old · rooting" for cuttings.
     var statusLine: String {
         let age = daysOld == 1 ? "1 day old" : "\(daysOld) days old"
         guard isCutting else { return "\(count) \(place.short) · \(age)" }
+        if startKind == .potted { return "\(count) in \(count == 1 ? "a pot" : "pots") · bought \(daysOld == 0 ? "today" : daysOld == 1 ? "1 day ago" : "\(daysOld) days ago") · ready to plant" }
         let what = count == 1 ? String(startKind.plural.dropLast()) : startKind.plural
-        return "\(count) \(what) \(place.short) · \(age) · \(rootedAt != nil || startKind == .division ? "rooted" : "rooting")"
+        return "\(count) \(what) \(place.short) · \(age) · \(hasRoots ? "rooted" : "rooting")"
     }
     private func plus(_ days: Int, from d: Date) -> Date { Calendar.current.date(byAdding: .day, value: days, to: d) ?? d }
     /// Seedlings go out at 4 to 6 weeks old. A cutting goes out 2 to 4 weeks after it roots (rooting itself takes about 3 weeks).
@@ -134,6 +142,7 @@ final class SeedTray {
         switch startKind {
         case .seed: plus(28, from: dateSown)
         case .division: plus(14, from: dateSown)
+        case .potted: dateSown
         case .stem, .leaf: rootedAt.map { plus(14, from: $0) } ?? plus(35, from: dateSown)
         }
     }
@@ -141,16 +150,21 @@ final class SeedTray {
         switch startKind {
         case .seed: plus(42, from: dateSown)
         case .division: plus(28, from: dateSown)
+        case .potted: plus(21, from: dateSown)
         case .stem, .leaf: rootedAt.map { plus(28, from: $0) } ?? plus(56, from: dateSown)
         }
     }
     /// Ready to toughen up / ready to go in the ground, whatever it was started from.
-    var readyToHarden: Bool { isCutting ? Date.now >= plus(-7, from: setOutFrom) && (rootedAt != nil || startKind == .division) : daysOld >= 21 }
-    var readyToPlantOut: Bool { isCutting ? Date.now >= setOutFrom && (rootedAt != nil || startKind == .division) : daysOld >= 28 }
+    var readyToHarden: Bool { isCutting ? Date.now >= plus(-7, from: setOutFrom) && hasRoots : daysOld >= 21 }
+    var readyToPlantOut: Bool { isCutting ? Date.now >= setOutFrom && hasRoots : daysOld >= 28 }
     var overdueToPlantOut: Bool { Date.now > setOutBy && readyToPlantOut }
 
     private var cuttingAdvice: String {
         let range = "\(setOutFrom.formatted(.dateTime.month().day())) to \(setOutBy.formatted(.dateTime.month().day()))"
+        if startKind == .potted {
+            return overdueToPlantOut ? "It has been in its pot for over three weeks. Plant it this week, or move it to a bigger pot: the roots start circling and it dries out daily."
+                : "Ready to plant as soon as you have a spot. Plant on a cloudy day or late afternoon and water it in well."
+        }
         if startKind == .division {
             return daysOld < 7 ? "Keep it shaded and the mix damp while the roots settle. No feed yet."
                 : readyToPlantOut ? "Settled and ready to plant out (\(range)). Plant on a cloudy day or late afternoon and water it in."

@@ -9,7 +9,7 @@ enum Finance {
     static let defaultPricePerLb: [String: Double] = [
         "tomato": 3.0, "pepper": 3.5, "eggplant": 2.5, "okra": 4.0, "cucumber": 1.8, "squash": 2.2, "pumpkin": 1.2,
         "watermelon": 0.7, "cantaloupe": 1.3, "corn": 2.0, "snapbean": 3.5, "limabean": 5.0, "southernpea": 5.0,
-        "sweetpotato": 1.6, "malabar": 6.0, "roselle": 10.0, "sunflower": 4.0, "basil": 20.0, "strawberry": 4.5,
+        "sweetpotato": 1.6, "malabar": 6.0, "roselle": 10.0, "sunflower": 4.0, "basil": 20.0, "strawberry": 4.5, "blackberry": 8.0,
         "broccoli": 2.8, "cabbage": 1.1, "cauliflower": 2.8, "collards": 2.8, "kale": 4.0, "mustard": 3.0,
         "lettuce": 3.5, "spinach": 6.0, "chard": 4.0, "peas": 6.0, "beet": 2.0, "carrot": 1.4, "radish": 3.0,
         "turnip": 1.8, "onion": 1.4, "greenonion": 4.0, "garlic": 7.0, "potato": 1.1, "cilantro": 10.0,
@@ -23,7 +23,7 @@ enum Finance {
     static let yieldPerPlantLbs: [String: Double] = [
         "tomato": 8, "pepper": 3, "eggplant": 5, "okra": 2, "cucumber": 5, "squash": 5, "pumpkin": 8,
         "watermelon": 15, "cantaloupe": 5, "corn": 0.75, "snapbean": 0.4, "limabean": 0.3, "southernpea": 0.3,
-        "sweetpotato": 2, "malabar": 3, "roselle": 2, "sunflower": 0.5, "basil": 1, "strawberry": 1,
+        "sweetpotato": 2, "malabar": 3, "roselle": 2, "sunflower": 0.5, "basil": 1, "strawberry": 1, "blackberry": 4,
         "broccoli": 1.5, "cabbage": 3, "cauliflower": 2, "collards": 3, "kale": 2, "mustard": 0.75,
         "lettuce": 0.6, "spinach": 0.3, "chard": 2, "peas": 0.25, "beet": 0.3, "carrot": 0.15, "radish": 0.08,
         "turnip": 0.4, "onion": 0.5, "greenonion": 0.1, "garlic": 0.12, "potato": 1.5, "cilantro": 0.3,

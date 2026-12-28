@@ -75,7 +75,8 @@ struct PlantNowRow: View {
 
     private var source: String {
         if let t = idea.tray {
-            let what = t.isCutting ? (t.count == 1 ? "rooted cutting" : "rooted cuttings") : (t.count == 1 ? "seedling" : "seedlings")
+            let what = t.isPotted ? (t.count == 1 ? "potted plant" : "potted plants") : t.isCutting ? (t.count == 1 ? "rooted cutting" : "rooted cuttings") : (t.count == 1 ? "seedling" : "seedlings")
+            if t.isPotted { return "Your own: \(t.count) \(what) from the store, ready to plant" }
             return "Your own: \(t.count) \(what) started \(t.place.short), \(t.daysOld) days old\(t.readyToPlantOut ? ", ready to plant out" : ", nearly ready (start toughening them up outside)")"
         }
         return "From the store: a starter plant, about $5"

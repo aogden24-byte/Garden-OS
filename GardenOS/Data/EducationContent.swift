@@ -319,6 +319,7 @@ enum Education {
         "sunflower": "The back of the head turns yellow-brown and the seeds plump.",
         "basil": "Pinch tops above a leaf pair weekly, and remove flower spikes.",
         "strawberry": "Fully red to the cap. Pick every 2 days.",
+        "blackberry": "Dull black, not shiny, and it comes off with a gentle tug. Shiny black ones are still sour. Pick every 2 to 3 days in May and June.",
         "broccoli": "Tight green heads before the yellow buds open. Leave the plant for side shoots.",
         "cabbage": "Firm heads. Cut before they split.",
         "cauliflower": "Compact white curds, 6–8\" across.",

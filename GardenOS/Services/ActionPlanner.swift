@@ -290,9 +290,9 @@ enum ActionPlanner {
             if t.isCutting {
                 if t.readyToPlantOut {
                     out.append(.init(id: "trayout-\(stamp)", phase: t.overdueToPlantOut ? .today : .plant,
-                                     title: "Plant out your rooted \(t.displayName) \(t.startKind.plural)",
+                                     title: t.isPotted ? "Plant your potted \(t.displayName)" : "Plant out your rooted \(t.displayName) \(t.startKind.plural)",
                                      detail: "\(t.stageAdvice) Open them in Beds & Plantings and press Plant Them Out.", section: .beds, due: range))
-                } else if t.rootedAt == nil, t.startKind != .division, t.daysOld >= 10 {
+                } else if !t.hasRoots, t.daysOld >= 10 {
                     out.append(.init(id: "trayroots-\(stamp)-\(t.daysOld / 7)", phase: .upkeep,
                                      title: "Check your \(t.displayName) \(t.startKind.plural) for roots",
                                      detail: "\(t.stageAdvice) \(CuttingNotes.note(for: t.cropID, kind: t.startKind))", section: .beds, due: nil))

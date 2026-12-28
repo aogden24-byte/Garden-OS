@@ -84,7 +84,7 @@ enum PlantingAdvisor {
     /// Crops that Lowe's, Home Depot and Ace in Central Florida usually sell as starter plants in season.
     /// A typical list, not today's shelf: the window says so.
     static let gardenCenterCrops: Set<String> = [
-        "tomato", "pepper", "eggplant", "cucumber", "squash", "watermelon", "cantaloupe", "okra", "basil", "strawberry",
+        "tomato", "pepper", "eggplant", "cucumber", "squash", "watermelon", "cantaloupe", "okra", "basil", "strawberry", "blackberry",
         "broccoli", "cabbage", "cauliflower", "collards", "kale", "mustard", "lettuce", "chard", "spinach", "onion", "greenonion",
         "cilantro", "dill", "parsley", "chives", "mint", "rosemary", "thyme", "sage", "lavender", "lemongrass", "echinacea", "yarrow",
     ]

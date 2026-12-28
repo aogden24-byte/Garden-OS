@@ -21,9 +21,15 @@ struct BedsView: View {
     private var selectedPlant: YardPlant? { plants.first { $0.persistentModelID == selectedID } }
     private var selectedTray: SeedTray? { trays.first { $0.persistentModelID == selectedID } }
 
+    private var pottedPlants: [YardPlant] { plants.filter(\.inPot) }
+    private var groundPlants: [YardPlant] { plants.filter { !$0.inPot } }
+    private var pottedTrays: [SeedTray] { trays.filter { $0.isPotted && $0.isGrowing } }
+    private var startedTrays: [SeedTray] { trays.filter { !$0.isPotted } }
+
     private func plantLine(_ p: YardPlant) -> String {
         let size = "\(p.heightFt.formatted(.number.precision(.fractionLength(0...1)))) ft tall"
-        return p.isActive ? "\(p.kind.shortLabel) · \(size)" : "\(p.kind.shortLabel) · removed"
+        let what = p.inPot ? "\(p.kind.shortLabel) in a pot" : p.kind.shortLabel
+        return p.isActive ? "\(what) · \(size)" : "\(what) · removed"
     }
 
     var body: some View {
@@ -39,9 +45,9 @@ struct BedsView: View {
                         Text("No beds yet. Add one with the + button.").font(.callout).foregroundStyle(.secondary)
                     }
                 }
-                if !trays.isEmpty {
+                if !startedTrays.isEmpty {
                     Section("Seedlings and cuttings started inside") {
-                        ForEach(trays) { t in
+                        ForEach(startedTrays) { t in
                             ListRow(t.displayName, subtitle: t.isGrowing ? t.statusLine : (t.statusRaw == "plantedOut" ? "Planted out" : "Didn't make it")) {
                                 if let c = t.crop { TraitTags(traits: .of(c), compact: true) }
                             }
@@ -50,12 +56,34 @@ struct BedsView: View {
                         }
                     }
                 }
-                if !plants.isEmpty {
-                    Section("Trees, shrubs and hedges") {
-                        ForEach(plants) { p in
+                if !pottedPlants.isEmpty || !pottedTrays.isEmpty {
+                    Section("Potted plants") {
+                        ForEach(pottedPlants) { p in
                             ListRow(p.displayName, subtitle: plantLine(p)) { TraitTags(traits: .of(p), compact: true) }
                                 .tag(p.persistentModelID)
-                                .contextMenu { Button("Delete…", role: .destructive) { askDelete(p) } }
+                                .contextMenu {
+                                    Button("Now Planted in the Ground") { p.inPot = false; try? context.save() }
+                                    Button("Delete…", role: .destructive) { askDelete(p) }
+                                }
+                        }
+                        ForEach(pottedTrays) { t in
+                            ListRow(t.displayName, subtitle: t.isGrowing ? t.statusLine : (t.statusRaw == "plantedOut" ? "Planted out" : "Didn't make it")) {
+                                if let c = t.crop { TraitTags(traits: .of(c), compact: true) }
+                            }
+                                .tag(t.persistentModelID)
+                                .contextMenu { Button("Delete…", role: .destructive) { pendingTrayDelete = t; confirmingTrayDelete = true } }
+                        }
+                    }
+                }
+                if !groundPlants.isEmpty {
+                    Section("Trees, shrubs and hedges") {
+                        ForEach(groundPlants) { p in
+                            ListRow(p.displayName, subtitle: plantLine(p)) { TraitTags(traits: .of(p), compact: true) }
+                                .tag(p.persistentModelID)
+                                .contextMenu {
+                                    Button("It Grows in a Pot") { p.inPot = true; try? context.save() }
+                                    Button("Delete…", role: .destructive) { askDelete(p) }
+                                }
                         }
                     }
                 }
@@ -100,6 +128,12 @@ struct BedsView: View {
                 let c = Home.frame.toCoord(SIMD2(14, -9))
                 let t = beds.first(where: \.isTower) ?? GardenBed.sampleTower(in: context, at: (c.latitude, c.longitude))
                 selectedID = t.persistentModelID
+            }
+            // `-uiPots YES` marks some sample plants as potted (throwaway copy only).
+            if d.bool(forKey: "uiPots"), UISnapshots.requested {
+                for p in plants where ["olive", "ponytail", "autographtree"].contains(p.catalogID) { p.inPot = true }
+                try? context.save()
+                selectedID = plants.first(where: \.inPot)?.persistentModelID
             }
             // `-uiBedPlant 0` selects the first tree or shrub instead.
             if d.object(forKey: "uiBedPlant") != nil, plants.indices.contains(d.integer(forKey: "uiBedPlant")) { selectedID = plants[d.integer(forKey: "uiBedPlant")].persistentModelID }

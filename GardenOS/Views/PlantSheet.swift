@@ -604,7 +604,7 @@ struct PlantSheet: View {
                     let a = SeedStartAdvisor.indoorAdvice(for: crop, place: draft.indoorPlace)
                     if draft.startKind != .seed {
                         Picker("Started from", selection: $draft.startKind) {
-                            ForEach(StartKind.allCases.filter { $0 != .seed }) { Text($0.label).tag($0) }
+                            ForEach(StartKind.allCases.filter { $0 != .seed && $0 != .potted }) { Text($0.label).tag($0) }
                         }
                         Card("Rooting \(crop.name.lowercased())", symbol: "scissors", tint: .green) {
                             Text(CuttingNotes.note(for: crop.id, kind: draft.startKind)).fixedSize(horizontal: false, vertical: true)
@@ -650,7 +650,7 @@ struct PlantSheet: View {
             if let crop = draft.crop {
                 Section(draft.startKind == .seed ? "Seeds started \(draft.indoorPlace.short)" : "Cuttings rooting \(draft.indoorPlace.short)") {
                     if draft.startKind != .seed {
-                        Picker("Started from", selection: $draft.startKind) { ForEach(StartKind.allCases.filter { $0 != .seed }) { Text($0.label).tag($0) } }
+                        Picker("Started from", selection: $draft.startKind) { ForEach(StartKind.allCases.filter { $0 != .seed && $0 != .potted }) { Text($0.label).tag($0) } }
                     }
                     LabeledContent("Crop") { HStack { TraitTags(traits: .of(crop), compact: true); Text(crop.name) } }
                     TextField("Variety", text: $draft.variety, prompt: Text("Optional"))
