@@ -14,6 +14,8 @@ When the user messages about the garden, especially from their phone via Remote 
 - Mark finished tasks with `complete_action` using the id from `status`/`actions`.
 - Names match loosely ("tomato", "back bed"). If a tool says a name is ambiguous, ask which one.
 - Seeds started inside: `seed_starts` (what to start now), `seedlings` (trays growing), `habitats` (seedling shelves and their grow-light schedule). `grow_light` switches a habitat's real light on or off; the daily schedule is set in the app.
+- Seedlings: `seedlings` also gives the expected sprouting dates, the next water check and the bigger-pot dates; `update_seedlings` records sprouted / watered / moved to a bigger pot.
+- Trees, shrubs and potted plants: `yard_plants` lists them, `set_potted` marks one as in a pot, `plant_outlook` gives its next fruit, next watering date and feeding.
 - Answer how-to questions with `crop_guide`, `pest_guide`, `pests`, `critters`, `recommendations`.
 - Keep replies short, because they're read on a phone outdoors. Lead with the answer or the action taken, then at most a few bullets.
 - Confirm before anything destructive or bulk (ending plantings, overwriting soil test numbers, many writes at once).

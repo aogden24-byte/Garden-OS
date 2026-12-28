@@ -193,6 +193,19 @@ struct PlantInspector: View {
     /// Set when the panel is shown away from the yard (in Beds & Plantings): a button that leads to the plant in the 3D Yard.
     var showInYard: (() -> Void)? = nil
     @State private var logging = false
+    @Environment(WeatherService.self) private var weather
+    @Environment(\.modelContext) private var context
+    @Query private var gauge: [RainGaugeReading]
+
+    /// The next month it is due a feed, in words.
+    private var nextFeedText: String? {
+        guard let f = CareAdvisor.feeding(for: plant), !f.months.isEmpty else { return nil }
+        let cal = Calendar.current, month = cal.component(.month, from: .now), year = cal.component(.year, from: .now)
+        let fedThisMonth = plant.careEvents.contains { $0.kind == .fed && cal.isDate($0.date, equalTo: .now, toGranularity: .month) }
+        if f.months.contains(month) && !fedThisMonth { return "Due this month (\(cal.monthSymbols[month - 1]))" }
+        let next = f.months.first { $0 > month } ?? f.months[0]
+        return "\(cal.monthSymbols[next - 1]) \(String(next > month ? year : year + 1))"
+    }
 
     /// "Feb, May and Aug: citrus fertilizer…", or that it needs none.
     private var feedingText: String {
@@ -218,6 +231,41 @@ struct PlantInspector: View {
                 if let showInYard {
                     Button(action: showInYard) { Label("Show in the 3D Yard", systemImage: "view.3d") }
                         .help("Opens the yard and flies to this plant")
+                }
+            }
+            if plant.isActive {
+                Section("What to expect") {
+                    if let f = PlantOutlook.fruitForecast(for: plant) {
+                        LabeledContent("Next fruit") { Text(f.headline).foregroundStyle(f.inSeason ? .green : .primary).multilineTextAlignment(.trailing) }
+                        Text(f.detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Text("Not grown for fruit.").font(.callout).foregroundStyle(.secondary)
+                    }
+                }
+                Section {
+                    let w = PlantOutlook.watering(for: plant, weather: weather.days, gauge: gauge)
+                    LabeledContent("Next watering") { Text(w.headline).foregroundStyle(w.dueNow ? .blue : .primary).multilineTextAlignment(.trailing) }
+                    Text(w.detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        if let last = plant.lastWateredAt {
+                            Text("Last watered \(last.formatted(.dateTime.weekday(.abbreviated).month().day())).").font(.callout).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button("I Watered It") { plant.lastWateredAt = .now; try? context.save() }
+                            .help("Records a watering today, so the next date is worked out from it")
+                    }
+                } header: {
+                    Text("Water")
+                } footer: {
+                    Text("Worked out from the rain that has fallen, the forecast, and how fast the air is drying things this time of year. It is an estimate: a finger in the soil is the final word.")
+                }
+                Section("Feeding") {
+                    if let next = nextFeedText { LabeledContent("Next feed", value: next) }
+                    Text(feedingText).font(.callout).fixedSize(horizontal: false, vertical: true)
+                    if plant.inPot {
+                        Text("In a pot, use half the amount on the label and feed a little more often: watering washes the feed out of the mix.")
+                            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             Section {
@@ -269,7 +317,6 @@ struct PlantInspector: View {
                     Label("In a pot it dries out far faster than in the ground, and rain often misses it. Push a finger into the mix: water when the top inch or two is dry, until water runs out of the bottom. Feed lightly but more often, since watering washes the feed out. Move it to a pot one size up when roots circle the inside or come out of the holes.",
                           systemImage: "drop.fill").font(.callout).foregroundStyle(.secondary)
                 }
-                Text(feedingText).font(.callout)
                 if let valve = plant.waterSwitch, !valve.isEmpty {
                     LabeledContent("On the water line run by", value: valve)
                 }

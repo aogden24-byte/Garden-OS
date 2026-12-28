@@ -26,7 +26,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         switch self {
         case .yard: [.yard3D, .map, .beds, .zones]
         case .today: [.dashboard, .next, .setup]
-        case .plant: [.planner, .calendar, .seeds, .almanac]
+        case .plant: [.planner, .calendar, .seedlings, .seeds, .almanac]
         case .care: [.water, .soil, .compost, .pests, .critters, .sprays]
         case .money: [.finance, .expenses, .cropValues]
         case .learn: [.learn]
@@ -36,7 +36,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         switch self {
         case .yard: "Your yard in 3D, the sun map, beds and measured sun zones"
         case .today: "Today's summary, the ordered to-do list and setup"
-        case .plant: "What to plant, the planting calendar, seeds and the Almanac"
+        case .plant: "What to plant, the planting calendar, seedlings, seeds and the Almanac"
         case .care: "Water, soil, compost, pests and wildlife"
         case .money: "What the garden cost and what it has returned"
         case .learn: "Guides for your crops and for Garden OS"
@@ -56,6 +56,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     case calendar = "Planting Calendar"
     case water = "Water"
     case seeds = "Seed Vault"
+    case seedlings = "Seedlings"
     case soil = "Soil"
     case compost = "Compost"
     case pests = "Pests & Disease"
@@ -103,6 +104,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .calendar: "calendar"
         case .water: "drop.fill"
         case .seeds: "archivebox.fill"
+        case .seedlings: "leaf.circle.fill"
         case .soil: "mountain.2.fill"
         case .compost: "arrow.3.trianglepath"
         case .pests: "ant.fill"
@@ -231,6 +233,7 @@ struct ContentView: View {
         case .calendar: PlantingCalendarView()
         case .water: WaterView()
         case .seeds: SeedVaultView()
+        case .seedlings: SeedlingsView()
         case .soil: SoilView()
         case .compost: CompostView()
         case .pests: PestView(mode: .pests)

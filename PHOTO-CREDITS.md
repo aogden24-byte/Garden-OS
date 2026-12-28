@@ -38,3 +38,36 @@ The reference pictures in the Care section come from Wikimedia Commons. Each is 
 | vineborer | NY State IPM Program at Cornell University from New York, USA | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Squash_vine_borer_larva_in_zucchini,_Abby_Seaman,_NYS_IPM_Program_(33913597894).jpg |
 | whitefly | Wee Hong | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Bemisia_tabaci_under_leaf_of_eggplant.jpg |
 | wireworm | ZATRIPPIT | CC0 | https://commons.wikimedia.org/wiki/File:Click_beetle_larvae.jpg |
+
+## Seedling pictures
+
+The pictures of newly sprouted seedlings in Seedlings also come from Wikimedia Commons, resized and cropped square in the app, not otherwise changed.
+
+| Subject | Author | License | Source |
+|---|---|---|---|
+| basil seedling | Dwight Sipler from Stow, MA, USA | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Basil_070416_(462077039).jpg |
+| broccoli seedling | Schlaghecken Josef | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Brokkoli_Jungpflanzen_im_4_cm_Erdpresstopf-1,_Josef_Schlaghecken.jpg |
+| cabbage seedling | Victor M. Vicente Selvas | Public domain | https://commons.wikimedia.org/wiki/File:Coti_colcabdell.JPG |
+| calendula seedling | Salicyna | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Calendula_officinalis_2018-04-12_8371.jpg |
+| celery seedling | Toranks | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Brotes_de_Apio_(cropped).JPG |
+| chard seedling | Victor M. Vicente Selvas | Public domain | https://commons.wikimedia.org/wiki/File:Cotibleda.JPG |
+| chives seedling | Salicyna | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Allium_schoenoprasum_2019-04-19_1308.jpg |
+| cilantro seedling | Krzysztof Ziarnek, Kenraiz | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Coriandrum_sativum_kz03.jpg |
+| cucumber seedling | Pascal Kings | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Cucumber_seedlings_4.jpg |
+| dill seedling | Dwight Sipler from Stow, MA, USA | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Dill_070416_(462076689).jpg |
+| echinacea seedling | PhytoplanktonSandwich | CC0 | https://commons.wikimedia.org/wiki/File:Echinacea_purpurea_seedling.jpg |
+| eggplant seedling | Michael Bemmerl | CC BY 3.0 de | https://commons.wikimedia.org/wiki/File:Four_solanum_melongena_seedlings.jpg |
+| kale seedling | Salicyna | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Brassica_oleracea_var._sabellica_Scarlet_2021-05-30_6389.jpg |
+| lettuce seedling | Dwight Sipler from Stow, MA, USA | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Lettuce_in_the_greenhouse_(5596426676).jpg |
+| mint seedling | Salicyna | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Mentha_pulegium_2023-03-24_1425.jpg |
+| okra seedling | Mmaua1 | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Okra_seedling.jpg |
+| onion seedling | Dwight Sipler from Stow, MA, USA | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Onions_070405_(462076091).jpg |
+| parsley seedling | Salicyna | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Petroselinum_crispum_Mooskrause_2019-04-30_2287.jpg |
+| pennyroyal seedling | Salicyna | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Mentha_pulegium_2023-03-24_1425.jpg |
+| pepper seedling | Salicyna | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Capsicum_annuum_2020-05-21_8780.jpg |
+| sage seedling | Salicyna | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Salvia_officinalis_2018-05-06_1572.jpg |
+| spinach seedling | Victor M. Vicente Selvas | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Espinac_cotil%C3%A8don_(1).jpg |
+| squash seedling | Victor M. Vicente Selvas | Public domain | https://commons.wikimedia.org/wiki/File:Coticarbass%C3%B3.JPG |
+| strawberry seedling | W.carter | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Cotyledon_of_woodland_strawberry_(R%C3%BCgen)_in_Tuntorp,_Brastad_1.jpg |
+| thyme seedling | Salicyna | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Thymus_vulgaris_2019-05-31_4257.jpg |
+| tomato seedling | Dennis Brown | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Germinating_tomatoes.jpg |

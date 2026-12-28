@@ -106,6 +106,12 @@ final class SeedTray {
     var startKindRaw: String?
     /// The day roots were first seen on a cutting.
     var rootedAt: Date?
+    /// The day the first sprouts showed, for seed.
+    var sproutedAt: Date?
+    /// The last time you watered it.
+    var lastWateredAt: Date?
+    /// The day it was moved into bigger pots.
+    var pottedUpAt: Date?
 
     init(cropID: String, variety: String = "", dateSown: Date = .now, count: Int = 6, place: StartPlace = .house) {
         self.cropID = cropID
@@ -136,6 +142,35 @@ final class SeedTray {
         let what = count == 1 ? String(startKind.plural.dropLast()) : startKind.plural
         return "\(count) \(what) \(place.short) · \(age) · \(hasRoots ? "rooted" : "rooting")"
     }
+    // MARK: Sprouting, water and bigger pots
+
+    var sproutGuide: SproutGuide? { startKind == .seed ? SproutGuides.guide(for: cropID) : nil }
+    private var sownDay: Date { Calendar.current.startOfDay(for: dateSown) }
+    /// The first and last day sprouts are expected.
+    var sproutFrom: Date? { sproutGuide.map { plus($0.days.lowerBound, from: sownDay) } }
+    var sproutBy: Date? { sproutGuide.map { plus($0.days.upperBound, from: sownDay) } }
+    /// Past the last expected day with nothing showing.
+    var sproutOverdue: Bool { sproutedAt == nil && (sproutBy.map { Date.now > plus(1, from: $0) } ?? false) }
+    /// The first and last day it is usually ready for a bigger pot. Nil for crops that should not be potted on.
+    var potUpFrom: Date? { sproutGuide?.potUpDays.map { plus($0.lowerBound, from: sownDay) } }
+    var potUpBy: Date? { sproutGuide?.potUpDays.map { plus($0.upperBound, from: sownDay) } }
+    /// How often to look at the water, in days: daily for seed lying on the surface and for sprouted seedlings in small pots, every other day under a lid.
+    var waterEveryDays: Int {
+        if isCutting { return 2 }
+        if sproutedAt != nil { return 1 }
+        return (sproutGuide?.needsLight ?? false) ? 1 : 2
+    }
+    /// When to look at the water next.
+    var nextWaterCheck: Date { plus(waterEveryDays, from: Calendar.current.startOfDay(for: lastWateredAt ?? dateSown)) }
+    var waterDue: Bool { isGrowing && !isPotted && Date.now >= nextWaterCheck }
+    /// How to water it at this stage.
+    var waterHow: String {
+        if isCutting { return hasRoots ? "Water when the top half inch of the mix is dry." : "In water: change it every 2 to 3 days. In mix: keep it damp, not wet." }
+        if sproutedAt != nil { return "Water from below when the surface looks pale or the pot feels light: stand it in half an inch of water for 20 minutes." }
+        return (sproutGuide?.needsLight ?? false) ? "Mist the surface so it never dries. Don't pour: it washes the seed away."
+            : "Mist if the surface looks pale and dry. Under a lid it may need nothing for days."
+    }
+
     private func plus(_ days: Int, from d: Date) -> Date { Calendar.current.date(byAdding: .day, value: days, to: d) ?? d }
     /// Seedlings go out at 4 to 6 weeks old. A cutting goes out 2 to 4 weeks after it roots (rooting itself takes about 3 weeks).
     var setOutFrom: Date {

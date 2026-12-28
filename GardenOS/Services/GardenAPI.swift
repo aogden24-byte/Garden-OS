@@ -36,6 +36,7 @@ final class GardenAPI {
         ("yard_plants", "Trees, shrubs, hedges and potted plants on record: size, whether each grows in a pot or in the ground. potted=true lists only the ones in pots.", ["potted": "boolean"], []),
         ("add_yard_plant", "Record a tree, shrub or potted plant standing at a spot in the yard. plant: a name from the landscape plant list. Give latitude and longitude. potted=true when it grows in a pot. from_waiting=true also marks a matching potted plant that was waiting for a spot as planted.",
          ["plant": "string", "latitude": "number", "longitude": "number", "height_ft": "number", "spread_ft": "number", "potted": "boolean", "date": "string YYYY-MM-DD", "notes": "string", "from_waiting": "boolean"], ["plant", "latitude", "longitude"]),
+        ("plant_outlook", "For a tree, shrub or potted plant: when it should next fruit, the next watering date worked out from rain and the forecast, and when and what to feed it. watered=true records a watering today first.", ["plant": "string", "watered": "boolean"], ["plant"]),
         ("set_potted", "Mark a tree or shrub as growing in a pot (potted=true) or in the ground (false). all=true applies it to every plant with that name.", ["plant": "string", "potted": "boolean", "all": "boolean"], ["plant", "potted"]),
         ("beds", "All beds with size, soil, sun zone, sun hours this month, active plantings, free space.", [:], []),
         ("add_bed", "Create a bed. location: sideWall|sideMiddle|sideFence|sideSEEnd|backYard|frontYard|other (placed automatically from house dimensions).", ["name": "string", "location": "string", "width_ft": "number", "length_ft": "number", "raised": "boolean"], ["name"]),
@@ -49,12 +50,14 @@ final class GardenAPI {
         ("end_planting", "Mark a planting finished (pulled / done producing).", ["crop": "string", "bed": "string"], ["crop"]),
         ("seeds", "Seed vault with age, viability, next planting window.", [:], []),
         ("seed_starts", "From the seed in the vault: what to start inside now, what to sow outside now, and what comes up next, with reasons.", [:], []),
-        ("seedlings", "Seeds and cuttings started inside (house, shed) that are not in the garden yet: age, where, when to plant out, what to do now.", [:], []),
+        ("seedlings", "Seeds and cuttings started inside (house, shed) that are not in the garden yet: age, where, when sprouts are expected, when to check the water, when to move to bigger pots, when to plant out, what to do now.", [:], []),
         ("sun_check", "Checks the sun estimates: for every bed and measured sun zone, the estimated hours for each month with all shade, with traced shade only, and under open sky, next to any measured hours. With bed (or zone) and month, lists what blocks the sun through that day.", ["bed": "string", "zone": "string", "month": "int"], []),
         ("light_switches", "Switches and lights Home Assistant knows, to choose a grow light from. Asks in the background: call twice.", ["query": "string"], []),
         ("set_grow_light", "Choose a seedling habitat's grow-light switch and save its daily schedule in Home Assistant. on_minute is minutes after midnight (360 = 6 AM). Check with light_result.",
          ["habitat": "string", "switch": "string entity id", "on_minute": "number", "hours": "number"], ["switch"]),
         ("light_result", "How the last set_grow_light went.", [:], []),
+        ("update_seedlings", "Note that seedlings sprouted, were watered, or were moved to bigger pots. crop: a name, or 'all' with all=true for every tray. date defaults to today.",
+         ["crop": "string", "variety": "string", "sprouted": "boolean", "watered": "boolean", "moved_to_bigger_pot": "boolean", "date": "string YYYY-MM-DD", "all": "boolean"], ["crop"]),
         ("add_seedlings", "Record seeds sown inside, cuttings being rooted, or a plant bought in a pot that still needs a spot (started_from: potted). started_from: seed|stem|leaf|division|potted. where: house|shed|porch|other. habitat: name of a seedling habitat.",
          ["crop": "string", "variety": "string", "count": "integer", "date": "string YYYY-MM-DD", "started_from": "string", "where": "string", "habitat": "string", "notes": "string"], ["crop"]),
         ("habitats", "Seedling habitats (shelves with a grow light): the seedlings in each, the light's switch, the advised hours, and the schedule saved in Home Assistant.", [:], []),
@@ -133,6 +136,16 @@ final class GardenAPI {
             }
             try context.save()
             return ["ok": true, "added": y.displayName, "in_pot": y.inPot, "height_ft": y.heightFt, "waiting_record_closed": moved]
+        case "plant_outlook":
+            let y = try yardPlant(try str(p, "plant"))
+            if bool(p, "watered") == true { y.lastWateredAt = .now; try context.save() }
+            let w = PlantOutlook.watering(for: y, weather: weather.days, gauge: fetch(RainGaugeReading.self))
+            let f = PlantOutlook.fruitForecast(for: y)
+            let feed = CareAdvisor.feeding(for: y)
+            return ["plant": y.displayName, "in_pot": y.inPot,
+                    "next_fruit": f?.headline ?? "Not grown for fruit.", "fruit_notes": f?.detail ?? "",
+                    "next_watering": Self.dayText(w.date), "water_today": w.dueNow, "watering_summary": w.headline, "watering_why": w.detail,
+                    "feed_months": feed?.months.map { Calendar.current.monthSymbols[$0 - 1] } ?? [], "feed_with": feed?.what ?? "Needs no feeding once it's settled in."]
         case "set_potted":
             let want = try str(p, "plant").lowercased()
             guard let pot = bool(p, "potted") else { throw APIError(message: "Say potted=true or potted=false.") }
@@ -249,7 +262,26 @@ final class GardenAPI {
              "date_sown": t.dateSown.formatted(.iso8601.year().month().day()), "days_old": t.daysOld,
              "plant_out_from": t.setOutFrom.formatted(.iso8601.year().month().day()), "plant_out_by": t.setOutBy.formatted(.iso8601.year().month().day()),
              "started_from": t.startKind.label, "rooted": t.rootedAt.map { $0.formatted(.iso8601.year().month().day()) } as Any,
-             "habitat": t.habitat?.name as Any, "advice": t.isCutting ? "\(t.stageAdvice) \(CuttingNotes.note(for: t.cropID, kind: t.startKind))" : t.stageAdvice] }
+             "habitat": t.habitat?.name as Any, "advice": t.isCutting ? "\(t.stageAdvice) \(CuttingNotes.note(for: t.cropID, kind: t.startKind))" : t.stageAdvice,
+             "sprout_expected_from": t.sproutFrom.map(Self.dayText) as Any, "sprout_expected_by": t.sproutBy.map(Self.dayText) as Any,
+             "sprouted": t.sproutedAt.map(Self.dayText) as Any, "water_check_due": t.waterDue, "next_water_check": Self.dayText(t.nextWaterCheck),
+             "how_to_water": t.waterHow, "bigger_pot_from": t.potUpFrom.map(Self.dayText) as Any, "bigger_pot_by": t.potUpBy.map(Self.dayText) as Any,
+             "moved_to_bigger_pot": t.pottedUpAt.map(Self.dayText) as Any, "what_the_sprout_looks_like": t.sproutGuide?.looksLike as Any] }
+        case "update_seedlings":
+            let want = try str(p, "crop").lowercased(), variety = optStr(p, "variety")?.lowercased()
+            let all = bool(p, "all") == true
+            let hits = fetch(SeedTray.self).filter { t in
+                t.isGrowing && !t.isPotted && (all && want == "all" || t.displayName.lowercased().contains(want)) && (variety == nil || t.variety.lowercased().contains(variety!))
+            }
+            if hits.isEmpty { throw APIError(message: "No seedlings on record match '\(want)'.") }
+            if hits.count > 1 && !all { throw APIError(message: "More than one matches: \(hits.map(\.displayName).joined(separator: ", ")). Give the variety, or all=true.") }
+            for t in hits {
+                if let b = bool(p, "sprouted") { t.sproutedAt = b ? (try date(p, "date") ?? .now) : nil }
+                if bool(p, "watered") == true { t.lastWateredAt = try date(p, "date") ?? .now }
+                if let b = bool(p, "moved_to_bigger_pot") { t.pottedUpAt = b ? (try date(p, "date") ?? .now) : nil }
+            }
+            try context.save()
+            return ["ok": true, "changed": hits.map(\.displayName)]
         case "add_seedlings":
             let c = try crop(try str(p, "crop"))
             let kind = StartKind(rawValue: (p["started_from"] as? String ?? "seed").lowercased()) ?? .seed
@@ -274,6 +306,8 @@ final class GardenAPI {
         default: throw APIError(message: "Unknown action '\(action)'. Valid: \(Self.catalog.map(\.name).joined(separator: ", "))")
         }
     }
+
+    private static func dayText(_ d: Date) -> String { d.formatted(.iso8601.year().month().day()) }
 
     private func habitats() -> [Obstruction] { fetch(Obstruction.self).filter { $0.kind == .habitat }.sorted { $0.name < $1.name } }
 

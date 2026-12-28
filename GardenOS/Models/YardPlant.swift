@@ -36,6 +36,8 @@ final class YardPlant {
     var waterSwitch: String?
     /// True when it grows in a pot or planter rather than in the ground: it can be moved, and it dries out faster.
     var inPot: Bool = false
+    /// The last time you watered it by hand.
+    var lastWateredAt: Date?
     @Relationship(deleteRule: .cascade, inverse: \CareEvent.plant) var careEvents: [CareEvent] = []
 
     init(name: String, catalogID: String, kind: PlantKind, latitude: Double, longitude: Double, heightFt: Double, spreadFt: Double,
